@@ -55,11 +55,18 @@ Full suite: 2253 passed, 20 skipped, 0 failed.
   after its swap: service active, `/health/ready`, `/account/login` and
   discovery 200, no unreadable file under `wwwroot`, per-node settings kept,
   no `fail:` or `crit:` line in the journal.
-- Production check: a bodiless `POST /connect/userinfo` with an invalid
-  bearer token answered `400` before the deploy and `401` with
-  `error="invalid_token"` after it, which shows the request now reaches token
-  validation. A valid token over a bodiless `POST` was exercised only in the
-  test suite.
+- Production check after the deploy: `POST /connect/userinfo` with
+  `Content-Length: 0`, no Content-Type and an invalid bearer token answers
+  `401` with `error="invalid_token"`, so the request reaches token
+  validation. The same request was **not** measured in production before the
+  deploy; the `400` it used to get is shown only by the test suite. A valid
+  token over a bodiless `POST` was exercised only in the test suite.
+- Correction to an earlier version of this record: it compared a `400`
+  taken before the deploy with a `401` after it. The `400` came from a
+  request sent without any Content-Length, which the proxy of one node
+  refuses before the application sees it, before and after the deploy alike.
+  That request is unusual (HTTP clients send `Content-Length: 0` for an empty
+  `POST`) and says nothing about this change.
 - Login page opened in headless Chrome without console errors.
 
 ## Not audited
@@ -69,3 +76,10 @@ Full suite: 2253 passed, 20 skipped, 0 failed.
   in without recording methods, so the row was corrected from reading the
   code and one production token, not from a test.
 - Consent, `prompt` and `max_age=0` beyond what the existing tests cover.
+
+## Observation outside the scope
+
+The reverse proxy in front of one of the three nodes answers `400` to a
+`POST` that has neither Content-Length nor Transfer-Encoding; the other two
+pass it on. The three proxy configurations differ in more than that. Not
+changed here.
