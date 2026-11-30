@@ -1,0 +1,209 @@
+using System.Net;
+using System.Security.Claims;
+using System.Text;
+using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using OpenIddict.Abstractions;
+using Sufficit.Identity.STS;
+using Sufficit.Identity.STS.Grants;
+using Sufficit.Identity.Tests.Infrastructure;
+using Xunit;
+using static OpenIddict.Abstractions.OpenIddictConstants;
+
+namespace Sufficit.Identity.Tests;
+
+/// <summary>
+/// <c>entitlement_context</c> narrows a token to one context: a service holding grants for many
+/// contexts can hand a downstream party (an AI agent serving one customer) a token that cannot reach
+/// the others. It only removes; it never adds.
+/// </summary>
+public sealed class EntitlementContextRestrictionTests
+{
+    private const string ContextA = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    private const string ContextB = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    private const string Global = "00000000000000000000000000000000";
+
+    [Fact]
+    public async Task Restricted_token_keeps_only_the_requested_context()
+    {
+        var clientId = $"svc-ctx-{Guid.NewGuid():N}";
+        using var factory = CreateFactory(clientId);
+        await ((IAsyncLifetime)factory).InitializeAsync();
+        var secret = await CreateAccountAsync(factory, clientId,
+            [$"telephonyclient:{ContextA}", $"dialplanupdate:{ContextA}", $"telephonyclient:{ContextB}", $"telephonyclient:{Global}"]);
+
+        var claims = await IssueAndReadClaimsAsync(factory, clientId, secret, Guid.Parse(ContextA).ToString("D"));
+
+        var values = Values(claims, ClientEntitlements.ClaimType);
+        Assert.Equal([$"dialplanupdate:{ContextA}", $"telephonyclient:{ContextA}"], values.Order().ToArray());
+    }
+
+    [Fact]
+    public async Task Unrestricted_token_is_unchanged()
+    {
+        var clientId = $"svc-ctx-{Guid.NewGuid():N}";
+        using var factory = CreateFactory(clientId);
+        await ((IAsyncLifetime)factory).InitializeAsync();
+        var secret = await CreateAccountAsync(factory, clientId, [$"telephonyclient:{ContextA}", $"telephonyclient:{ContextB}"]);
+
+        var claims = await IssueAndReadClaimsAsync(factory, clientId, secret, null);
+
+        Assert.Equal(2, Values(claims, ClientEntitlements.ClaimType).Length);
+    }
+
+    [Fact]
+    public async Task Context_without_grants_yields_a_token_without_entitlements()
+    {
+        var clientId = $"svc-ctx-{Guid.NewGuid():N}";
+        using var factory = CreateFactory(clientId);
+        await ((IAsyncLifetime)factory).InitializeAsync();
+        var secret = await CreateAccountAsync(factory, clientId, [$"telephonyclient:{ContextA}"]);
+
+        var claims = await IssueAndReadClaimsAsync(factory, clientId, secret, ContextB);
+
+        Assert.Empty(Values(claims, ClientEntitlements.ClaimType));
+    }
+
+    [Theory]
+    [InlineData("not-a-guid")]
+    [InlineData(Global)]
+    public async Task Malformed_or_global_context_is_refused(string context)
+    {
+        var clientId = $"svc-ctx-{Guid.NewGuid():N}";
+        using var factory = CreateFactory(clientId);
+        await ((IAsyncLifetime)factory).InitializeAsync();
+        var secret = await CreateAccountAsync(factory, clientId, [$"telephonyclient:{ContextA}"]);
+
+        var (status, body) = await RequestAsync(factory, clientId, secret, context);
+
+        Assert.Equal(HttpStatusCode.BadRequest, status);
+        Assert.Contains(EntitlementContextRestriction.Parameter, body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Roles_and_packed_entitlements_are_narrowed()
+    {
+        var identity = new ClaimsIdentity(
+        [
+            new Claim(Claims.Role, "manager"),
+            new Claim(System.Security.Claims.ClaimTypes.Role, "administrator"),
+            new Claim(ClientEntitlements.ClaimType, JsonSerializer.Serialize(new[] { $"aiuser:{ContextA}", $"aiuser:{ContextB}" })),
+            new Claim(ClientEntitlements.LegacyClaimType, $"aiuser:{Global}"),
+            new Claim(Claims.Subject, "keeps-subject"),
+        ]);
+
+        EntitlementContextRestriction.Apply(identity, Guid.Parse(ContextA));
+
+        Assert.DoesNotContain(identity.Claims, claim => claim.Type is Claims.Role or System.Security.Claims.ClaimTypes.Role);
+        Assert.Equal([$"aiuser:{ContextA}"], identity.FindAll(ClientEntitlements.ClaimType).Select(claim => claim.Value).ToArray());
+        Assert.Empty(identity.FindAll(ClientEntitlements.LegacyClaimType));
+        Assert.Equal("keeps-subject", identity.FindFirst(Claims.Subject)?.Value);
+    }
+
+    private static string[] Values(JsonElement claims, string claimType)
+    {
+        if (!claims.TryGetProperty(claimType, out var element))
+            return [];
+        return element.ValueKind == JsonValueKind.Array
+            ? element.EnumerateArray().Select(item => item.GetString()!).ToArray()
+            : [element.GetString()!];
+    }
+
+    private static ManagementTestFactory CreateFactory(string clientId) =>
+        new(extraConfiguration: new Dictionary<string, string?>
+        {
+            // Regra por cliente: JWS auto-contido, sem cifragem, como um
+            // servidor de recurso externo receberia.
+            [$"Sufficit:Identity:Tokens:AccessTokenFormatsByClient:{clientId}"] = "Jwt",
+        });
+
+    private static async Task<string> CreateAccountAsync(
+        ManagementTestFactory factory,
+        string clientId,
+        IReadOnlyList<string>? entitlements)
+    {
+        var secret = $"s-{Guid.NewGuid():N}";
+        using var scope = factory.Services.CreateScope();
+        var applications = scope.ServiceProvider
+            .GetRequiredService<IOpenIddictApplicationManager>();
+
+        var descriptor = new OpenIddictApplicationDescriptor
+        {
+            ClientId = clientId,
+            ClientSecret = secret,
+            ClientType = ClientTypes.Confidential,
+            Permissions =
+            {
+                Permissions.Endpoints.Token,
+                Permissions.GrantTypes.ClientCredentials,
+            },
+        };
+
+        if (entitlements is not null)
+        {
+            descriptor.Properties[ClientEntitlements.PropertyName] =
+                JsonSerializer.SerializeToElement(entitlements);
+        }
+
+        await applications.CreateAsync(descriptor);
+        return secret;
+    }
+
+    private static async Task<(HttpStatusCode Status, string Body)> RequestAsync(
+        ManagementTestFactory factory, string clientId, string secret, string? context)
+    {
+        var form = new Dictionary<string, string>
+        {
+            ["grant_type"] = GrantTypes.ClientCredentials,
+            ["client_id"] = clientId,
+            ["client_secret"] = secret,
+        };
+        if (context is not null)
+            form[EntitlementContextRestriction.Parameter] = context;
+        using var http = factory.CreateClient();
+        using var response = await http.PostAsync("/connect/token", new FormUrlEncodedContent(form));
+        return (response.StatusCode, await response.Content.ReadAsStringAsync());
+    }
+
+    private static async Task<JsonElement> IssueAndReadClaimsAsync(
+        ManagementTestFactory factory, string clientId, string secret, string? context)
+    {
+        var (status, body) = await RequestAsync(factory, clientId, secret, context);
+        Assert.True(status == HttpStatusCode.OK, body);
+
+        using var document = JsonDocument.Parse(body);
+        var token = document.RootElement.GetProperty("access_token").GetString();
+        Assert.False(string.IsNullOrWhiteSpace(token));
+
+        return ReadPayload(token!);
+    }
+
+    /// <summary>
+    /// Decodifica o payload do JWS. Não valida assinatura: quem valida é o
+    /// servidor de recurso, e o que este teste pergunta é o CONTEÚDO.
+    /// </summary>
+    private static JsonElement ReadPayload(string token)
+    {
+        var parts = token.Split('.');
+        Assert.True(parts.Length == 3, $"token não é um JWS: {parts.Length} partes");
+
+        var payload = parts[1].Replace('-', '+').Replace('_', '/');
+        payload = payload.PadRight(payload.Length + ((4 - (payload.Length % 4)) % 4), '=');
+
+        return JsonDocument
+            .Parse(Encoding.UTF8.GetString(Convert.FromBase64String(payload)))
+            .RootElement.Clone();
+    }
+
+    /// <summary>Claim único vem como string; repetido, como array.</summary>
+    private static string Single(JsonElement claims, string claimType)
+    {
+        Assert.True(
+            claims.TryGetProperty(claimType, out var element),
+            $"claim ausente no token: {claimType} — payload {claims.GetRawText()}");
+
+        return element.ValueKind == JsonValueKind.Array
+            ? element.EnumerateArray().First().GetString()!
+            : element.GetString()!;
+    }
+}
