@@ -42,10 +42,30 @@ Requested by the owner on 2026-11-30, closing the three limits left by
   390 px: states for confidential, public with refresh tokens and public
   without; allow and remove with confirmation and toast; audit rows written.
 
+## Delivery
+
+- Commit `d4be0d7a` on `main`.
+- 2026-11-30: release `d4be0d7a` deployed to apoint-apps, castrum-apps and
+  eveo-apps, one node at a time, from a clean `git archive` build. No
+  migration and no lock file change in the range from `d798e2c7`. Each node
+  after its swap: service active, `/health/ready`, `/account/login` and
+  discovery 200, no unreadable file under `wwwroot`, certificates and
+  per-node settings kept, no `fail:` or `crit:` line in the journal.
+- Production check with a real access token issued to a public client that
+  holds the `refresh_token` grant and no revocation permission:
+  - before the deploy, `POST /connect/revocation` answered
+    `400 unauthorized_client`;
+  - after it, the same request answered `200`, and UserInfo went from `200`
+    to `401` for that token.
+- Login page opened in headless Chrome without console errors.
+
 ## Limits
 
 - A manifest still cannot create a confidential client in a deployment that
   registers no `IClientSecretResolver`.
 - The client edit and create forms do not offer these endpoints; the detail
   page does.
-- The UI was not exercised with a screen reader.
+- The UI was not exercised with a screen reader, and the new section was
+  reviewed on the local server only, not on the production Management.
+- A resource server that validates JWTs locally keeps accepting a revoked
+  token until it expires; only introspection sees the revocation at once.
