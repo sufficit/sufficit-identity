@@ -15,7 +15,7 @@ record the resulting database workaround.
 
 ## Change
 
-- `PUT` and `DELETE /api/clients/{clientId}/protocol-endpoints/{endpoint}`
+- `PUT` and `DELETE /api/client-protocol-endpoints?clientId=&endpoint=`
   for `introspection` and `revocation`, with the scope-addition contract:
   expected version, idempotent replay, audit row, manifest-managed clients
   refused, every other client setting preserved.
@@ -45,6 +45,30 @@ record the resulting database workaround.
 - Public discovery and login 200; login page opened in headless Chrome
   without console errors.
 
+## Revision: query string and RFC review
+
+The owner asked for the route without path parameters and for a check
+against the RFCs.
+
+- Route moved to the `api/client-protocol-endpoints` family with `clientId`
+  and `endpoint` in the query string (commit `b0e3c59f`). The path form was
+  live for under an hour, had no caller, and now answers 404.
+- The change does not violate RFC 7662, RFC 7009 or RFC 9110. Refusing
+  introspection to public clients follows RFC 7662 §2.1.
+- The review found two things that predate the change and are now written
+  in the conformance documents, each with a test:
+  - [RFC 7009](../rfc/RFC-7009-TOKEN-REVOCATION.md): no registration path
+    grants the revocation permission, so by default no client can revoke.
+    Level lowered from A to B. In the maintainer's deployment on 2026-11-30,
+    0 of 61 clients held it, 22 of them with the `refresh_token` grant.
+  - Same document: a revocation request for another client's token is
+    answered with 200 and no effect, where §2.1 asks for an error.
+  - [RFC 7662](../rfc/RFC-7662-TOKEN-INTROSPECTION.md): the response matrix
+    by caller, which the document did not state.
+- Full suite: 2207 passed, 20 skipped, 0 failed.
+- 2026-11-30 ~16:05 -03: release `b0e3c59f` on apoint-apps, castrum-apps and
+  eveo-apps, one node at a time, with the same per-node checks as above.
+
 ## Limits
 
 - The declarative manifest schema still cannot express these two
@@ -52,3 +76,5 @@ record the resulting database workaround.
 - The Management UI has no control for them; the API is the only surface.
 - Not exercised in production yet: an authenticated grant through the new
   route.
+- Deriving the revocation permission from the `refresh_token` grant, which
+  would close the RFC 7009 gap, is not done.
