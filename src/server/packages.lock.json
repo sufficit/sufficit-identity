@@ -776,7 +776,7 @@
         "type": "Project",
         "dependencies": {
           "QRCoder": "[1.8.1, )",
-          "Sufficit.Blazor.UI": "[2.*, )",
+          "Sufficit.Blazor.UI": "[2.26.1123.1457, )",
           "Sufficit.Identity.Application.Abstractions": "[0.4.0-alpha, )",
           "Sufficit.Identity.UI.Abstractions": "[0.4.0-alpha, )",
           "Sufficit.Identity.UI.Components": "[0.4.0-alpha, )"
@@ -788,13 +788,13 @@
       "sufficit.identity.ui.components": {
         "type": "Project",
         "dependencies": {
-          "Sufficit.Blazor.UI": "[2.*, )"
+          "Sufficit.Blazor.UI": "[2.26.1123.1457, )"
         }
       },
       "sufficit.identity.ui.management": {
         "type": "Project",
         "dependencies": {
-          "Sufficit.Blazor.UI": "[2.*, )",
+          "Sufficit.Blazor.UI": "[2.26.1123.1457, )",
           "Sufficit.Identity.Application.Abstractions": "[0.4.0-alpha, )",
           "Sufficit.Identity.Hosting.Abstractions": "[0.4.0-alpha, )",
           "Sufficit.Identity.UI.Abstractions": "[0.4.0-alpha, )",
@@ -804,7 +804,7 @@
       "sufficit.identity.ui.vault": {
         "type": "Project",
         "dependencies": {
-          "Sufficit.Blazor.UI": "[2.*, )",
+          "Sufficit.Blazor.UI": "[2.26.1123.1457, )",
           "Sufficit.Identity.Application.Abstractions": "[0.4.0-alpha, )",
           "Sufficit.Identity.Hosting.Abstractions": "[0.4.0-alpha, )",
           "Sufficit.Identity.UI.Abstractions": "[0.4.0-alpha, )",
