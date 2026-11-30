@@ -49,6 +49,22 @@ use), RFC 8414 and OpenID Connect Discovery (required members and issuer).
 
 Full suite: 2231 passed, 20 skipped, 0 failed.
 
+## Delivery
+
+- Commits `ca8c25e6` and `c9ecfe2f` on `main`.
+- 2026-11-30: release `c9ecfe2f` deployed to apoint-apps, castrum-apps and
+  eveo-apps, one node at a time, from a clean `git archive` build. No
+  migration and no lock file change in the range from `d4be0d7a`. Each node
+  after its swap: service active, `/health/ready`, `/account/login` and
+  discovery 200, no unreadable file under `wwwroot`, per-node settings kept,
+  no `fail:` or `crit:` line in the journal.
+- Public metadata now lists `none` for the token and revocation endpoints and
+  not for introspection. Login page opened in headless Chrome without console
+  errors.
+- Not exercised in production: the `403` challenge, which needs a valid token
+  without the management scope. It is covered by
+  `ManagementAuthorizationResponseTests`.
+
 ## Not audited
 
 - The 27 documents graded B or C. Their stated gaps were not re-derived and
