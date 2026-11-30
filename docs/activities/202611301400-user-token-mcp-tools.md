@@ -53,8 +53,9 @@ Without it the agent must pass `clientId`, and the error says so.
   and `/account/login` 200, no unreadable file under `wwwroot`, no error in the
   journal. Login page opened in headless Chromium without console errors.
 - `Sufficit:Identity:Mcp:UserTokenClientId` set in each node's
-  `appsettings.Production.json` (backup `*.bak-20261130-usertoken`) to the
+  `appsettings.Production.json` to the
   deployment's public device-grant client, verified in the `applications`
-  table before the change.
+  table before the change. The pre-change copy taken next to it was removed by
+  the deploy swap (the folder is replaced; only listed files survive).
 - Not verified in production: an end-to-end call of the three new MCP tools
   by an agent (needs a fresh MCP session).
