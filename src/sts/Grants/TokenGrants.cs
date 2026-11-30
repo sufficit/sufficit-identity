@@ -403,7 +403,7 @@ public sealed class ClientCredentialsGrantHandler(SystemUserStore systemUsers) :
         var (request, proof, ops) = (context.Request, context.Proof, context.Operations);
         var ct = context.HttpContext.RequestAborted;
 
-        if (!EntitlementContextRestriction.TryRead(request, out var restriction, out var restrictionError))
+        if (!EntitlementContextRestriction.TryRead(request, out var restriction, out var restrictedKeys, out var restrictionError))
         {
             return TokenGrantDispatcher.ForbidError(Errors.InvalidRequest, restrictionError!);
         }
@@ -416,15 +416,12 @@ public sealed class ClientCredentialsGrantHandler(SystemUserStore systemUsers) :
             await ops.ApplicationManager.GetPropertiesAsync(application, ct));
         if (boundUserId is not null)
         {
-            return await SignInAsSystemUserAsync(context, boundUserId, restriction, ct);
+            return await SignInAsSystemUserAsync(context, boundUserId, restriction, restrictedKeys, ct);
         }
 
         var identity = await ops.BuildClientIdentityAsync(
             application, request.ClientId!);
-        if (restriction is { } clientContext)
-        {
-            EntitlementContextRestriction.Apply(identity, clientContext);
-        }
+        EntitlementContextRestriction.Apply(identity, restriction, restrictedKeys);
 
         identity.SetScopes(request.GetScopes());
         identity.SetResources(await ops.ResolveResourcesAsync(identity, request));
@@ -443,7 +440,7 @@ public sealed class ClientCredentialsGrantHandler(SystemUserStore systemUsers) :
     /// software acts as that user and nothing else.
     /// </summary>
     private async Task<IActionResult> SignInAsSystemUserAsync(
-        TokenGrantContext context, string userId, Guid? restriction, CancellationToken ct)
+        TokenGrantContext context, string userId, Guid? restriction, IReadOnlySet<string>? restrictedKeys, CancellationToken ct)
     {
         var (request, proof, ops) = (context.Request, context.Proof, context.Operations);
 
@@ -456,10 +453,7 @@ public sealed class ClientCredentialsGrantHandler(SystemUserStore systemUsers) :
         }
 
         var identity = await ops.BuildIdentityAsync(user);
-        if (restriction is { } userContext)
-        {
-            EntitlementContextRestriction.Apply(identity, userContext);
-        }
+        EntitlementContextRestriction.Apply(identity, restriction, restrictedKeys);
         identity.SetScopes(request.GetScopes());
         identity.SetResources(await ops.ResolveResourcesAsync(identity, request));
         identity.SetPresenters(request.ClientId!);
@@ -800,7 +794,7 @@ public sealed class TokenExchangeGrantHandler(
                     : "The subject_token's delegation chain is already at the maximum depth.");
         }
 
-        if (!EntitlementContextRestriction.TryRead(request, out var restriction, out var restrictionError))
+        if (!EntitlementContextRestriction.TryRead(request, out var restriction, out var restrictedKeys, out var restrictionError))
         {
             return TokenGrantDispatcher.ForbidError(Errors.InvalidRequest, restrictionError!);
         }
@@ -810,10 +804,7 @@ public sealed class TokenExchangeGrantHandler(
             : await ops.BuildClientIdentityAsync(
                 resolution.Application!,
                 resolution.ClientId!);
-        if (restriction is { } exchangeContext)
-        {
-            EntitlementContextRestriction.Apply(identity, exchangeContext);
-        }
+        EntitlementContextRestriction.Apply(identity, restriction, restrictedKeys);
 
         // Delegated scopes are the intersection of what the calling client
         // asked for and what the subject_token itself carried; a client that

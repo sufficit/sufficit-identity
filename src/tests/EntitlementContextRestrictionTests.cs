@@ -100,6 +100,66 @@ public sealed class EntitlementContextRestrictionTests
         Assert.Equal("keeps-subject", identity.FindFirst(Claims.Subject)?.Value);
     }
 
+    [Fact]
+    public async Task Keys_and_context_together_keep_only_matching_entitlements()
+    {
+        var clientId = $"svc-ctx-{Guid.NewGuid():N}";
+        using var factory = CreateFactory(clientId);
+        await ((IAsyncLifetime)factory).InitializeAsync();
+        var secret = await CreateAccountAsync(factory, clientId,
+            [$"telephonyclient:{ContextA}", $"dialplanupdate:{ContextA}", $"telephonyclient:{ContextB}"]);
+
+        var claims = await IssueAndReadClaimsAsync(factory, clientId, secret, ContextA, "TelephonyClient");
+
+        Assert.Equal([$"telephonyclient:{ContextA}"], Values(claims, ClientEntitlements.ClaimType));
+    }
+
+    [Fact]
+    public async Task Keys_alone_keep_every_context_of_those_keys()
+    {
+        var clientId = $"svc-ctx-{Guid.NewGuid():N}";
+        using var factory = CreateFactory(clientId);
+        await ((IAsyncLifetime)factory).InitializeAsync();
+        var secret = await CreateAccountAsync(factory, clientId,
+            [$"telephonyclient:{ContextA}", $"dialplanupdate:{ContextA}", $"telephonyclient:{Global}"]);
+
+        var claims = await IssueAndReadClaimsAsync(factory, clientId, secret, null, "telephonyclient");
+
+        Assert.Equal([$"telephonyclient:{Global}", $"telephonyclient:{ContextA}"], Values(claims, ClientEntitlements.ClaimType).Order().ToArray());
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("telephonyclient:aaaa")]
+    public async Task Malformed_keys_are_refused(string keys)
+    {
+        var clientId = $"svc-ctx-{Guid.NewGuid():N}";
+        using var factory = CreateFactory(clientId);
+        await ((IAsyncLifetime)factory).InitializeAsync();
+        var secret = await CreateAccountAsync(factory, clientId, [$"telephonyclient:{ContextA}"]);
+
+        var (status, body) = await RequestAsync(factory, clientId, secret, ContextA, keys);
+
+        Assert.Equal(HttpStatusCode.BadRequest, status);
+        Assert.Contains(EntitlementContextRestriction.KeysParameter, body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Keys_restriction_also_drops_roles()
+    {
+        var identity = new ClaimsIdentity(
+        [
+            new Claim(Claims.Role, "manager"),
+            new Claim(ClientEntitlements.ClaimType, $"telephonyclient:{ContextA}"),
+            new Claim(ClientEntitlements.ClaimType, $"dialplanupdate:{ContextA}"),
+        ]);
+
+        EntitlementContextRestriction.Apply(identity, null, new HashSet<string>(["telephonyclient"], StringComparer.OrdinalIgnoreCase));
+
+        Assert.Empty(identity.FindAll(Claims.Role));
+        Assert.Equal([$"telephonyclient:{ContextA}"], identity.FindAll(ClientEntitlements.ClaimType).Select(claim => claim.Value).ToArray());
+    }
+
     private static string[] Values(JsonElement claims, string claimType)
     {
         if (!claims.TryGetProperty(claimType, out var element))
@@ -150,7 +210,7 @@ public sealed class EntitlementContextRestrictionTests
     }
 
     private static async Task<(HttpStatusCode Status, string Body)> RequestAsync(
-        ManagementTestFactory factory, string clientId, string secret, string? context)
+        ManagementTestFactory factory, string clientId, string secret, string? context, string? keys = null)
     {
         var form = new Dictionary<string, string>
         {
@@ -160,15 +220,17 @@ public sealed class EntitlementContextRestrictionTests
         };
         if (context is not null)
             form[EntitlementContextRestriction.Parameter] = context;
+        if (keys is not null)
+            form[EntitlementContextRestriction.KeysParameter] = keys;
         using var http = factory.CreateClient();
         using var response = await http.PostAsync("/connect/token", new FormUrlEncodedContent(form));
         return (response.StatusCode, await response.Content.ReadAsStringAsync());
     }
 
     private static async Task<JsonElement> IssueAndReadClaimsAsync(
-        ManagementTestFactory factory, string clientId, string secret, string? context)
+        ManagementTestFactory factory, string clientId, string secret, string? context, string? keys = null)
     {
-        var (status, body) = await RequestAsync(factory, clientId, secret, context);
+        var (status, body) = await RequestAsync(factory, clientId, secret, context, keys);
         Assert.True(status == HttpStatusCode.OK, body);
 
         using var document = JsonDocument.Parse(body);
