@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
 using Sufficit.Identity.Management.Authorization;
-using Sufficit.Identity.Vault;
 
 namespace Sufficit.Identity.Management.Mcp;
 
@@ -18,7 +17,6 @@ public sealed class ManagementTokenMcpTools(
     IHttpContextAccessor httpContextAccessor)
 {
     internal const string ToolName = "management_token_link";
-    internal const string DefaultVaultEntry = "identity/management/temporary-token";
     internal const int MaximumPurposeLength = 120;
 
     private static readonly HashSet<string> NonDelegable = new(StringComparer.Ordinal)
@@ -31,7 +29,7 @@ public sealed class ManagementTokenMcpTools(
     [
         new(
             ToolName,
-            "Build the ready-to-open link that asks the user to issue a short-lived Identity management token with the purpose, lifetime and capabilities already filled in. Use this whenever a task needs the Identity management API (clients, scopes, users, claims, sessions, secrets, provisioning...) and you have no token. Never write the URL by hand and never ask for the token in chat: send the returned links in order and follow nextStep. Capability names come from the 'catalog' field of an error; ask for the fewest, read-only when you only need to look.",
+            "Build the ready-to-open link that asks the user to issue a short-lived Identity management token with the purpose, lifetime and capabilities already filled in. Use this whenever a task needs the Identity management API (clients, scopes, users, claims, sessions, secrets, provisioning...) and you have no token. Never write the URL by hand: send the returned url as a clickable link and follow nextStep. Capability names come from the 'catalog' field of an error; ask for the fewest, read-only when you only need to look.",
             new
             {
                 type = "object",
@@ -45,7 +43,6 @@ public sealed class ManagementTokenMcpTools(
                         description = "Exact capabilities, e.g. [\"identity.clients.read\", \"identity.clients.update\"]. The 'identity.' prefix may be omitted.",
                     },
                     ["lifetimeSeconds"] = new { type = "integer", description = "Optional. Defaults to the deployment default (usually 900 = 15 min)." },
-                    ["vaultEntry"] = new { type = "string", description = $"Optional personal Vault entry the user saves the token into. Default: {DefaultVaultEntry}." },
                 },
                 required = new[] { "purpose", "capabilities" },
             },
@@ -76,7 +73,6 @@ public sealed class ManagementTokenMcpTools(
         if (capabilities.Length > maximumCapabilities)
             throw new McpToolException($"At most {maximumCapabilities} capabilities fit in one token; split the task.");
 
-        var vaultEntry = ReadVaultEntry(args);
         var origin = ResolveOrigin();
         var query = new List<KeyValuePair<string, string?>>
         {
@@ -86,8 +82,6 @@ public sealed class ManagementTokenMcpTools(
         };
         query.AddRange(capabilities.Select(item => new KeyValuePair<string, string?>("capability", item)));
         var tokenUrl = QueryHelpers.AddQueryString(origin + "/management/tokens", query);
-        var vaultUrl = QueryHelpers.AddQueryString(origin + "/vault/new", "name",
-            UserVaultPersonalSecretService.ToDisplayName(vaultEntry));
 
         return Task.FromResult<object>(new
         {
@@ -95,9 +89,8 @@ public sealed class ManagementTokenMcpTools(
             purpose,
             lifetimeSeconds = lifetime,
             capabilities,
-            vault = new { url = vaultUrl, secretName = vaultEntry },
             issued = false,
-            nextStep = "Send the user both links, in this order, as clickable links: (1) 'url' opens the token form already filled in — they review it and press the confirm button, then copy the token; (2) 'vault.url' opens their personal Vault — they paste the token and save. Do not ask for the token in chat. When they say it is done, read it with vault_resolve(name=vault.secretName, confirmPlaintext=true) and call the Identity API at the same origin under /api/... with 'Authorization: Bearer <token>'. If the form says a capability is not available to them, that is their access to fix, not something to route around. The token expires by itself; do not store it anywhere else.",
+            nextStep = "Send the user 'url' as a clickable link, saying in one sentence what you will change. They review the filled-in form, press the confirm button and paste the token back in this chat; a temporary token is meant to be used in plain text here, do not route it through the Vault. Then call the Identity API at the same origin under /api/... (not /management/api/...) with 'Authorization: Bearer <token>'. If the form says a capability is not available to them, that is their access to fix, not something to route around. The token expires by itself; never write it to a file, memory, log or commit.",
         });
     }
 
@@ -176,20 +169,6 @@ public sealed class ManagementTokenMcpTools(
         if (value.ValueKind == JsonValueKind.Null)
             return null;
         throw new McpToolException($"'{property}' must be an integer number of seconds.");
-    }
-
-    private static string ReadVaultEntry(JsonElement args)
-    {
-        var raw = IdentityMcpToolRegistry.ReadString(args, "vaultEntry");
-        try
-        {
-            return UserVaultPersonalSecretService.ToStoredName(
-                string.IsNullOrWhiteSpace(raw) ? DefaultVaultEntry : raw);
-        }
-        catch (ArgumentException)
-        {
-            throw new McpToolException($"Use a valid personal Vault entry name, e.g. {DefaultVaultEntry}.");
-        }
     }
 
     private string ResolveOrigin()

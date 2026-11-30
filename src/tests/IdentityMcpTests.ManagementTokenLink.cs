@@ -32,9 +32,7 @@ public sealed partial class IdentityMcpTests
         Assert.Equal("900", query["lifetimeSeconds"].ToString());
         Assert.Equal(new[] { "identity.clients.read", "identity.clients.update" }, query["capability"].Select(value => value!).ToArray());
         Assert.False(result.GetProperty("issued").GetBoolean());
-        var vault = result.GetProperty("vault");
-        Assert.Equal("personal/identity/management/temporary-token", vault.GetProperty("secretName").GetString());
-        Assert.Equal("http://localhost/vault/new?name=identity%2Fmanagement%2Ftemporary-token", vault.GetProperty("url").GetString());
+        Assert.False(result.TryGetProperty("vault", out _));
     }
 
     [Theory]
