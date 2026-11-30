@@ -68,6 +68,32 @@ public sealed partial class ClientsControllerTests
     }
 
     [Fact]
+    public async Task Revocation_cannot_be_taken_from_a_refresh_token_client()
+    {
+        using var factory = new ManagementTestFactory();
+        await ((IAsyncLifetime)factory).InitializeAsync();
+        using var client = factory.CreateClient();
+        await using var setup = factory.Services.CreateAsyncScope();
+        var applications = setup.ServiceProvider.GetRequiredService<IOpenIddictApplicationManager>();
+        var clientId = $"ExamplePortal-{Guid.NewGuid():N}";
+        await applications.CreateAsync(new OpenIddictApplicationDescriptor
+        {
+            ClientId = clientId,
+            ClientType = "public",
+            RedirectUris = { new Uri("https://client.example.invalid/signin") },
+            Permissions = { "gt:authorization_code", "gt:refresh_token", "ept:authorization", "ept:token", "rst:code" },
+            Requirements = { "ft:pkce" },
+        });
+        var before = await client.GetFromJsonAsync<ManagementClientDetail>($"/api/clients/{clientId}");
+        var revocation = $"/api/client-protocol-endpoints?clientId={Uri.EscapeDataString(clientId)}&endpoint=revocation";
+
+        using var refused = await client.DeleteAsync(
+            $"{revocation}&expectedVersion={Uri.EscapeDataString(before!.Version!)}");
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains("protocol_endpoint_implied", await refused.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
     public async Task Introspection_is_refused_for_a_public_client()
     {
         using var factory = new ManagementTestFactory();

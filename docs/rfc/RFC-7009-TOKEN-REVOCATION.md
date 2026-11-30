@@ -3,42 +3,52 @@
 | | |
 |---|---|
 | Role | Authorization Server |
-| Coverage | **B — Substantial** |
-| Origin | OpenIddict; endpoint registered in `src/sts/OpenIddictServerConfiguration.cs:48` |
+| Coverage | **A — Complete** |
+| Origin | Mixed: OpenIddict endpoint (`src/sts/OpenIddictServerConfiguration.cs:48`), in-house caller authorization |
 | Spec | https://www.rfc-editor.org/rfc/rfc7009 |
 
 ## Implementation
 
-`POST /connect/revocation`, served entirely by OpenIddict. With mTLS
+`POST /connect/revocation`, served by OpenIddict except for the decision of
+which clients may call it (see [who may revoke](#who-may-revoke)). With mTLS
 enabled it gains the alias `/connect/revocation/mtls`
 (`src/sts/Features/MtlsProtocolFeature.cs:97`), as required by RFC 8705 §5.
 
 | Requirement | § | Status | Note |
 |---|---|---|---|
-| Revokes `refresh_token` (MUST) and `access_token` (SHOULD) | 2 | Yes | For a client holding the revocation permission. |
+| Revokes `refresh_token` (MUST) and `access_token` (SHOULD) | 2 | Yes | See [who may revoke](#who-may-revoke). |
 | `token_type_hint` accepted and optional | 2.1 | Yes | — |
 | Client authentication | 2.1 | Yes | No `client_id` gets `401 invalid_client`. |
 | Client can only revoke its own tokens | 2.1 | Yes, with a different status code | See [deviation](#deviation-another-clients-token). |
 | `200 OK` for a non-existent token | 2.2 | Yes | — |
 | Cascading revocation of the refresh token | 2.1 | Yes | Revokes the associated authorization. |
 
-## Gap: the permission is not granted by default
+## Who may revoke
 
-A client may call the endpoint only when it holds the revocation permission;
-without it the answer is `400 unauthorized_client`, an error code RFC 6749
-§5.2 defines and RFC 7009 §2.2.1 inherits. The restriction itself conforms.
+OpenIddict admits to this endpoint only a client holding the explicit
+revocation permission, and no registration path grants it. Left alone, no
+client could revoke anything, which defeats section 2 ("implementations MUST
+support the revocation of refresh tokens"). The built-in check is therefore
+replaced (`src/sts/Security/AllowRevocationForRefreshTokenClients.cs:41`,
+registered at `src/sts/OpenIddictServerConfiguration.cs:191`):
 
-No registration path grants that permission on its own: not the management
-editor, not the declarative manifest, not dynamic registration. A client
-therefore cannot revoke its own refresh token on sign-out until an operator
-grants the permission by name
-(`src/management/Clients/ClientManagementService.ProtocolEndpoints.cs:30`,
-[usage](../usage/USAGE-CLIENT-PROTOCOL-ENDPOINTS.md)). This is why the level
-is B and not A: the server supports revocation as section 2 requires, but a
-deployment that does nothing has no client able to use it.
+| Client | May call the endpoint |
+|---|---|
+| Holds the `refresh_token` grant | Yes, always |
+| Holds the explicit revocation permission | Yes |
+| Neither | No: `400 unauthorized_client` (RFC 6749 §5.2, inherited by RFC 7009 §2.2.1) |
 
-Closing the gap means deriving the permission for every client that holds
-the `refresh_token` grant, in all three registration paths. Not done.
+The rule reads the grant at request time, so it covers every client however
+it was registered and needs no change to stored clients. A client without
+refresh tokens (for example one using only `client_credentials`) receives the
+explicit permission by name through the management API, the declarative
+manifest (`protocolEndpoints`) or the client page in the Management UI; see
+[client protocol endpoints](../usage/USAGE-CLIENT-PROTOCOL-ENDPOINTS.md).
+The management API refuses to take the permission away from a client that
+holds the `refresh_token` grant, since doing so would change nothing
+(`src/management/Clients/ClientManagementService.ProtocolEndpoints.cs:62`).
+
+Which tokens a caller reaches is unchanged: only its own.
 
 ## Deviation: another client's token
 
@@ -64,7 +74,9 @@ All three emit a CAEP `session-revoked` signal when SSF is enabled — see
 
 ## Tests
 
-`RevocationEndpointPermissionTests` (unauthenticated caller, missing
-permission, another client's token, own token), `ClientsControllerTests`
-(`Protocol_endpoint_*`), `PasswordResetRevocationTests`,
+`RevocationEndpointPermissionTests` (unauthenticated caller, client with
+neither grant nor permission, another client's token, own token, public
+refresh-token client revoking its own refresh token), `ClientsControllerTests`
+(`Protocol_endpoint_*`, `Revocation_cannot_be_taken_from_a_refresh_token_client`),
+`ProvisioningManifestTests` (`Protocol_endpoints_*`, `A_resource_server_*`), `PasswordResetRevocationTests`,
 `SessionsAndAuthorizationsControllerTests`, `RefreshTokenTests`.

@@ -131,6 +131,18 @@ public sealed partial class OpenIddictManifestProvisioner
             });
         }
 
+        foreach (var endpoint in manifest.ProtocolEndpoints)
+        {
+            descriptor.Permissions.Add(endpoint switch
+            {
+                ManifestProtocolEndpoints.Introspection =>
+                    OpenIddictConstants.Permissions.Endpoints.Introspection,
+                ManifestProtocolEndpoints.Revocation =>
+                    OpenIddictConstants.Permissions.Endpoints.Revocation,
+                _ => throw new UnreachableException(),
+            });
+        }
+
         foreach (var scope in manifest.Scopes)
         {
             descriptor.Permissions.Add(

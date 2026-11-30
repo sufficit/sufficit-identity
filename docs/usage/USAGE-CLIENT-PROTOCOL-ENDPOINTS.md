@@ -1,9 +1,16 @@
 # Client protocol endpoints: introspection and revocation
 
 Most endpoint permissions follow from a client's grants and are rewritten on
-every client update. Two do not: calling the token introspection endpoint
-(RFC 7662) and the token revocation endpoint (RFC 7009). They are granted by
-name.
+every client update. Two are handled apart: calling the token introspection
+endpoint (RFC 7662) and the token revocation endpoint (RFC 7009).
+
+- **Introspection** is always granted by name.
+- **Revocation** needs nothing for a client that holds the `refresh_token`
+  grant: the server lets it revoke its own tokens. Any other client is
+  granted revocation by name.
+
+There are three ways to grant by name: the management API, the declarative
+manifest and the Management UI. They apply the same rules.
 
 ## When a client needs introspection
 
@@ -43,7 +50,8 @@ Repeating a grant that is already in place returns `204` and records nothing.
 DELETE /api/client-protocol-endpoints?clientId={clientId}&endpoint={endpoint}&expectedVersion={version}
 ```
 
-Returns `204`, also when the client did not hold the permission.
+Returns `204`, also when the client did not hold the permission. The one
+exception is revocation on a refresh-token client; see the rules.
 
 The client and the endpoint are named in the query string, not in the path.
 Both are required; leaving one out returns `400`.
@@ -54,26 +62,54 @@ Both are required; leaving one out returns `400`.
 - `introspection` is refused for a public client with
   `protocol_endpoint_requires_confidential` (`400`): an unauthenticated
   caller would turn the endpoint into a token-scanning oracle.
+- Revoking `revocation` from a client that holds the `refresh_token` grant is
+  refused with `protocol_endpoint_implied` (`400`): the server would keep
+  allowing it. Remove the grant instead.
 - Any other endpoint name returns `protocol_endpoint_unsupported` (`400`).
 - A stale `expectedVersion` returns `client_changed` (`409`); read the client
   again.
 - A client managed by a declarative manifest returns `client_manifest_managed`
-  (`409`). The manifest schema does not model these two permissions yet.
+  (`409`); change the manifest instead.
 - Every other permission, requirement, redirect URI and setting of the client
   is preserved.
 - Each change writes a management audit row with reason
   `client_protocol_endpoint_granted` or `client_protocol_endpoint_revoked`
   and the endpoint name in `afterJson`.
 
+## Declarative manifest
+
+A client entry accepts `protocolEndpoints`, a list holding `introspection`,
+`revocation` or both:
+
+```json
+{
+  "clientId": "orders-api",
+  "clientType": "confidential",
+  "secretReference": "identity/clients/orders-api/v1",
+  "protocolEndpoints": [ "introspection" ]
+}
+```
+
+- `introspection` requires `clientType` `confidential`.
+- A client that declares `introspection` may declare no grant at all; every
+  other client still needs at least one.
+- Omitting the field leaves an existing manifest unchanged.
+
+## Management UI
+
+The client page shows a **Token endpoints** section with the state of both
+endpoints and, when the client is not managed by a manifest, a button to
+allow or remove each. Revocation shows as allowed without a button for a
+client that uses refresh tokens.
+
 ## Standards
 
 - **RFC 7662 §2.1**: introspection must authorize its caller. Granting it
   only to confidential clients follows from that. Details and the full
   response matrix: [RFC 7662 conformance](../rfc/RFC-7662-TOKEN-INTROSPECTION.md).
-- **RFC 7009 §2.1**: a client revokes its own tokens, public clients
-  included, so `revocation` may be granted to a public client. The permission
-  is not granted by default; see the gap in
-  [RFC 7009 conformance](../rfc/RFC-7009-TOKEN-REVOCATION.md).
+- **RFC 7009 §2**: revocation of refresh tokens must be supported, so a
+  client holding the `refresh_token` grant may always revoke, public clients
+  included. See [RFC 7009 conformance](../rfc/RFC-7009-TOKEN-REVOCATION.md).
 - **RFC 9110 §9.3.4 and §9.3.5**: `PUT` and `DELETE` are idempotent here.
   The query string is part of the target URI, so `clientId` plus `endpoint`
   identify one resource.

@@ -8,18 +8,6 @@ using Sufficit.Identity.Management.Provisioning;
 
 namespace Sufficit.Identity.Management.Clients;
 
-/// <summary>
-/// Grants or revokes the protocol endpoints a client may call that do not
-/// follow from its grants: token introspection (RFC 7662) and token
-/// revocation (RFC 7009).
-/// </summary>
-public interface IClientProtocolEndpointManagementService
-{
-    Task SetProtocolEndpointAsync(string clientId, string endpoint, bool allowed,
-        string expectedVersion, ManagementRequestContext context,
-        CancellationToken cancellationToken);
-}
-
 internal sealed partial class ClientManagementService
 {
     /// <summary>
@@ -30,8 +18,8 @@ internal sealed partial class ClientManagementService
     private static readonly IReadOnlyDictionary<string, string> GrantableProtocolEndpoints =
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["introspection"] = OpenIddictConstants.Permissions.Endpoints.Introspection,
-            ["revocation"] = OpenIddictConstants.Permissions.Endpoints.Revocation,
+            [ClientProtocolEndpoints.Introspection] = OpenIddictConstants.Permissions.Endpoints.Introspection,
+            [ClientProtocolEndpoints.Revocation] = OpenIddictConstants.Permissions.Endpoints.Revocation,
         };
 
     public async Task SetProtocolEndpointAsync(string clientId, string endpoint, bool allowed,
@@ -60,6 +48,20 @@ internal sealed partial class ClientManagementService
             throw new ManagementConflictException(
                 "client_manifest_managed",
                 "This client is managed by a declarative manifest. Change the manifest and apply provisioning.");
+        }
+
+        // The protocol server lets every client holding the refresh_token
+        // grant revoke its own tokens (RFC 7009 section 2). Removing the
+        // explicit permission from such a client would change nothing, so
+        // the request is refused instead of answered with a false success.
+        if (!allowed
+            && permission == OpenIddictConstants.Permissions.Endpoints.Revocation
+            && descriptor.Permissions.Contains(OpenIddictConstants.Permissions.GrantTypes.RefreshToken))
+        {
+            throw new ManagementValidationException(
+                "protocol_endpoint_implied",
+                "Revocation follows from the refresh_token grant and cannot be taken away while the client holds that grant.",
+                "endpoint");
         }
 
         if (descriptor.Permissions.Contains(permission) == allowed)

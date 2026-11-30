@@ -41,6 +41,12 @@ public static partial class IdentityProvisioningManifestValidator
         ManifestResponseTypes.Code,
     ];
 
+    private static readonly HashSet<string> AllowedProtocolEndpoints =
+    [
+        ManifestProtocolEndpoints.Introspection,
+        ManifestProtocolEndpoints.Revocation,
+    ];
+
     private static readonly HashSet<string> StandardScopes =
     [
         "address",
@@ -214,6 +220,7 @@ public static partial class IdentityProvisioningManifestValidator
 
             ValidateUniqueStrings(client.GrantTypes, $"{path}.grantTypes", 200, errors);
             ValidateUniqueStrings(client.ResponseTypes, $"{path}.responseTypes", 100, errors);
+            ValidateUniqueStrings(client.ProtocolEndpoints, $"{path}.protocolEndpoints", 100, errors);
             ValidateUniqueStrings(client.Scopes, $"{path}.scopes", 200, errors);
 
             foreach (var retiredScope in (client.Scopes ?? [])
@@ -260,7 +267,28 @@ public static partial class IdentityProvisioningManifestValidator
                     $"'{responseType}'.");
             }
 
-            if (grants.Count == 0)
+            var protocolEndpoints = new HashSet<string>(
+                client.ProtocolEndpoints ?? [], StringComparer.Ordinal);
+            foreach (var endpoint in protocolEndpoints.Where(
+                         endpoint => !AllowedProtocolEndpoints.Contains(endpoint)))
+            {
+                errors.Add(
+                    $"{path}.protocolEndpoints contains unsupported endpoint '{endpoint}'. " +
+                    $"Valid values: {string.Join(", ", AllowedProtocolEndpoints.Order())}.");
+            }
+
+            // RFC 7662 section 2.1: the introspection endpoint authenticates
+            // its caller, and a public client has nothing to authenticate with.
+            var introspects = protocolEndpoints.Contains(ManifestProtocolEndpoints.Introspection);
+            if (introspects && client.ClientType != ManifestClientTypes.Confidential)
+            {
+                errors.Add(
+                    $"{path}.protocolEndpoints: 'introspection' requires a confidential client.");
+            }
+
+            // A resource server that only introspects tokens requests none
+            // itself, so it is the one client allowed to declare no grant.
+            if (grants.Count == 0 && !introspects)
             {
                 errors.Add($"{path}.grantTypes must contain at least one target grant.");
             }

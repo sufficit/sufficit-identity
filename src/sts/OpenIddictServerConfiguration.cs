@@ -188,6 +188,8 @@ public static partial class ServiceCollectionExtensions
         server.AddEventHandler(
             ClientAuthentication.RestoreStandardClientAssertionTokenType.Descriptor);
         server.AddEventHandler(RecordIdentityUsage.Descriptor);
+        server.RemoveEventHandler(Security.AllowRevocationForRefreshTokenClients.Replaced);
+        server.AddEventHandler(Security.AllowRevocationForRefreshTokenClients.Descriptor);
         server.AddEventHandler(RecordAuthorizationUsageFailure.Descriptor);
         server.AddEventHandler(RecordTokenUsageFailure.Descriptor);
         server.AddEventHandler(Security

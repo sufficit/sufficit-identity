@@ -403,6 +403,27 @@
   <data name="Clients.State.ConfirmDisable" xml:space="preserve"><value>Suspender agora</value></data>
   <data name="Clients.State.DisabledToast" xml:space="preserve"><value>Cliente suspenso em todos os nós.</value></data>
   <data name="Clients.State.EnabledToast" xml:space="preserve"><value>Cliente reativado.</value></data>
+  <data name="Clients.Endpoints.Heading" xml:space="preserve"><value>Endpoints de token</value></data>
+  <data name="Clients.Endpoints.Subheading" xml:space="preserve"><value>Chamadas que este cliente pode fazer e que não decorrem dos seus grants.</value></data>
+  <data name="Clients.Endpoints.Introspection" xml:space="preserve"><value>Introspecção de token</value></data>
+  <data name="Clients.Endpoints.Revocation" xml:space="preserve"><value>Revogação de token</value></data>
+  <data name="Clients.Endpoints.Allowed" xml:space="preserve"><value>Permitido</value></data>
+  <data name="Clients.Endpoints.NotAllowed" xml:space="preserve"><value>Não permitido</value></data>
+  <data name="Clients.Endpoints.Allow" xml:space="preserve"><value>Permitir</value></data>
+  <data name="Clients.Endpoints.Remove" xml:space="preserve"><value>Remover</value></data>
+  <data name="Clients.Endpoints.IntrospectionAllowed" xml:space="preserve"><value>Valida tokens emitidos para o recurso de nome {0}.</value></data>
+  <data name="Clients.Endpoints.IntrospectionNotAllowed" xml:space="preserve"><value>Não pode validar tokens no endpoint de introspecção.</value></data>
+  <data name="Clients.Endpoints.IntrospectionPublic" xml:space="preserve"><value>Somente cliente confidencial pode introspectar tokens. Adicione uma credencial antes.</value></data>
+  <data name="Clients.Endpoints.RevocationImplied" xml:space="preserve"><value>Permitido porque este cliente usa refresh token. Ele revoga somente os próprios tokens.</value></data>
+  <data name="Clients.Endpoints.RevocationAllowed" xml:space="preserve"><value>Revoga os tokens emitidos para ele.</value></data>
+  <data name="Clients.Endpoints.RevocationNotAllowed" xml:space="preserve"><value>Não pode revogar os próprios tokens.</value></data>
+  <data name="Clients.Endpoints.RemoveTitle" xml:space="preserve"><value>Remover {0}</value></data>
+  <data name="Clients.Endpoints.RemoveConfirm" xml:space="preserve"><value>{1} passará a ser recusado neste endpoint. Remover {0}?</value></data>
+  <data name="Clients.Endpoints.AllowedToast" xml:space="preserve"><value>{0}: permitido.</value></data>
+  <data name="Clients.Endpoints.RemovedToast" xml:space="preserve"><value>{0}: removido.</value></data>
+  <data name="Error.protocol_endpoint_requires_confidential" xml:space="preserve"><value>Somente cliente confidencial pode chamar o endpoint de introspecção. Adicione uma credencial ao cliente antes.</value></data>
+  <data name="Error.protocol_endpoint_implied" xml:space="preserve"><value>A revogação decorre do grant de refresh token e não pode ser removida enquanto o cliente tiver esse grant.</value></data>
+  <data name="Error.protocol_endpoint_unsupported" xml:space="preserve"><value>Este endpoint não pode ser concedido por nome.</value></data>
   <data name="Clients.Detail.DeleteClient" xml:space="preserve"><value>Excluir cliente</value></data>
   <data name="Clients.Detail.DeleteDescription" xml:space="preserve"><value>A exclusão interrompe novos fluxos OAuth deste cliente e é registrada de forma permanente na auditoria administrativa.</value></data>
   <data name="Clients.Detail.DeleteConfirmPrefix" xml:space="preserve"><value>Digite</value></data>

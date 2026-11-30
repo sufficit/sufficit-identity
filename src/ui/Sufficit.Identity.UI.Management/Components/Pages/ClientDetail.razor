@@ -260,6 +260,60 @@
                 </section>
             }
 
+            <section class="client-detail-panel client-detail-panel--endpoints"
+                     aria-labelledby="token-endpoints-heading">
+                <header class="client-detail-panel__heading">
+                    <div>
+                        <h2 id="token-endpoints-heading">@L["Clients.Endpoints.Heading"]</h2>
+                        <p>@L["Clients.Endpoints.Subheading"]</p>
+                    </div>
+                </header>
+                <div class="client-secret-summary">
+                    <span class="client-secret-summary__icon">
+                        <SUIIcon Name="search" Size="20" />
+                    </span>
+                    <div>
+                        <strong>@L["Clients.Endpoints.Introspection"]</strong>
+                        <span>@IntrospectionDescription(client)</span>
+                    </div>
+                    <span class="client-endpoint-actions">
+                        <SUIStatusBadge ToneValue="@(AllowsIntrospection(client) ? SUITone.Success : SUITone.Neutral)">
+                            @(AllowsIntrospection(client) ? L["Clients.Endpoints.Allowed"] : L["Clients.Endpoints.NotAllowed"])
+                        </SUIStatusBadge>
+                        @if (!client.IsManifestManaged && (AllowsIntrospection(client) || IsConfidential(client)))
+                        {
+                            <SUIButton VariantValue="SUIVariant.Text" SizeValue="SUISize.Small"
+                                       Disabled="@changingEndpoint" AutoLoading="false"
+                                       OnClick="@(() => SetEndpointAsync(ClientProtocolEndpoints.Introspection, !AllowsIntrospection(client)))">
+                                @(AllowsIntrospection(client) ? L["Clients.Endpoints.Remove"] : L["Clients.Endpoints.Allow"])
+                            </SUIButton>
+                        }
+                    </span>
+                </div>
+                <div class="client-secret-summary">
+                    <span class="client-secret-summary__icon">
+                        <SUIIcon Name="shield" Size="20" />
+                    </span>
+                    <div>
+                        <strong>@L["Clients.Endpoints.Revocation"]</strong>
+                        <span>@RevocationDescription(client)</span>
+                    </div>
+                    <span class="client-endpoint-actions">
+                        <SUIStatusBadge ToneValue="@(AllowsRevocation(client) ? SUITone.Success : SUITone.Neutral)">
+                            @(AllowsRevocation(client) ? L["Clients.Endpoints.Allowed"] : L["Clients.Endpoints.NotAllowed"])
+                        </SUIStatusBadge>
+                        @if (!client.IsManifestManaged && !UsesRefreshTokens(client))
+                        {
+                            <SUIButton VariantValue="SUIVariant.Text" SizeValue="SUISize.Small"
+                                       Disabled="@changingEndpoint" AutoLoading="false"
+                                       OnClick="@(() => SetEndpointAsync(ClientProtocolEndpoints.Revocation, !AllowsRevocation(client)))">
+                                @(AllowsRevocation(client) ? L["Clients.Endpoints.Remove"] : L["Clients.Endpoints.Allow"])
+                            </SUIButton>
+                        }
+                    </span>
+                </div>
+            </section>
+
             <section class="client-detail-panel client-detail-panel--uris"
                      aria-labelledby="redirect-heading">
                 <header class="client-detail-panel__heading">
@@ -506,6 +560,65 @@
         await ChangeStateAsync(new SetManagementClientStateCommand(
             client.ClientId, Enabled: true, ExpectedVersion: client.Version),
             L["Clients.State.EnabledToast"].Value);
+    }
+
+    private bool changingEndpoint;
+
+    private static bool HasPermission(ManagementClientDetail client, string permission) =>
+        client.Permissions.Contains(permission, StringComparer.Ordinal);
+
+    private static bool IsConfidential(ManagementClientDetail client) =>
+        string.Equals(client.Type, "confidential", StringComparison.Ordinal);
+
+    private static bool UsesRefreshTokens(ManagementClientDetail client) =>
+        HasPermission(client, "gt:refresh_token");
+
+    private static bool AllowsIntrospection(ManagementClientDetail client) =>
+        HasPermission(client, "ept:introspection");
+
+    // The protocol server lets a refresh-token client revoke its own tokens
+    // without the explicit permission, so both count as allowed here.
+    private static bool AllowsRevocation(ManagementClientDetail client) =>
+        UsesRefreshTokens(client) || HasPermission(client, "ept:revocation");
+
+    private string IntrospectionDescription(ManagementClientDetail client) =>
+        AllowsIntrospection(client)
+            ? L["Clients.Endpoints.IntrospectionAllowed", client.ClientId].Value
+            : IsConfidential(client)
+                ? L["Clients.Endpoints.IntrospectionNotAllowed"].Value
+                : L["Clients.Endpoints.IntrospectionPublic"].Value;
+
+    private string RevocationDescription(ManagementClientDetail client) =>
+        UsesRefreshTokens(client)
+            ? L["Clients.Endpoints.RevocationImplied"].Value
+            : AllowsRevocation(client)
+                ? L["Clients.Endpoints.RevocationAllowed"].Value
+                : L["Clients.Endpoints.RevocationNotAllowed"].Value;
+
+    private async Task SetEndpointAsync(string endpoint, bool allowed)
+    {
+        if (result?.Value is not { } client) return;
+        var name = endpoint == ClientProtocolEndpoints.Introspection
+            ? L["Clients.Endpoints.Introspection"].Value
+            : L["Clients.Endpoints.Revocation"].Value;
+        if (!allowed && !await Dialogs.ConfirmAsync(L["Clients.Endpoints.RemoveTitle", name].Value,
+                L["Clients.Endpoints.RemoveConfirm", name, client.DisplayName ?? client.ClientId].Value))
+            return;
+
+        changingEndpoint = true;
+        var changed = await ClientData.SetClientProtocolEndpointAsync(
+            client.ClientId, endpoint, allowed, client.Version ?? string.Empty);
+        changingEndpoint = false;
+        if (!changed.IsSuccess)
+        {
+            Toast.Error(changed.ErrorMessage ?? L["Common.Unavailable"].Value);
+            return;
+        }
+
+        await LoadAsync();
+        Toast.Success(allowed
+            ? L["Clients.Endpoints.AllowedToast", name].Value
+            : L["Clients.Endpoints.RemovedToast", name].Value);
     }
 
     private async Task ChangeStateAsync(SetManagementClientStateCommand command, string success)

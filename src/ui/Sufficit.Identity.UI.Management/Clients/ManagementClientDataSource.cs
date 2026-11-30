@@ -245,16 +245,43 @@ public sealed class ManagementClientDataSource(
             "Client deletion",
             cancellationToken);
 
-    private async Task<ManagementDataResult<T>> ExecuteAsync<T>(
+    /// <summary>
+    /// Allows or stops one protocol endpoint (token introspection or
+    /// revocation) for a client, leaving its other settings untouched.
+    /// </summary>
+    public Task<ManagementDataResult<bool>> SetClientProtocolEndpointAsync(
+        string clientId,
+        string endpoint,
+        bool allowed,
+        string expectedVersion,
+        CancellationToken cancellationToken = default) =>
+        ExecuteAsync<IClientProtocolEndpointManagementService, bool>(
+            async (endpoints, context) =>
+            {
+                await endpoints.SetProtocolEndpointAsync(
+                    clientId, endpoint, allowed, expectedVersion, context, cancellationToken);
+                return true;
+            },
+            "Client protocol endpoint change",
+            cancellationToken);
+
+    private Task<ManagementDataResult<T>> ExecuteAsync<T>(
         Func<IClientManagementService, ManagementRequestContext, Task<T>> operation,
         string operationName,
+        CancellationToken cancellationToken) =>
+        ExecuteAsync<IClientManagementService, T>(operation, operationName, cancellationToken);
+
+    private async Task<ManagementDataResult<T>> ExecuteAsync<TService, T>(
+        Func<TService, ManagementRequestContext, Task<T>> operation,
+        string operationName,
         CancellationToken cancellationToken)
+        where TService : notnull
     {
         try
         {
             await using var scope = scopeFactory.CreateAsyncScope();
             var clients = scope.ServiceProvider
-                .GetRequiredService<IClientManagementService>();
+                .GetRequiredService<TService>();
             var context = await CreateRequestContextAsync();
 
             return ManagementDataResult<T>.Success(

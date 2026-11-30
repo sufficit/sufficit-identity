@@ -50,18 +50,26 @@ real token is disclosed, so this is not an oracle.
 
 ## Granting the permission
 
-The introspection permission does not follow from any grant. The management
-API grants it by name
-(`src/management/Clients/ClientManagementService.ProtocolEndpoints.cs:30`,
-[usage](../usage/USAGE-CLIENT-PROTOCOL-ENDPOINTS.md)) and refuses it for a
-public client (`ClientManagementService.ProtocolEndpoints.cs:71`): section 2.1
-requires the caller to be authorized "to prevent token scanning attacks", and
-a public client has nothing to authenticate with. The server would answer
-such a client with `active: false` anyway; the refusal keeps an inert
-permission out of the client registry.
+The introspection permission does not follow from any grant. It is granted
+by name, in three equivalent ways described in
+[client protocol endpoints](../usage/USAGE-CLIENT-PROTOCOL-ENDPOINTS.md):
+the management API
+(`src/management/Clients/ClientManagementService.ProtocolEndpoints.cs:18`),
+`protocolEndpoints` in the declarative manifest
+(`src/management/Provisioning/IdentityProvisioningManifestValidator.cs:44`)
+and the client page of the Management UI.
 
-Gap: the declarative manifest cannot express this permission, so a
-manifest-managed client cannot become an introspecting resource server.
+All three refuse it for a public client
+(`ClientManagementService.ProtocolEndpoints.cs:73`,
+`IdentityProvisioningManifestValidator.cs:286`): section 2.1 requires the
+caller to be authorized "to prevent token scanning attacks", and a public
+client has nothing to authenticate with. The server would answer such a
+client with `active: false` anyway; the refusal keeps an inert permission out
+of the client registry.
+
+A resource server that only introspects requests no token itself, so the
+manifest accepts a confidential client with `protocolEndpoints:
+["introspection"]` and no grant.
 
 ## Rate limit
 
@@ -84,4 +92,6 @@ failure, without distinguishing the cause.
 `IntrospectionTests`, `IntrospectionEndpointPermissionTests` (every row of
 [who gets an answer](#who-gets-an-answer)), `ClientsControllerTests`
 (`Protocol_endpoint_*`, `Introspection_is_refused_for_a_public_client`),
+`ProvisioningManifestTests` (`Protocol_endpoints_are_validated`,
+`A_resource_server_is_provisioned_with_introspection_and_no_grant`),
 `PersonalTokensTests`, `MtlsPolicyTests`.

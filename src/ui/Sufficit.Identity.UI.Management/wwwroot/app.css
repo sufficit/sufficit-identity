@@ -3700,6 +3700,7 @@ h3 {
 
 .client-detail-panel--uris,
 .client-detail-panel--credentials,
+.client-detail-panel--endpoints,
 .client-detail-panel--requirements {
     grid-column: 1 / -1;
 }
@@ -3716,6 +3717,20 @@ h3 {
 .client-secret-summary__icon {
     width: 40px;
     height: 40px;
+}
+
+.client-endpoint-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.client-detail-panel--endpoints .client-secret-summary + .client-secret-summary {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
 }
 
 .client-secret-summary > div strong {
@@ -4961,6 +4976,11 @@ h3 {
     .client-secret-summary > .sui-status-badge {
         grid-column: 2;
         justify-self: start;
+    }
+
+    .client-secret-summary > .client-endpoint-actions {
+        grid-column: 2;
+        justify-content: flex-start;
     }
 
     .client-credential-editor__summary,

@@ -403,6 +403,27 @@
   <data name="Clients.State.ConfirmDisable" xml:space="preserve"><value>Disable now</value></data>
   <data name="Clients.State.DisabledToast" xml:space="preserve"><value>Client disabled on every node.</value></data>
   <data name="Clients.State.EnabledToast" xml:space="preserve"><value>Client re-enabled.</value></data>
+  <data name="Clients.Endpoints.Heading" xml:space="preserve"><value>Token endpoints</value></data>
+  <data name="Clients.Endpoints.Subheading" xml:space="preserve"><value>Calls this client may make that do not follow from its grants.</value></data>
+  <data name="Clients.Endpoints.Introspection" xml:space="preserve"><value>Token introspection</value></data>
+  <data name="Clients.Endpoints.Revocation" xml:space="preserve"><value>Token revocation</value></data>
+  <data name="Clients.Endpoints.Allowed" xml:space="preserve"><value>Allowed</value></data>
+  <data name="Clients.Endpoints.NotAllowed" xml:space="preserve"><value>Not allowed</value></data>
+  <data name="Clients.Endpoints.Allow" xml:space="preserve"><value>Allow</value></data>
+  <data name="Clients.Endpoints.Remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="Clients.Endpoints.IntrospectionAllowed" xml:space="preserve"><value>Validates tokens issued for the resource named {0}.</value></data>
+  <data name="Clients.Endpoints.IntrospectionNotAllowed" xml:space="preserve"><value>Cannot validate tokens at the introspection endpoint.</value></data>
+  <data name="Clients.Endpoints.IntrospectionPublic" xml:space="preserve"><value>Only a confidential client can introspect tokens. Add a credential first.</value></data>
+  <data name="Clients.Endpoints.RevocationImplied" xml:space="preserve"><value>Allowed because this client uses refresh tokens. It revokes only its own tokens.</value></data>
+  <data name="Clients.Endpoints.RevocationAllowed" xml:space="preserve"><value>Revokes the tokens issued to it.</value></data>
+  <data name="Clients.Endpoints.RevocationNotAllowed" xml:space="preserve"><value>Cannot revoke its own tokens.</value></data>
+  <data name="Clients.Endpoints.RemoveTitle" xml:space="preserve"><value>Remove {0}</value></data>
+  <data name="Clients.Endpoints.RemoveConfirm" xml:space="preserve"><value>{1} will be refused at this endpoint from now on. Remove {0}?</value></data>
+  <data name="Clients.Endpoints.AllowedToast" xml:space="preserve"><value>{0} allowed.</value></data>
+  <data name="Clients.Endpoints.RemovedToast" xml:space="preserve"><value>{0} removed.</value></data>
+  <data name="Error.protocol_endpoint_requires_confidential" xml:space="preserve"><value>Only a confidential client may call the introspection endpoint. Give the client a credential first.</value></data>
+  <data name="Error.protocol_endpoint_implied" xml:space="preserve"><value>Revocation follows from the refresh token grant and cannot be removed while the client holds that grant.</value></data>
+  <data name="Error.protocol_endpoint_unsupported" xml:space="preserve"><value>This endpoint cannot be granted by name.</value></data>
   <data name="Clients.Detail.DeleteClient" xml:space="preserve"><value>Delete client</value></data>
   <data name="Clients.Detail.DeleteDescription" xml:space="preserve"><value>Deletion stops new OAuth flows for this client and is permanently recorded in the administrative audit log.</value></data>
   <data name="Clients.Detail.DeleteConfirmPrefix" xml:space="preserve"><value>Type</value></data>

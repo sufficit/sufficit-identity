@@ -97,6 +97,11 @@ public sealed class IdentityClientManifest
     public bool RequirePkce { get; init; }
     public List<string> GrantTypes { get; init; } = [];
     public List<string> ResponseTypes { get; init; } = [];
+    /// <summary>
+    /// Protocol endpoints the client may call that do not follow from its
+    /// grants: <c>introspection</c> (RFC 7662) and <c>revocation</c> (RFC 7009).
+    /// </summary>
+    public List<string> ProtocolEndpoints { get; init; } = [];
     public List<string> Scopes { get; init; } = [];
     public List<Uri> RedirectUris { get; init; } = [];
     public List<Uri> PostLogoutRedirectUris { get; init; } = [];
@@ -140,6 +145,12 @@ public static class ManifestGrantTypes
 public static class ManifestResponseTypes
 {
     public const string Code = "code";
+}
+
+public static class ManifestProtocolEndpoints
+{
+    public const string Introspection = "introspection";
+    public const string Revocation = "revocation";
 }
 
 /// <summary>
