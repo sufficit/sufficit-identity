@@ -53,6 +53,35 @@ The shared static token (`Sufficit:Identity:Mcp:Dcr:InitialAccessToken`, secret
 `identity/dcr/initial-access-token`) is retired. Startup fails while it is still
 configured.
 
+## Request and response on the wire
+
+The request body is JSON with the metadata names of section 2
+(`src/sts/Controllers/RegistrationController.cs#redirect_uris`):
+
+| Member | Handling |
+|---|---|
+| `redirect_uris` | Required for the `authorization_code` grant |
+| `grant_types` | Defaults to `["authorization_code"]` when omitted, as the section says |
+| `response_types` | Only `code`; anything else is `invalid_client_metadata` |
+| `scope` | A string of space-separated values (`src/sts/Controllers/SpaceDelimitedScopeConverter.cs#SpaceDelimitedScopeConverter`); an array is also read |
+| `token_endpoint_auth_method`, `client_name`, `jwks_uri` | Applied |
+| Any other member (`logo_uri`, `contacts`, `software_statement`, ...) | Ignored |
+
+The `201` response returns what was registered, defaults included
+(section 3.2.1): `client_id`, `client_id_issued_at`, `client_name`,
+`token_endpoint_auth_method`, `grant_types`, `response_types`,
+`redirect_uris`, `scope`, and `jwks_uri` when given. A confidential client
+also receives `client_secret` and `client_secret_expires_at`, which is `0`
+because the secret does not expire
+(`src/sts/Controllers/RegistrationController.cs#client_secret_expires_at`).
+
+A refusal is `400` with `error` set to `invalid_redirect_uri` or
+`invalid_client_metadata` (section 3.2.2), an `error_description`, and the
+validator's own code in `reason_code`
+(`src/sts/Controllers/RegistrationController.cs#reason_code`). A body that is
+not valid JSON is answered by the framework with a Problem Details document
+instead, which is not the shape of the section.
+
 ## What's validated at registration
 
 | Item | Rule |
@@ -89,7 +118,25 @@ Its own bucket, `client-registration`
 - The MCP authorization specification **deprecates** DCR in favor of CIMD — see
   [SPEC-OAUTH-CIMD.md](SPEC-OAUTH-CIMD.md).
 
+## Correction: the standard names were not read
+
+Until 2026-11-30 the request was bound with the framework's default naming,
+so the endpoint read `redirectUris`, `grantTypes`, `clientName` and a `scopes`
+array, and ignored `redirect_uris`, `grant_types`, `client_name` and `scope`.
+A client following RFC 7591 received `201` for a registration with no
+redirect URI and no permission, and was then refused at the authorization
+endpoint. The tests did not see it because they built the request from the
+server's own type, which serialized with the same wrong names.
+
+Fixed together with what that hid: the default grant, the requirement of a
+redirect URI, the registered metadata in the response,
+`client_secret_expires_at`, and the error code of a refused redirect URI
+(it was the validator's internal `redirect_uri_invalid`). The camelCase names
+are no longer read; no caller of them was found.
+
 ## Tests
 
-`DcrTests` (in `McpTests.cs`), `RegistrationTokenManagementTests`,
+`Rfc7591DynamicRegistrationTests` sends literal JSON with the standard names:
+a registration that can start a sign-in, the default grant, and each error
+code. `DcrTests` (in `McpTests.cs`), `RegistrationTokenManagementTests`,
 `ProvisioningControllerTests`, `ClientDefinitionPolicyTests`, `IdentityMcpTests`.

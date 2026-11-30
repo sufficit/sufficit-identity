@@ -147,6 +147,9 @@ adjusted by configuration after operating the feature; none is fixed in code.
 
 ## Tests
 
-`TokenExchangeTests`, `TokenExchangeDelegationTests`,
+`Rfc8693TokenExchangeTests` (the members of the response, required
+parameters, unsupported token types, a subject token that is not one, a
+client's own token while client subjects are off), `TokenExchangeTests`,
+`TokenExchangeDelegationTests`,
 `TokenExchangeConfusedDeputyTests`, `ResourceIndicatorTests`,
 `DelegatedCredentialTests`.

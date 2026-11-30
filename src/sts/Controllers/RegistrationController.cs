@@ -10,6 +10,7 @@ using Sufficit.Identity.Application.Security;
 using Sufficit.Identity.Vault;
 using OpenIddict.Abstractions;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Sufficit.Identity.STS.Jar;
 using Sufficit.Identity.Application.Diagnostics;
 
@@ -127,6 +128,35 @@ public sealed class RegistrationController : ControllerBase
             return Conflict(new { error = "invalid_client_metadata", error_description = "The requested client identifier already exists." });
         }
 
+        // RFC 7591 section 2: an omitted grant_types means authorization_code,
+        // and the only response type this server has is "code".
+        if (request.GrantTypes is not { Count: > 0 })
+        {
+            request.GrantTypes = ["authorization_code"];
+        }
+
+        if (request.ResponseTypes is { Count: > 0 } responseTypes
+            && responseTypes.Any(type => !string.Equals(type, "code", StringComparison.Ordinal)))
+        {
+            return BadRequest(new
+            {
+                error = "invalid_client_metadata",
+                error_description = "response_types may only contain \"code\".",
+            });
+        }
+
+        // A redirect-based grant without a redirect URI can never complete
+        // (RFC 7591 section 2 requires redirect_uris for such clients).
+        if (request.GrantTypes.Contains("authorization_code", StringComparer.Ordinal)
+            && request.RedirectUris is not { Count: > 0 })
+        {
+            return BadRequest(new
+            {
+                error = "invalid_redirect_uri",
+                error_description = "redirect_uris is required for the authorization_code grant.",
+            });
+        }
+
         // An anonymous registration (no initial access token) is only
         // acceptable because the resulting client is powerless beyond signing
         // the user in: public, PKCE-bound, interactive grants, and a scope
@@ -165,10 +195,15 @@ public sealed class RegistrationController : ControllerBase
         if (!validation.IsValid)
         {
             var issue = validation.Issues[0];
+            // RFC 7591 section 3.2.2 defines the error codes of this
+            // endpoint; the validator's own code travels beside it.
             return BadRequest(new
             {
-                error = issue.Code,
+                error = issue.Code.StartsWith("redirect_uri", StringComparison.Ordinal)
+                    ? "invalid_redirect_uri"
+                    : "invalid_client_metadata",
                 error_description = issue.Message,
+                reason_code = issue.Code,
             });
         }
 
@@ -295,16 +330,34 @@ public sealed class RegistrationController : ControllerBase
 
         await _applications.CreateAsync(descriptor, ct);
 
-        // RFC 7591 §3.2.1 response: client_id, and client_secret when confidential.
-        return Created(Url.Action(nameof(Register), new { clientId })!, new
+        // RFC 7591 section 3.2.1: the response carries every registered
+        // metadata value, including the ones the server defaulted.
+        var registered = new Dictionary<string, object?>
         {
-            client_id = descriptor.ClientId,
-            client_secret = clientSecret,
-            client_name = descriptor.DisplayName,
-            token_endpoint_auth_method = authenticationMethod,
-            jwks_uri = request.JwksUri?.AbsoluteUri,
-            client_id_issued_at = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
-        });
+            ["client_id"] = descriptor.ClientId,
+            ["client_id_issued_at"] = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+            ["client_name"] = descriptor.DisplayName,
+            ["token_endpoint_auth_method"] = authenticationMethod,
+            ["grant_types"] = requestedGrants,
+            ["response_types"] = requestedGrants.Contains("authorization_code", StringComparer.Ordinal)
+                ? new[] { "code" }
+                : Array.Empty<string>(),
+            ["redirect_uris"] = request.RedirectUris.Select(uri => uri.OriginalString).ToArray(),
+            ["scope"] = string.Join(' ', requestedScopes),
+        };
+        if (clientSecret is not null)
+        {
+            registered["client_secret"] = clientSecret;
+            // Required whenever a secret is issued; 0 means it does not expire.
+            registered["client_secret_expires_at"] = 0;
+        }
+
+        if (request.JwksUri is not null)
+        {
+            registered["jwks_uri"] = request.JwksUri.AbsoluteUri;
+        }
+
+        return Created(Url.Action(nameof(Register), new { clientId })!, registered);
     }
 
     private async Task<object?> AuthorizeScopeGrantAsync(
@@ -515,14 +568,39 @@ public sealed class RegistrationController : ControllerBase
 }
 
 /// <summary>DCR request body (RFC 7591 §2 metadata fields, Sufficit subset).</summary>
+/// <summary>
+/// Client metadata of a registration request, under the names RFC 7591
+/// section 2 gives them. A member the server does not know is ignored, as the
+/// section requires.
+/// </summary>
 public sealed class DcrRequest
 {
+    [JsonPropertyName("client_id")]
     public string? ClientId { get; set; }
+
+    [JsonPropertyName("client_secret")]
     public string? ClientSecret { get; set; }
+
+    [JsonPropertyName("token_endpoint_auth_method")]
     public string? TokenEndpointAuthMethod { get; set; }
+
+    [JsonPropertyName("client_name")]
     public string? ClientName { get; set; }
+
+    [JsonPropertyName("grant_types")]
     public List<string>? GrantTypes { get; set; }
+
+    [JsonPropertyName("response_types")]
+    public List<string>? ResponseTypes { get; set; }
+
+    /// <summary>On the wire: <c>scope</c>, a string of space-separated values.</summary>
+    [JsonPropertyName("scope")]
+    [JsonConverter(typeof(SpaceDelimitedScopeConverter))]
     public List<string>? Scopes { get; set; }
+
+    [JsonPropertyName("redirect_uris")]
     public List<Uri> RedirectUris { get; set; } = new();
+
+    [JsonPropertyName("jwks_uri")]
     public Uri? JwksUri { get; set; }
 }

@@ -40,7 +40,7 @@ public sealed class RegistrationTokenManagementTests
 
         var registrant = factory.CreateClient();
         registrant.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        using var registered = await registrant.PostAsJsonAsync("/connect/register", new DcrRequest());
+        using var registered = await registrant.PostAsJsonAsync("/connect/register", new DcrRequest { RedirectUris = { new Uri("http://127.0.0.1:33418/callback") } });
         Assert.Equal(HttpStatusCode.Created, registered.StatusCode);
 
         var listed = await client.GetFromJsonAsync<JsonElement>("/api/registration-tokens");

@@ -123,6 +123,10 @@ public sealed class DcrTests
             ?? throw new InvalidOperationException("DCR client_secret missing.");
         Assert.Matches("^dcr-[0-9a-f]{48}$", clientId);
         Assert.True(clientSecret.Length >= 64);
+        // RFC 7591 section 3.2.1: required whenever a secret is issued; 0 = no expiry.
+        Assert.Equal(0, body.GetProperty("client_secret_expires_at").GetInt32());
+        Assert.Equal("client_secret_basic", body.GetProperty("token_endpoint_auth_method").GetString());
+        Assert.Equal("test.scope", body.GetProperty("scope").GetString());
 
         using (var scope = factory.Services.CreateScope())
         {
@@ -208,7 +212,8 @@ public sealed class DcrTests
         Assert.Equal(HttpStatusCode.Created, accepted.StatusCode);
         var body = await accepted.Content.ReadFromJsonAsync<JsonElement>();
         var clientId = body.GetProperty("client_id").GetString()!;
-        Assert.Equal(JsonValueKind.Null, body.GetProperty("client_secret").ValueKind);
+        // A public client is issued no secret, so the member is absent.
+        Assert.False(body.TryGetProperty("client_secret", out var absentSecret), absentSecret.ToString());
 
         using (var scope = factory.Services.CreateScope())
         {
@@ -337,6 +342,7 @@ public sealed class DcrTests
             "/connect/register",
             new DcrRequest
             {
+                RedirectUris = { new Uri("http://127.0.0.1:33418/callback") },
                 JwksUri = new Uri("https://keys.example/jwks.json"),
             });
         Assert.Equal(HttpStatusCode.Created, accepted.StatusCode);
@@ -458,7 +464,7 @@ public sealed class DcrTests
         });
         Assert.Equal(HttpStatusCode.BadRequest, rejected.StatusCode);
 
-        using var accepted = await client.PostAsJsonAsync("/connect/register", new DcrRequest());
+        using var accepted = await client.PostAsJsonAsync("/connect/register", new DcrRequest { RedirectUris = { new Uri("http://127.0.0.1:33418/callback") } });
         Assert.Equal(HttpStatusCode.Created, accepted.StatusCode);
         var clientId = (await accepted.Content.ReadFromJsonAsync<JsonElement>())
             .GetProperty("client_id").GetString()!;
