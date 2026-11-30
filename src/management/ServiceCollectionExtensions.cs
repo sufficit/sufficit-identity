@@ -178,6 +178,7 @@ public static class ServiceCollectionExtensions
         services.TryAddScoped<ClientCredentialRegistry>();
         services.TryAddScoped<IClientManagementService, ClientManagementService>();
         services.TryAddScoped<IClientScopeManagementService, ClientManagementService>();
+        services.TryAddScoped<IClientProtocolEndpointManagementService, ClientManagementService>();
         services.TryAddScoped<IManagementClientSecretReferenceResolver,
             VaultClientSecretReferenceResolver>();
         services.TryAddScoped<PlaintextClientSecretAdapter>();

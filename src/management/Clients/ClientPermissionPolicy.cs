@@ -156,8 +156,9 @@ internal static class ClientPermissionPolicy
     internal static void RemoveManagedPermissions(
         OpenIddictApplicationDescriptor descriptor)
     {
-        // Keep protocol capabilities that this editor does not model (for
-        // example introspection or custom endpoints). Only remove values that
+        // Keep protocol capabilities that this editor does not model:
+        // introspection and revocation are granted by name through
+        // IClientProtocolEndpointManagementService. Only remove values that
         // are derived from the editable grants/scopes, otherwise a routine
         // display-name/redirect edit could silently weaken or broaden a client.
         var managed = descriptor.Permissions

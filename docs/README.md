@@ -186,6 +186,7 @@ accounts for all 105 original items, seven closure criteria and the operational 
 
 - [Managed client credentials](usage/USAGE-MANAGED-CLIENT-CREDENTIALS.md) — validade, rotação e emissão de tokens de aplicação
 - [Privileged client scopes and vault secret references](usage/USAGE-CLIENT-SCOPE-GRANTS.md) — quem pode conceder escopo privilegiado e `secretReference` no cadastro de aplicações
+- [Client protocol endpoints](usage/USAGE-CLIENT-PROTOCOL-ENDPOINTS.md) — grant or revoke token introspection and revocation for one client.
 
 - [Embedded public and Management UIs](usage/USAGE-EMBEDDED-UI.md)
 - [Identity MCP — Vault and self-service](usage/USAGE-IDENTITY-MCP.md)
