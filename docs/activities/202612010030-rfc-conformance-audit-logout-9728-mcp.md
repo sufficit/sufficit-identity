@@ -35,6 +35,32 @@ covered (`logout+jwt`, required claims, no `nonce`).
 
 Full suite: 2304 passed, 20 skipped, 0 failed.
 
+## Delivery
+
+- Commit `a536663a` on `main`.
+- Release `a536663a` deployed to apoint-apps, castrum-apps and eveo-apps, one
+  node at a time, from a clean `git archive` build. No migration and no lock
+  file change in the range from `fc688961`. Each node after its swap: service
+  active, `/health/ready`, `/account/login` and discovery 200, no unreadable
+  file under `wwwroot`, per-node settings kept, no `fail:` or `crit:` line in
+  the journal.
+- Production after the deploy: `authorization_servers` and the `issuer` of the
+  server metadata are the same string; the 401 of the MCP endpoint carries
+  `scope="identity.mcp"` beside `resource_metadata`. Login page opened in
+  headless Chrome without console errors.
+- Not exercised in production: a logout started with `POST`, which needs a
+  signed-in browser session. Covered by `OidcLogoutConformanceTests`.
+
+## Risk taken with the issuer change
+
+The issuer ends in a slash. A client that builds the metadata URL by plain
+concatenation (`issuer + "/.well-known/..."`) now produces a double slash,
+which this deployment answers with `400`; with the old value it would have
+worked. RFC 8414 section 3.1 tells clients to remove the trailing slash
+first, and the MCP SDKs build the URL that way. The proxy log of one node
+showed no client other than this audit reading the resource metadata in the
+last day, so no client was observed to depend on the old value.
+
 ## Not audited
 
 - Front-channel logout rendering and back-channel delivery beyond the
