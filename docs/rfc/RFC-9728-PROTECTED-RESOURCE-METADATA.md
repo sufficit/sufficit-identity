@@ -41,11 +41,12 @@ extensions, which are opt-in.
 | Requirement | § | Status |
 |---|---|---|
 | `resource` (canonical identifier) | 2 | Yes |
-| `authorization_servers` | 2 | Yes |
+| `authorization_servers` | 2 | Yes: the issuer identifier, the exact string of the server metadata (`src/sts/Controllers/ProtectedResourceMetadataController.cs#authorization_servers`) |
 | `scopes_supported` | 2 | Yes |
 | `bearer_methods_supported` | 2 | Yes |
 | Anonymous document at `/.well-known/oauth-protected-resource` | 3 | Yes |
 | `resource_metadata` in `WWW-Authenticate` | 5.1 | Yes |
+| `scope` in the 401 challenge of the MCP endpoint | RFC 6750 §3 | Yes since 2026-11-30 (`src/management/Mcp/McpResourceMetadataChallenge.cs#requiredScope`) |
 | `scope` in the 403 challenge | RFC 6750 §3 | Yes since 2026-11-30 (`src/management/Authorization/ManagementAuthorizationMiddlewareResultHandler.cs#insufficient_scope`); it was stated before but not sent |
 | Signed document (`signed_metadata`) | 2 | No |
 
@@ -53,8 +54,24 @@ extensions, which are opt-in.
 
 - No `signed_metadata`; the document is served in cleartext over TLS.
 - One document per host, not per mounted resource: distinct resources on the
-  same process share the same `/.well-known`.
+  same process share the same `/.well-known`. `resource` is therefore the
+  origin, not the URL of the MCP endpoint that sent the challenge, where
+  section 3.3 asks for the URL the client requested; the path-inserted form
+  (`/.well-known/oauth-protected-resource/api/mcp`) answers `404`. Clients
+  that accept a parent resource work; a strict one would not.
+- The document carries `introspection_signing_alg_values_supported`, which is
+  not a member this RFC defines. Clients ignore it.
+- No CORS headers on the document; a browser-based client cannot read it.
 
 ## Tests
 
 `McpTests`, `IdentityMcpTests`, `ManagementAuthorizationResponseTests`.
+
+## Correction: the authorization server was not named by its issuer
+
+Until 2026-11-30 `authorization_servers` held the public origin without a
+trailing slash (`https://host`) while the server metadata publishes the
+issuer with one (`https://host/`). RFC 8414 section 3.3 has the client compare
+the two as strings, so a strict client would reject the server it was just
+pointed at. The member now carries the issuer identifier itself. `McpTests`
+compares it with the `issuer` of the server metadata.

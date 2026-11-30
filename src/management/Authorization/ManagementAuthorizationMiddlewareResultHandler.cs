@@ -45,7 +45,9 @@ public sealed class ManagementAuthorizationMiddlewareResultHandler
                 && !context.Response.HasStarted
                 && Mcp.McpResourceMetadataChallenge.TargetsMcpEndpoint(context))
             {
-                Mcp.McpResourceMetadataChallenge.Advertise(context);
+                Mcp.McpResourceMetadataChallenge.Advertise(
+                    context,
+                    policy.Requirements.OfType<ScopeRequirement>().FirstOrDefault()?.Scope);
             }
 
             return;
@@ -108,9 +110,9 @@ public sealed class ManagementAuthorizationMiddlewareResultHandler
         const string challenge =
             "Bearer error=\"insufficient_scope\", "
             + "error_description=\"The access token does not carry the required scope.\"";
-        var isScopeToken = requiredScope.Length > 0 && requiredScope.All(character =>
-            character is '\x21' or (>= '\x23' and <= '\x5B') or (>= '\x5D' and <= '\x7E'));
-        return isScopeToken ? $"{challenge}, scope=\"{requiredScope}\"" : challenge;
+        return Mcp.McpResourceMetadataChallenge.IsScopeToken(requiredScope)
+            ? $"{challenge}, scope=\"{requiredScope}\""
+            : challenge;
     }
 
     private static ProblemDetails CreateMissingScopeDetails(

@@ -36,7 +36,13 @@ public partial class AuthorizationController
     // -----------------------------------------------------------------------
     [HttpGet("~/connect/logout")]
     [HttpGet("~/connect/endsession")]
-    public IActionResult Logout()
+    public IActionResult Logout() => Redirect(ConfirmationPageUrl());
+
+    /// <summary>
+    /// Where the user confirms the sign-out. It carries only the validated
+    /// post-logout target and the state.
+    /// </summary>
+    private string ConfirmationPageUrl()
     {
         // Read the end session request parsed by OpenIddict (if present).
         var request = HttpContext.GetOpenIddictServerRequest();
@@ -59,7 +65,7 @@ public partial class AuthorizationController
         if (request?.State is { } state)
             queryParams["state"] = state;
 
-        return Redirect(QueryHelpers.AddQueryString("/account/logout", queryParams));
+        return QueryHelpers.AddQueryString("/account/logout", queryParams);
     }
 
     [ActionName(nameof(Logout))]
@@ -97,11 +103,18 @@ public partial class AuthorizationController
             // post_logout_redirect_uri.
             if (User?.Identity?.IsAuthenticated == true)
             {
-                _logger.LogWarning(
-                    "Refused an end-session POST: antiforgery validation failed while a session was active. {Reason}",
+                // A POST without this page's antiforgery token is not the
+                // confirmation: it is either a forgery or a relying party
+                // starting the logout with POST, which OpenID Connect
+                // RP-Initiated Logout section 2 requires the endpoint to
+                // support. Both get what a GET gets: the confirmation page,
+                // where nothing is signed out until the user says so.
+                _logger.LogInformation(
+                    "End-session POST without a valid antiforgery token while a session is active; sent to the confirmation page. {Reason}",
                     ex.Message);
 
-                return BadRequest(new { error = "invalid_request", error_description = ex.Message });
+                Response.Headers.Location = ConfirmationPageUrl();
+                return StatusCode(StatusCodes.Status303SeeOther);
             }
 
             _logger.LogInformation(

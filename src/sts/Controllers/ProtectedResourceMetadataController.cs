@@ -57,7 +57,13 @@ public sealed class ProtectedResourceMetadataController : ControllerBase
         return Ok(new
         {
             resource = issuer,
-            authorization_servers = new[] { issuer },
+            // RFC 9728 section 2: issuer identifiers. A client compares the
+            // value with the issuer in the server metadata as a string
+            // (RFC 8414 section 3.3), so it has to be that exact string.
+            authorization_servers = new[]
+            {
+                Grants.IdentityAssertionGrant.ResolveIssuer(HttpContext, _options),
+            },
             bearer_methods_supported = new[] { "header" },
             // The RS-recognized scopes are the same the AS advertises (this host
             // is both); a client can read the canonical list from the AS

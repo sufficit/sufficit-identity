@@ -96,6 +96,9 @@ public sealed partial class IdentityMcpTests
         Assert.Contains(
             "resource_metadata=\"http://localhost/.well-known/oauth-protected-resource\"",
             challenge.Parameter);
+        // RFC 6750 section 3: the scope the endpoint demands, so the client
+        // knows what to request.
+        Assert.Contains("scope=\"identity.mcp\"", challenge.Parameter);
     }
 
     [Fact]

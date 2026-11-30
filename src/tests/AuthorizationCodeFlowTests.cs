@@ -379,7 +379,7 @@ public sealed class AuthorizationCodeFlowTests
     /// a session left to protect, and only this one has one.
     /// </remarks>
     [Fact]
-    public async Task End_session_post_still_refuses_to_terminate_an_active_session_without_a_token()
+    public async Task End_session_post_never_terminates_an_active_session_without_a_token()
     {
         var username = $"endsession-csrf-{Guid.NewGuid():N}";
         const string password = "Str0ng!Passw0rd#Csrf";
@@ -405,7 +405,14 @@ public sealed class AuthorizationCodeFlowTests
                 ["state"] = "forced",
             }));
 
-        Assert.Equal(HttpStatusCode.BadRequest, forged.StatusCode);
+        // Not signed out and not an error: sent to the confirmation page, as
+        // a GET would be, carrying only the validated target and the state.
+        // A relying party may start the logout with POST (RP-Initiated
+        // Logout section 2); a forgery gains nothing a link would not.
+        Assert.Equal(HttpStatusCode.SeeOther, forged.StatusCode);
+        var confirmation = forged.Headers.Location!.OriginalString;
+        Assert.StartsWith("/account/logout?", confirmation);
+        Assert.Contains("state=forced", confirmation);
 
         // And the session must have survived the attempt.
         var antiforgeryToken = await TestOnlyEndpoints.GetAntiforgeryTokenAsync(client);

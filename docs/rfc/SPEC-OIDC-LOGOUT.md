@@ -11,7 +11,14 @@
 
 `GET /connect/endsession` (and the `/connect/logout` alias) validates the
 request via OpenIddict and redirects to the UI's confirmation page
-(`src/sts/Controllers/AuthorizationController.Logout.cs:37-64`).
+(`src/sts/Controllers/AuthorizationController.Logout.cs#ConfirmationPageUrl`).
+
+A relying party may also start the logout with `POST`, which section 2
+requires the endpoint to support. A `POST` that does not carry the
+confirmation page's antiforgery token is treated as that: it is answered
+`303` to the same confirmation page and signs nothing out
+(`src/sts/Controllers/AuthorizationController.Logout.cs#Status303SeeOther`). Until 2026-11-30 such a request was refused with
+`400` whenever the user had a session, so only `GET` could start a logout.
 
 Relevant implementation detail: the intermediate step **does not** forward
 `id_token_hint`. Only `post_logout_redirect_uri` and `state` go on to the UI.
@@ -20,9 +27,9 @@ past nginx's response buffer and turned a valid logout into a 502. The request
 has already been validated by OpenIddict at that point; the UI doesn't need
 the hint.
 
-The `POST` performs the sign-out (`:66-224`) with antiforgery validated on the
-server. There is one deliberate exception: if validation fails **and there is
-no active session**, the request proceeds. The attack this protection exists
+The `POST` from the confirmation page performs the sign-out, with antiforgery
+validated on the server. If validation fails **and there is no active
+session**, the request proceeds. The attack this protection exists
 to prevent is forcing the logout of someone who *is* authenticated; refusing
 someone who already has no session would only turn "sign out" into a protocol
 error on a page the user can no longer use.
@@ -47,7 +54,7 @@ sign-out (`AuthorizationController.Logout.cs:150-170`).
 ## Front-Channel Logout
 
 Iframe fan-out page, `GET /connect/frontchannel-logout`
-(`AuthorizationController.Logout.cs:225-227`). The design point: RP URLs
+(`src/sts/Controllers/AuthorizationController.Logout.cs#connect/frontchannel-logout`). The design point: RP URLs
 **never** come from the query string. What travels is an opaque context
 identifier (`logout_context`), prepared before sign-out while the subject is
 still known, and resolved server-side. This removes the open-redirect class
@@ -70,5 +77,9 @@ this page normally carries.
 
 ## Tests
 
+`OidcLogoutConformanceTests` (a logout started with `GET` and with `POST`
+reaches the confirmation page with the validated target and `state`, without
+`id_token_hint`, and signs nothing out; an unregistered post-logout redirect
+is refused), `AuthorizationCodeFlowTests` (`End_session_*`),
 `BackchannelLogoutTests`, `FrontchannelLogoutTests`,
 `FrontchannelLogoutReplayTests`, `ServerSideSessionsTests`.

@@ -19,7 +19,7 @@
 | `resource` required (RFC 8707) | [RFC-8707-RESOURCE-INDICATORS.md](RFC-8707-RESOURCE-INDICATORS.md) |
 | `iss` in the response and matching announcement | [RFC-9207-ISSUER-IDENTIFICATION.md](RFC-9207-ISSUER-IDENTIFICATION.md) |
 | Token audienced to the resource | Yes, via a resource allow-list |
-| `WWW-Authenticate` with `resource_metadata` and `scope` | `src/management/Mcp/McpResourceMetadataChallenge.cs` |
+| `WWW-Authenticate` with `resource_metadata` and `scope` | `src/management/Mcp/McpResourceMetadataChallenge.cs#requiredScope`; `scope` was stated here but absent from the 401 until 2026-11-30 |
 | `403` with `insufficient_scope` for step-up | Yes since 2026-11-30, with `scope` and `resource_metadata` (`src/management/Authorization/ManagementAuthorizationMiddlewareResultHandler.cs#insufficient_scope`); stated before but not sent |
 
 No item on the list is missing. That's the reason for level B rather than C.
@@ -63,12 +63,12 @@ registration — an agent cannot invent an audience.
 |---|---|---|
 | Agent identity as a first-class principal | No | Enter Agent ID (GA Apr/2026), Auth0 Agent-as-Principal |
 | Third-party token vault | **Yes**, in `src/sts/Integrations/` | Equivalent to Auth0's Token Vault |
-| On-behalf-of delegation for an agent without a user | No | See [RFC-8693-TOKEN-EXCHANGE.md](RFC-8693-TOKEN-EXCHANGE.md) |
-| ID-JAG / Cross-App Access | No | Draft-04, adopted by Anthropic, Atlassian, Slack, Notion |
+| On-behalf-of delegation for an agent without a user | Opt-in: `TokenExchange:AllowClientSubjectTokens`, off by default | See [RFC-8693-TOKEN-EXCHANGE.md](RFC-8693-TOKEN-EXCHANGE.md) |
+| ID-JAG / Cross-App Access | Partial, off by default | See [SPEC-OAUTH-ID-JAG.md](SPEC-OAUTH-ID-JAG.md) |
 
-The first and third rows are the same gap seen from different angles: token
-exchange requires the `subject_token` to identify a user, which prevents an
-agent from exchanging its own identity for downstream access.
+The first and third rows are the same gap seen from different angles. Token
+exchange accepts a client's own token as the subject only when a deployment
+turns that on; by default the `subject_token` has to identify a user.
 
 ## Tests
 
