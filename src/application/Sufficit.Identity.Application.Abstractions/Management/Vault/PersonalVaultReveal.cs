@@ -5,7 +5,7 @@ namespace Sufficit.Identity.Management.Vault;
 public interface IPersonalVaultReveal
 {
     Task<PersonalVaultRevealResult> RevealAsync(
-        ClaimsPrincipal principal, string name, string code, string? grant,
+        ClaimsPrincipal principal, VaultRevealScope scope, string name, string code, string? grant,
         CancellationToken cancellationToken = default);
 }
 
@@ -18,7 +18,9 @@ public enum PersonalVaultRevealStatus
     LockedOut,
     Unauthorized,
     Unavailable,
-    NotFound
+    NotFound,
+    Forbidden,
+    Expired
 }
 
 public sealed record PersonalVaultRevealResult(

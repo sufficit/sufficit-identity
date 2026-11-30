@@ -3,8 +3,10 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Sufficit.Identity.Core.Entities;
+using Sufficit.Identity.Management.Authorization;
 using Sufficit.Identity.Management.Vault;
 using Sufficit.Identity.Vault;
 using static Sufficit.Identity.Management.Vault.PersonalVaultRevealStatus;
@@ -17,12 +19,13 @@ internal sealed class PersonalVaultReveal(
     UserManager<ApplicationUser> users,
     IDataProtectionProvider protection,
     TimeProvider clock,
+    IServiceProvider services,
     ILogger<PersonalVaultReveal> logger) : IPersonalVaultReveal
 {
     private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(15);
 
     public async Task<PersonalVaultRevealResult> RevealAsync(
-        ClaimsPrincipal principal, string name, string code, string? grant,
+        ClaimsPrincipal principal, VaultRevealScope scope, string name, string code, string? grant,
         CancellationToken cancellationToken = default)
     {
         if (!options.Enabled)
@@ -78,6 +81,22 @@ internal sealed class PersonalVaultReveal(
             newGrant = protector.Protect(expires.UtcTicks.ToString(CultureInfo.InvariantCulture));
         }
 
+        var (status, value) = scope == VaultRevealScope.Global
+            ? await ReadGlobalAsync(principal, name, cancellationToken)
+            : await ReadPersonalAsync(user.Id, name, cancellationToken);
+        var remaining = expires - clock.GetUtcNow();
+        if (remaining <= TimeSpan.Zero)
+            return new(Challenge);
+        if (status != Revealed)
+            return new(status);
+
+        logger.LogInformation("User {UserId} revealed a {Scope} Vault secret.", user.Id, scope);
+        return new(Revealed, value, newGrant, remaining);
+    }
+
+    private async Task<(PersonalVaultRevealStatus, string?)> ReadPersonalAsync(
+        string userId, string name, CancellationToken cancellationToken)
+    {
         string storedName;
         try
         {
@@ -85,19 +104,41 @@ internal sealed class PersonalVaultReveal(
         }
         catch (ArgumentException)
         {
-            return new(NotFound);
+            return (NotFound, null);
         }
 
         var value = await store.GetSecretAsync(storedName,
-            UserVaultPersonalSecretService.ContextFor(user.Id), cancellationToken);
-        var remaining = expires - clock.GetUtcNow();
-        if (remaining <= TimeSpan.Zero)
-            return new(Challenge);
-        if (value is null)
-            return new(NotFound);
+            UserVaultPersonalSecretService.ContextFor(userId), cancellationToken);
+        return value is null ? (NotFound, null) : (Revealed, value);
+    }
 
-        logger.LogInformation("User {UserId} revealed a personal Vault secret.", user.Id);
-        return new(Revealed, value, newGrant, remaining);
+    // The management service re-checks the capability and namespace grant and
+    // journals the disclosure, exactly as the API and MCP resolve paths do.
+    private async Task<(PersonalVaultRevealStatus, string?)> ReadGlobalAsync(
+        ClaimsPrincipal principal, string name, CancellationToken cancellationToken)
+    {
+        var management = services.GetService<IVaultSecretsManagementService>();
+        if (management is null)
+            return (Unavailable, null);
+
+        try
+        {
+            var resolved = await management.ResolveAsync(name, "global",
+                new ManagementRequestContext(principal, Guid.NewGuid().ToString("N")), cancellationToken);
+            if (resolved is null)
+                return (NotFound, null);
+            return resolved.Status == VaultSecretStatus.Expired || resolved.Value is null
+                ? (Expired, null)
+                : (Revealed, resolved.Value);
+        }
+        catch (ManagementAccessException)
+        {
+            return (Forbidden, null);
+        }
+        catch (Exception exception) when (exception is ArgumentException or ManagementValidationException)
+        {
+            return (NotFound, null);
+        }
     }
 
     private static DateTimeOffset ReadExpiry(IDataProtector protector, string? grant)

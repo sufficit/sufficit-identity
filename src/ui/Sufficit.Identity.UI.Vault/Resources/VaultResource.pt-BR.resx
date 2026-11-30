@@ -95,8 +95,8 @@
   <data name="Vault.AdminVault.Validation.ValueRequired" xml:space="preserve"><value>Informe um valor.</value></data>
   <data name="Vault.AdminVault.ValueLabel" xml:space="preserve"><value>Novo valor</value></data>
   <data name="Vault.AdminVault.VaultsFoundLabel" xml:space="preserve"><value>Vaults encontrados</value></data>
-  <data name="Vault.AdminVault.WarningNoteBody" xml:space="preserve"><value>Esta área mostra somente metadados. Remoções são definitivas, exigem permissão de gestão e ficam registradas na auditoria.</value></data>
-  <data name="Vault.AdminVault.WarningNoteTitle" xml:space="preserve"><value>Valores protegidos continuam invisíveis.</value></data>
+  <data name="Vault.AdminVault.WarningNoteBody" xml:space="preserve"><value>As listas mostram somente metadados. Um valor global só aparece após o código do autenticador e fica registrado na auditoria, assim como cada remoção. Remoções são definitivas e exigem permissão de gestão.</value></data>
+  <data name="Vault.AdminVault.WarningNoteTitle" xml:space="preserve"><value>Os valores ficam ocultos.</value></data>
   <data name="Vault.App.ConnectionLost" xml:space="preserve"><value>Não foi possível manter a conexão com o Vault.</value></data>
   <data name="Vault.App.Reload" xml:space="preserve"><value>Recarregar</value></data>
   <data name="Vault.Common.Cancel" xml:space="preserve"><value>Cancelar</value></data>
@@ -208,4 +208,11 @@
   <data name="Vault.Personal.LastUpdated" xml:space="preserve"><value>Última atualização</value></data>
   <data name="Vault.Personal.ValueHidden" xml:space="preserve"><value>Valor oculto</value></data>
   <data name="Vault.Personal.Reveal" xml:space="preserve"><value>Visualizar segredo</value></data>
+  <data name="Vault.Reveal.GlobalTitle" xml:space="preserve"><value>Visualizar segredo global</value></data>
+  <data name="Vault.Reveal.Forbidden" xml:space="preserve"><value>Sua conta não tem permissão para visualizar este segredo.</value></data>
+  <data name="Vault.Reveal.Expired" xml:space="preserve"><value>Este segredo venceu. Troque o valor para voltar a usá-lo.</value></data>
+  <data name="Vault.Secrets.UpdatedBy" xml:space="preserve"><value>Por {0}</value></data>
+  <data name="Vault.Secrets.Expires" xml:space="preserve"><value>Vence</value></data>
+  <data name="Vault.AdminVault.GlobalNamespaceBadge" xml:space="preserve"><value>Namespace global</value></data>
+  <data name="Vault.AdminVault.RevealNotAllowed" xml:space="preserve"><value>Visualizar valores globais exige a permissão identity.secrets.resolve.</value></data>
 </root>

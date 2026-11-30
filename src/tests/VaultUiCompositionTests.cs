@@ -21,6 +21,12 @@ public sealed class VaultUiCompositionTests
         var adminPage = File.ReadAllText(Path.Combine(
             root, "src", "ui", "Sufficit.Identity.UI.Vault", "Components",
             "Pages", "AdminVault.razor"));
+        var adminGlobalPage = File.ReadAllText(Path.Combine(
+            root, "src", "ui", "Sufficit.Identity.UI.Vault", "Components",
+            "Pages", "AdminGlobalVault.razor"));
+        var adminGlobalLogic = File.ReadAllText(Path.Combine(
+            root, "src", "ui", "Sufficit.Identity.UI.Vault", "Components",
+            "Pages", "AdminGlobalVault.razor.cs"));
         var adminUserPage = File.ReadAllText(Path.Combine(
             root, "src", "ui", "Sufficit.Identity.UI.Vault", "Components",
             "Pages", "AdminUserVault.razor"));
@@ -76,8 +82,23 @@ public sealed class VaultUiCompositionTests
             StringComparison.Ordinal);
         AssertLocalized(adminPage, portuguese,
             "Vault.AdminVault.UserVaultsTab", "Vaults de usuários");
-        AssertLocalized(adminPage, portuguese,
+        Assert.Contains("<AdminGlobalVault />", adminPage, StringComparison.Ordinal);
+        AssertLocalized(adminGlobalPage, portuguese,
             "Vault.AdminVault.GlobalSecretsHeading", "Segredos globais");
+        // Personal and global views share the same list, detail and reveal components.
+        foreach (var page in new[] { userPage, adminGlobalPage })
+        {
+            Assert.Contains("<VaultSecretInventory", page, StringComparison.Ordinal);
+            Assert.Contains("<VaultSecretDetail", page, StringComparison.Ordinal);
+        }
+        Assert.Contains("VaultSecretReveal", userPageLogic, StringComparison.Ordinal);
+        Assert.Contains("VaultSecretReveal", adminGlobalLogic, StringComparison.Ordinal);
+        Assert.Contains("[nameof(VaultSecretReveal.Scope)] = Scope", adminGlobalLogic,
+            StringComparison.Ordinal);
+        Assert.Contains("VaultUiPolicies.AdminResolve", adminGlobalLogic,
+            StringComparison.Ordinal);
+        Assert.Contains("ManagementCapabilities.SecretsResolve", policies,
+            StringComparison.Ordinal);
         Assert.Contains("ListVaultUsersAsync", adminPage,
             StringComparison.Ordinal);
         Assert.Contains("@page \"/vault/admin/users/{OwnerSubject}\"",
@@ -89,6 +110,7 @@ public sealed class VaultUiCompositionTests
         AssertLocalized(adminUserPage, portuguese,
             "Vault.AdminUserVault.CleanupHeading", "Limpar o Vault deste usuário");
         Assert.DoesNotContain("Ciphertext", adminPage, StringComparison.Ordinal);
+        Assert.DoesNotContain("Ciphertext", adminGlobalPage, StringComparison.Ordinal);
         Assert.DoesNotContain("Ciphertext", adminUserPage, StringComparison.Ordinal);
         Assert.DoesNotContain("ResolveAsync", dataSource, StringComparison.Ordinal);
         Assert.Contains("VaultUiPolicies.AdminManage", adminUserPage,

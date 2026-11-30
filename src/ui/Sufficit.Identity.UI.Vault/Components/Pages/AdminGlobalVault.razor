@@ -1,0 +1,93 @@
+@* Global secrets tab of the operator Vault. Same list, detail and reveal flow as the personal Vault. *@
+@inject VaultDataSource Data
+@inject ISUIToast Toast
+@inject ISUIDialogService Dialogs
+@inject IAuthorizationService Authorization
+
+<div class="vault-secrets">
+    @if (showEditor && canManage)
+    {
+        <div tabindex="-1" @ref="editorRegion">
+            <SUICard Elevation="0" Class="vault-secrets-editor">
+                <SUICardHeader Title="@L["Vault.AdminVault.CreateOrRotateHeading"].Value"
+                               Description="@L["Vault.AdminVault.CreateOrRotateDescription"].Value">
+                    <MetaContent><SUIStatusBadge ToneValue="SUITone.Warning">@L["Vault.AdminVault.GlobalNamespaceBadge"]</SUIStatusBadge></MetaContent>
+                </SUICardHeader>
+                <EditForm Model="form" @key="form" Context="editContext" OnValidSubmit="SaveAsync" aria-busy="@saving">
+                    <DataAnnotationsValidator />
+                    <SUICardContent>
+                        @* ValueChanged notifies the EditContext and ValidationMessage stays explicit (see docs/frontend/EVALUATION-SUI-ADOPTION.md). *@
+                        <SUIFormGrid Columns="2" LabelLines="1">
+                            <div>
+                                <IdentityTextField T="string" Id="admin-secret-name" Label="@L["Vault.AdminVault.NameLabel"].Value" Value="@form.Name"
+                                                   ValueChanged="value => { form.Name = value ?? string.Empty; editContext.NotifyFieldChanged(new(form, nameof(form.Name))); }"
+                                                   autocomplete="off" Placeholder="@L["Vault.AdminVault.NamePlaceholder"].Value" />
+                                <ValidationMessage For="() => form.Name" />
+                            </div>
+                            <div>
+                                <IdentityTextField T="string" Id="admin-secret-value" Label="@L["Vault.AdminVault.ValueLabel"].Value" Value="@form.Value"
+                                                   ValueChanged="value => { form.Value = value ?? string.Empty; editContext.NotifyFieldChanged(new(form, nameof(form.Value))); }"
+                                                   InputType="password" Revealable="true" RevealText="@L["Vault.Common.RevealValue"].Value" HideText="@L["Vault.Common.HideValue"].Value" autocomplete="new-password" />
+                                <ValidationMessage For="() => form.Value" />
+                            </div>
+                        </SUIFormGrid>
+                    </SUICardContent>
+                    <SUICardActions AlignEnd="true">
+                        <SUIButton VariantValue="SUIVariant.Text" ColorValue="SUIColor.Default" OnClick="CloseEditor"
+                                   Disabled="@saving">@L["Vault.Personal.Cancel"]</SUIButton>
+                        <SUIButton ButtonTypeValue="SUIButtonType.Submit" Disabled="@saving">
+                            @(saving ? L["Vault.Common.Saving"].Value : L["Vault.AdminVault.SaveRotation"].Value)
+                        </SUIButton>
+                    </SUICardActions>
+                </EditForm>
+            </SUICard>
+        </div>
+    }
+
+    <SUIDialogHost CloseLabel="@L["Vault.Reveal.Close"].Value" />
+    @* Seed request verification when the page is prerendered. The dialog opens on the circuit. *@
+    <div hidden><AntiforgeryToken /></div>
+    <div class="vault-secrets-workspace">
+        <VaultSecretInventory Browser="browser" Loading="loading" Error="@(loadError is null ? null : ErrorContent)"
+                              Title="@L["Vault.AdminVault.GlobalSecretsHeading"].Value"
+                              Description="@L["Vault.AdminVault.GlobalSecretsDescription"].Value"
+                              LoadingLabel="@L["Vault.AdminVault.LoadingGlobalAriaLabel"].Value"
+                              EmptyIcon="database"
+                              EmptyTitle="@L["Vault.AdminVault.NoGlobalSecretsTitle"].Value"
+                              EmptyDescription="@L["Vault.AdminVault.NoGlobalSecretsDescription"].Value"
+                              Changed="Refresh" Selected="FocusSelected">
+            <HeaderActions>
+                @if (canManage)
+                {
+                    <SUIButton StartIcon="plus" SizeValue="SUISize.Small" ColorValue="SUIColor.Primary"
+                               aria-expanded="@showEditor.ToString().ToLowerInvariant()" Disabled="@saving"
+                               OnClick="ToggleEditor">@L["Vault.Personal.Add"]</SUIButton>
+                }
+            </HeaderActions>
+        </VaultSecretInventory>
+        <aside class="vault-secrets-sidebar">
+            @if (!loading && browser.Selected is { } item)
+            {
+                <VaultSecretDetail @ref="detail" Item="item" CanManage="canManage" CanReveal="canResolve" Busy="saving"
+                                   Replace="OpenEditor" Remove="DeleteAsync" Reveal="RevealAsync" />
+            }
+            @if (!loading && !canManage)
+            {
+                <SUIAlert ToneValue="SUITone.Info" Icon="lock" role="note">@L["Vault.AdminVault.ReadOnlyHint"]</SUIAlert>
+            }
+            @if (!loading && !canResolve)
+            {
+                <SUIAlert ToneValue="SUITone.Info" Icon="shield" role="note">@L["Vault.AdminVault.RevealNotAllowed"]</SUIAlert>
+            }
+        </aside>
+    </div>
+</div>
+
+@code {
+    private RenderFragment ErrorContent => @<SUIAlert ToneValue="SUITone.Danger" Icon="alert">
+        <div class="vault-alert-row">
+            <div><strong>@L["Vault.AdminVault.LoadErrorTitle"]</strong><p>@loadError</p></div>
+            <SUIButton VariantValue="SUIVariant.Outlined" ColorValue="SUIColor.Default" OnClick="LoadAsync">@L["Vault.Common.Retry"]</SUIButton>
+        </div>
+    </SUIAlert>;
+}

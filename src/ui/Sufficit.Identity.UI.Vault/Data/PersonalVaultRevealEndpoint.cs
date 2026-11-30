@@ -24,7 +24,8 @@ internal static class PersonalVaultRevealEndpoint
                 AuthenticationSchemes = IdentityConstants.ApplicationScheme
             });
 
-    private static async Task<IResult> RevealAsync(HttpContext context, IAntiforgery antiforgery)
+    private static async Task<IResult> RevealAsync(
+        HttpContext context, IAntiforgery antiforgery, IAuthorizationService authorization)
     {
         context.Response.Headers.CacheControl = "no-store";
         if (!context.Request.HasFormContentType || !await antiforgery.IsRequestValidAsync(context))
@@ -35,7 +36,21 @@ internal static class PersonalVaultRevealEndpoint
             return Results.Json(new { status = nameof(PersonalVaultRevealStatus.Unavailable) });
 
         var form = await context.Request.ReadFormAsync(context.RequestAborted);
-        var result = await service.RevealAsync(context.User, form["name"].ToString(),
+        var scope = string.Equals(form["scope"], "global", StringComparison.Ordinal)
+            ? VaultRevealScope.Global
+            : VaultRevealScope.Personal;
+        // Refuse before the authenticator code is spent; the management
+        // service still re-checks the capability and namespace grant.
+        if (scope == VaultRevealScope.Global
+            && !(await authorization.AuthorizeAsync(context.User, VaultUiPolicies.AdminResolve)).Succeeded)
+            return Results.Json(new
+            {
+                status = nameof(PersonalVaultRevealStatus.Forbidden),
+                value = (string?)null,
+                remainingMs = 0L
+            });
+
+        var result = await service.RevealAsync(context.User, scope, form["name"].ToString(),
             form["code"].ToString(), context.Request.Cookies[CookieName], context.RequestAborted);
         if (result.Grant is { } grant)
         {

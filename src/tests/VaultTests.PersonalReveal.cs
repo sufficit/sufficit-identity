@@ -92,7 +92,8 @@ public sealed partial class VaultTests
         await AssertStatusAsync(unenrolled, "AuthenticatorRequired");
     }
 
-    private static async Task<WebApplication> CreateRevealHostAsync(TimeProvider clock)
+    private static async Task<WebApplication> CreateRevealHostAsync(
+        TimeProvider clock, Action<IServiceCollection>? configure = null)
     {
         var options = new VaultOptions { Enabled = true };
         var (vault, database) = CreateRealVault(options);
@@ -117,6 +118,7 @@ public sealed partial class VaultTests
         builder.Services.AddScoped<IUserVaultService, UserVaultPersonalSecretService>();
         builder.Services.AddScoped<IUserVaultOverviewService, UserVaultOverviewService>();
         builder.Services.AddSufficitIdentityVaultUI(builder.Configuration);
+        configure?.Invoke(builder.Services);
         var app = builder.Build();
         app.UseAuthentication();
         app.UseAuthorization();
@@ -181,9 +183,12 @@ public sealed partial class VaultTests
     }
 
     private static async Task<HttpResponseMessage> PostAsync(HttpClient client, string name,
-        (string Request, string Cookie)? token, string? session = null, string? grant = null, string code = "")
+        (string Request, string Cookie)? token, string? session = null, string? grant = null, string code = "",
+        string? scope = null)
     {
         var fields = new Dictionary<string, string> { ["name"] = name, ["code"] = code };
+        if (scope is not null)
+            fields["scope"] = scope;
         if (token is { } csrf)
             fields["__RequestVerificationToken"] = csrf.Request;
         using var request = new HttpRequestMessage(HttpMethod.Post, "/vault/reveal")

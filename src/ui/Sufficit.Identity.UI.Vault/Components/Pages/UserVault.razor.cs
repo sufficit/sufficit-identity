@@ -1,9 +1,9 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
-using Sufficit.Blazor.UI.Components;
 using Sufficit.Blazor.UI.Services;
 using Sufficit.Identity.Management.Vault;
+using Sufficit.Identity.UI.Vault.Components.Secrets;
 
 namespace Sufficit.Identity.UI.Vault.Components.Pages;
 
@@ -12,19 +12,14 @@ public partial class UserVault
     private const string Namespace = "personal";
     private string PersonalSecretHint => $"{L["Vault.UserVault.PersonalSecretHintPrefix"].Value} example/api-key.";
     private PersonalSecretForm form = new();
-    private IReadOnlyList<UserVaultSecretMetadata> personalSecrets = [];
     private IReadOnlyList<UserVaultManagedCredentialMetadata> managedCredentials = [];
-    private IReadOnlyList<UserVaultSecretMetadata> visibleSecrets = [];
-    private UserVaultSecretMetadata? selected;
-    private string search = string.Empty;
-    private SecretFilter filter;
+    private readonly VaultSecretBrowser browser = new();
+    private VaultSecretDetail? detail;
     private bool showEditor;
-    private bool showActions;
-    private bool confirmRemoval;
     private bool focusSelected;
     private bool focusEditor;
     private ElementReference editorRegion;
-    private ElementReference selectedHeading;
+    private static readonly RenderFragment EmptyError = _ => { };
     private bool loading = true;
     private bool saving;
     private string? loadError;
@@ -42,16 +37,16 @@ public partial class UserVault
         var result = await Data.LoadPersonalOverviewAsync();
         if (result.IsSuccess && result.Value is not null)
         {
-            personalSecrets = result.Value.PersonalSecrets;
+            browser.Load(result.Value.PersonalSecrets.Select(item =>
+                new VaultSecretEntry(item.Name, item.UpdatedAtUtc)));
             managedCredentials = result.Value.ManagedCredentials;
         }
         else
         {
-            personalSecrets = [];
+            browser.Clear();
             managedCredentials = [];
             loadError = result.Error;
         }
-        ApplyFilters();
         loading = false;
     }
 
@@ -65,56 +60,13 @@ public partial class UserVault
         if (focusSelected)
         {
             focusSelected = false;
-            await selectedHeading.FocusAsync();
+            if (detail is not null) await detail.FocusAsync();
         }
     }
 
-    private void SetSearch(string? value)
-    {
-        search = value ?? string.Empty;
-        ApplyFilters();
-    }
+    private void Refresh() { }
 
-    private void SetFilter(SecretFilter value)
-    {
-        filter = value;
-        ApplyFilters();
-    }
-
-    private void ApplyFilters()
-    {
-        var term = search.Trim();
-        visibleSecrets = personalSecrets.Where(item =>
-            item.Name.Contains(term, StringComparison.OrdinalIgnoreCase) && MatchesFilter(item.Name)).ToArray();
-        var current = visibleSecrets.FirstOrDefault(item => string.Equals(item.Name, selected?.Name, StringComparison.Ordinal));
-        if (current is null)
-        {
-            confirmRemoval = false;
-            showActions = false;
-        }
-        selected = current ?? visibleSecrets.FirstOrDefault();
-    }
-
-    private bool MatchesFilter(string name) => filter switch
-    {
-        SecretFilter.Passwords => KindOf(name) == SecretKind.Password,
-        SecretFilter.KeysAndTokens => KindOf(name) is SecretKind.ApiKey or SecretKind.Token,
-        _ => true
-    };
-
-    private void SelectSecret(UserVaultSecretMetadata item)
-    {
-        selected = item;
-        showActions = false;
-        confirmRemoval = false;
-        focusSelected = true;
-    }
-
-    private void ToggleActions()
-    {
-        showActions = !showActions;
-        confirmRemoval = false;
-    }
+    private void FocusSelected(VaultSecretEntry _) => focusSelected = true;
 
     private void ToggleEditor()
     {
@@ -125,8 +77,6 @@ public partial class UserVault
     private void OpenEditor(string? name = null)
     {
         form = new PersonalSecretForm { Name = name ?? string.Empty, Localizer = L };
-        showActions = false;
-        confirmRemoval = false;
         showEditor = true;
         focusEditor = true;
     }
@@ -138,48 +88,9 @@ public partial class UserVault
         showEditor = false;
     }
 
-    private enum SecretFilter { All, Passwords, KeysAndTokens }
-    private enum SecretKind { Password, ApiKey, Token, Session, Other }
-
-    private static SecretKind KindOf(string name)
-    {
-        var leaf = name[(name.LastIndexOf('/') + 1)..].ToLowerInvariant().Replace('_', '-');
-        return leaf switch
-        {
-            "password" or "senha" or "passphrase" or "passwd" => SecretKind.Password,
-            "api-key" or "apikey" => SecretKind.ApiKey,
-            "token" => SecretKind.Token,
-            _ when leaf.EndsWith("-password", StringComparison.Ordinal)
-                || leaf.EndsWith("-senha", StringComparison.Ordinal) => SecretKind.Password,
-            _ when leaf.EndsWith("-api-key", StringComparison.Ordinal) => SecretKind.ApiKey,
-            _ when leaf.EndsWith("-token", StringComparison.Ordinal) => SecretKind.Token,
-            "session" or "sessao" => SecretKind.Session,
-            _ => SecretKind.Other
-        };
-    }
-
-    private static string IconClass(SecretKind kind) =>
-        $"vault-secret-icon vault-secret-icon--{kind.ToString().ToLowerInvariant()}";
-
-    private static string KindIcon(SecretKind kind) => kind switch
-    {
-        SecretKind.Password => "lock",
-        SecretKind.Token => "code",
-        SecretKind.Session => "browser",
-        _ => "key"
-    };
-
-    private static SUIColor KindColor(SecretKind kind) => kind switch
-    {
-        SecretKind.Password => SUIColor.Warning,
-        SecretKind.ApiKey => SUIColor.Info,
-        SecretKind.Token => SUIColor.Success,
-        _ => SUIColor.Default
-    };
-
-    private Task RevealAsync(string name) => Dialogs.ShowAsync<PersonalSecretReveal>(
+    private Task RevealAsync(string name) => Dialogs.ShowAsync<VaultSecretReveal>(
         L["Vault.Reveal.Title"].Value,
-        new Dictionary<string, object?> { [nameof(PersonalSecretReveal.SecretName)] = name },
+        new Dictionary<string, object?> { [nameof(VaultSecretReveal.SecretName)] = name },
         new SUIDialogOptions { Icon = "shield" });
 
     private async Task SaveAsync()
@@ -190,11 +101,9 @@ public partial class UserVault
         if (result.IsSuccess)
         {
             CloseEditor();
-            search = string.Empty;
-            filter = SecretFilter.All;
+            browser.ResetFilters();
             await LoadAsync();
-            selected = visibleSecrets.FirstOrDefault(item =>
-                string.Equals(item.Name, result.Value?.Name, StringComparison.Ordinal)) ?? selected;
+            browser.Select(result.Value?.Name);
         }
         saving = false;
     }
@@ -204,12 +113,7 @@ public partial class UserVault
         saving = true;
         var result = await Data.DeletePersonalAsync(Namespace, name);
         Notify(result.IsSuccess, L["Vault.UserVault.SecretRemoved"].Value, result.Error);
-        if (result.IsSuccess)
-        {
-            showActions = false;
-            confirmRemoval = false;
-            await LoadAsync();
-        }
+        if (result.IsSuccess) await LoadAsync();
         saving = false;
     }
 
@@ -253,7 +157,4 @@ public partial class UserVault
                 yield return new ValidationResult(l["Vault.UserVault.Validation.ValueMaxLength"].Value, [nameof(Value)]);
         }
     }
-
-    private static DateTimeOffset Utc(DateTime value) =>
-        new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
 }

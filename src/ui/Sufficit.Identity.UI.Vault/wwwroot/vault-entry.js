@@ -9,7 +9,7 @@ export async function readClipboard() {
     }
 }
 
-export function mountSecretReveal(content, name) {
+export function mountSecretReveal(content, name, scope = "personal") {
     const lifecycle = new AbortController();
     const { signal } = lifecycle;
     const form = content.querySelector("[data-challenge]");
@@ -60,6 +60,7 @@ export function mountSecretReveal(content, name) {
     async function request() {
         const data = new FormData(form);
         data.set("name", name);
+        data.set("scope", scope === "global" ? "global" : "personal");
         code.value = "";
         const start = performance.now();
         loading.hidden = false;
@@ -108,7 +109,9 @@ export function mountSecretReveal(content, name) {
                         AuthenticatorRequired: content.dataset.authenticator,
                         Unauthorized: content.dataset.unauthorized,
                         LockedOut: content.dataset.locked,
-                        NotFound: content.dataset.notFound
+                        NotFound: content.dataset.notFound,
+                        Forbidden: content.dataset.forbidden,
+                        Expired: content.dataset.expired
                     };
                     setChallenge(false);
                     setup.hidden = result.status !== "AuthenticatorRequired";

@@ -19,6 +19,7 @@ public static class VaultUiPolicies
     public const string User = "sufficit-identity-vault-user";
     public const string Admin = "sufficit-identity-vault-admin";
     public const string AdminManage = "sufficit-identity-vault-admin-manage";
+    public const string AdminResolve = "sufficit-identity-vault-admin-resolve";
 }
 
 public sealed class VaultCapabilityRequirement(string capability)
@@ -88,6 +89,12 @@ public static class ServiceCollectionExtensions
                 policy.RequireAuthenticatedUser();
                 policy.AddRequirements(new VaultCapabilityRequirement(
                     ManagementCapabilities.SecretsManage));
+            });
+            options.AddPolicy(VaultUiPolicies.AdminResolve, policy =>
+            {
+                policy.RequireAuthenticatedUser();
+                policy.AddRequirements(new VaultCapabilityRequirement(
+                    ManagementCapabilities.SecretsResolve));
             });
         });
         services.AddScoped<IAuthorizationHandler,
