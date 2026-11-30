@@ -93,6 +93,16 @@ public sealed class VaultUiCompositionTests
         }
         Assert.Contains("VaultSecretReveal", userPageLogic, StringComparison.Ordinal);
         Assert.Contains("VaultSecretReveal", adminGlobalLogic, StringComparison.Ordinal);
+        var revealDialog = File.ReadAllText(Path.Combine(
+            root, "src", "ui", "Sufficit.Identity.UI.Vault", "Components",
+            "Secrets", "VaultSecretReveal.razor"));
+        var revealScript = File.ReadAllText(Path.Combine(
+            root, "src", "ui", "Sufficit.Identity.UI.Vault", "wwwroot",
+            "vault-entry.js"));
+        // Copy writes the exact revealed value, never a manual selection with stray whitespace.
+        AssertLocalized(revealDialog, portuguese, "Vault.Reveal.Copy", "Copiar");
+        Assert.Contains("navigator.clipboard.writeText(secret)", revealScript,
+            StringComparison.Ordinal);
         Assert.Contains("[nameof(VaultSecretReveal.Scope)] = Scope", adminGlobalLogic,
             StringComparison.Ordinal);
         Assert.Contains("VaultUiPolicies.AdminResolve", adminGlobalLogic,

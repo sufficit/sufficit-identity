@@ -215,4 +215,7 @@
   <data name="Vault.Secrets.Expires" xml:space="preserve"><value>Vence</value></data>
   <data name="Vault.AdminVault.GlobalNamespaceBadge" xml:space="preserve"><value>Namespace global</value></data>
   <data name="Vault.AdminVault.RevealNotAllowed" xml:space="preserve"><value>Visualizar valores globais exige a permissão identity.secrets.resolve.</value></data>
+  <data name="Vault.Reveal.Copy" xml:space="preserve"><value>Copiar</value></data>
+  <data name="Vault.Reveal.Copied" xml:space="preserve"><value>Copiado</value></data>
+  <data name="Vault.Reveal.CopyFailed" xml:space="preserve"><value>Não foi possível copiar. Selecione o valor manualmente.</value></data>
 </root>

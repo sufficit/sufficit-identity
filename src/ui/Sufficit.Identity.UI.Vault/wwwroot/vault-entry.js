@@ -22,10 +22,40 @@ export function mountSecretReveal(content, name, scope = "personal") {
     const confirm = content.querySelector("[data-confirm]");
     const submit = confirm.querySelector("button");
     const close = content.querySelector("[data-close]");
+    const copy = content.querySelector("[data-copy]");
+    const copyButton = copy.querySelector("button");
+    const copyText = copy.querySelector("[data-copy-text]");
+    const copyStatus = content.querySelector("[data-copy-status]");
+    let secret = "";
+    let copyReset;
     let expiry;
     let expiresAt = 0;
 
+    function resetCopy() {
+        clearTimeout(copyReset);
+        copyText.textContent = content.dataset.copyLabel;
+        copyStatus.textContent = "";
+    }
+
+    async function copyValue() {
+        if (!secret) return;
+        let message = content.dataset.copied;
+        try {
+            await navigator.clipboard.writeText(secret);
+        } catch {
+            message = content.dataset.copyFailed;
+        }
+        if (signal.aborted) return;
+        copyText.textContent = message;
+        copyStatus.textContent = message;
+        clearTimeout(copyReset);
+        copyReset = setTimeout(resetCopy, 2000);
+    }
+
     function clearValue() {
+        secret = "";
+        copy.hidden = true;
+        resetCopy();
         value.textContent = "";
         value.hidden = true;
         clearTimeout(expiry);
@@ -89,8 +119,10 @@ export function mountSecretReveal(content, name, scope = "personal") {
                         break;
                     }
                     setChallenge(false);
-                    value.textContent = result.value;
+                    secret = result.value;
+                    value.textContent = secret;
                     value.hidden = false;
+                    copy.hidden = false;
                     close.focus();
                     expiresAt = Date.now() + remaining;
                     expiry = setTimeout(challenge, remaining);
@@ -147,6 +179,7 @@ export function mountSecretReveal(content, name, scope = "personal") {
         if (!document.hidden && expiresAt && Date.now() >= expiresAt) challenge();
     }, { signal });
     close.addEventListener("click", cleanUp, { once: true, signal });
+    copyButton.addEventListener("click", () => void copyValue(), { signal });
     form.addEventListener("submit", event => {
         event.preventDefault();
         if (!submit.disabled) void request();

@@ -55,6 +55,17 @@ autenticador.
   TOTP, a exibição do valor global e o reaproveitamento da autorização no
   Vault pessoal.
 
+## Copiar valor
+
+Depois da visualização, o diálogo mostra **Copiar**. O botão grava na área de
+transferência o valor exato recebido do servidor. Ele não depende de uma
+seleção manual, que costuma incluir espaços ou quebras de linha. O rótulo passa
+a **Copiado** por 2 segundos e o leitor de tela recebe o mesmo aviso. Se o
+navegador recusar a cópia, o rótulo pede seleção manual. O botão fica oculto
+durante o desafio e some quando o valor é limpo ao fechar ou expirar. A
+validação foi feita no Chromium local, com leitura da área de transferência.
+A suíte passou com 2.201 testes aprovados.
+
 ## Limitações
 
 - O host temporário não carregava o CSS do servidor. A barra de reconexão
