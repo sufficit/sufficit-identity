@@ -16,8 +16,8 @@ The framework endpoints are registered in
 
 | Endpoint | Path | Handler |
 |---|---|---|
-| Authorization (§3.1) | `/connect/authorize` | `src/sts/Controllers/AuthorizationController.cs:102-104` |
-| Token (§3.2) | `/connect/token` | `src/sts/Controllers/AuthorizationController.cs:366-370` |
+| Authorization (§3.1) | `/connect/authorize` | `src/sts/Controllers/AuthorizationController.cs#~/connect/authorize` |
+| Token (§3.2) | `/connect/token` | `src/sts/Controllers/AuthorizationController.cs#~/connect/token` |
 
 The token endpoint does not implement grant logic directly: it delegates to
 `TokenGrantDispatcher`, which resolves an `ITokenGrantHandler` by `grant_type`
@@ -40,7 +40,7 @@ Registered in `src/sts/OpenIddictServerConfiguration.cs#AllowAuthorizationCodeFl
 
 `implicit` is not registered anywhere. `password` and `none` only exist under
 `Sufficit:Identity:LegacyGrants`, whose two fields are `false` by default
-(`src/sts/OpenIddictServerConfiguration.cs#UseReferenceAccessTokens`). The rationale and the risk
+(`src/sts/OpenIddictServerConfiguration.cs#AllowPasswordFlow`). The rationale and the risk
 are covered in [RFC-9700-OAUTH-SECURITY-BCP.md](RFC-9700-OAUTH-SECURITY-BCP.md).
 
 ## Key requirements
@@ -48,10 +48,16 @@ are covered in [RFC-9700-OAUTH-SECURITY-BCP.md](RFC-9700-OAUTH-SECURITY-BCP.md).
 | Requirement | § | Status | Evidence |
 |---|---|---|---|
 | Prior registration of `redirect_uri` | 3.1.2.2 | Yes | `src/management/Clients/ClientUriPolicy.cs` |
-| Exact match of `redirect_uri` | 3.1.2.3 | Yes (OpenIddict, plain string) | — |
-| `state` passed back unmodified | 4.1.2 | Yes (OpenIddict) | — |
+| Exact match of `redirect_uri` | 3.1.2.3 | Yes (OpenIddict, plain string) | `Rfc9700SecurityBcpTests` |
+| `redirect_uri` in the authorization request | 3.1.2.3 | Always required, also when only one is registered (stricter than the section) | `Rfc6749CoreTests` |
+| `state` passed back unmodified | 4.1.2 | Yes (OpenIddict) | `Rfc6749CoreTests` |
+| One client authentication method per request; `401` with a challenge on failure | 2.3, 5.2 | Yes | `Rfc6749CoreTests` |
+| A repeated parameter is refused; an unknown one is ignored | 3.1, 3.2 | Yes | `Rfc6749CoreTests` |
+| Token response: `application/json`, `no-store`, `token_type`, `expires_in` | 5.1 | Yes | `Rfc6749CoreTests`, `Rfc9700SecurityBcpTests` |
+| No refresh token for `client_credentials` | 4.4.3 | Yes | `Rfc6749CoreTests` |
+| Refresh token bound to its client; scope cannot widen | 6 | Yes | `Rfc6749CoreTests` |
 | Confidential client authentication | 2.3 | Yes, multiple methods | [RFC-7523-CLIENT-ASSERTION.md](RFC-7523-CLIENT-ASSERTION.md), [RFC-8705-MUTUAL-TLS.md](RFC-8705-MUTUAL-TLS.md) |
-| Single-use authorization code | 4.1.2 | Yes (OpenIddict, with reuse detection) | — |
+| Single-use authorization code | 4.1.2 | Yes (OpenIddict, with reuse detection) | `Rfc9700SecurityBcpTests` |
 | `scope` validated against the client | 3.3 | Yes, `oi_scp` permission per client | `src/management/Clients/ClientPermissionPolicy.cs` |
 | TLS required | 1.6 | Yes outside Development | `src/sts/OpenIddictServerConfiguration.cs#DisableTransportSecurityRequirement` |
 | Errors per §4.1.2.1 / §5.2 | 4.1.2.1, 5.2 | Yes | `TokenGrantDispatcher.ForbidError` |
@@ -81,6 +87,16 @@ inherited from OpenIddict and narrows the open-redirector surface that RFC
 4.1.2.1. Pinned by `Rfc7636PkceTests` (not redirected) and
 `Rfc9207IssuerIdentificationTests` (redirected).
 
+### Two error codes differ from section 5.2
+
+Both requests are refused; only the code differs, and both are OpenIddict's:
+
+- A scope the client is not allowed to request is answered `invalid_request`,
+  where the section names `invalid_scope`. A scope that does not exist is
+  answered `invalid_scope`.
+- A refresh request asking for more scope than was granted is answered
+  `invalid_grant`, where the section names `invalid_scope`.
+
 ## Configuration
 
 | Key | Default | Effect |
@@ -92,6 +108,8 @@ inherited from OpenIddict and narrows the open-redirector surface that RFC
 
 ## Tests
 
+`Rfc6749CoreTests` (client authentication, error codes, repeated and unknown
+parameters, `state`, required parameters, refresh token binding and scope),
 `AuthorizationCodeFlowTests`, `ClientCredentialsTests`, `RefreshTokenTests`,
 `PasswordGrantTests`, `DeviceFlowTests`, `TokenExchangeTests`.
 
@@ -99,5 +117,6 @@ inherited from OpenIddict and narrows the open-redirector surface that RFC
 
 - An empty `Sufficit:Identity:Issuer` makes `iss` follow the `Host` header. In
   production it should always be configured.
-- No run of the OpenID Conformance Suite is automated in CI, so
-  compliance is audited by reading and in-house tests, not certified.
+- The OpenID Foundation conformance suite runs nightly
+  (`.github/workflows/conformance.yml`: the OpenID Connect Basic OP plan and
+  the FAPI 2.0 plan). There is no certification.

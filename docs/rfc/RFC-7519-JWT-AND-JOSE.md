@@ -55,12 +55,14 @@ Rotation: `KeyVault.RotateKeyAsync` creates a new version under a distributed
 
 ## Gaps
 
-- `typ: at+jwt` is not explicitly stamped on the self-contained access token —
-  see [RFC-9068-JWT-ACCESS-TOKEN.md](RFC-9068-JWT-ACCESS-TOKEN.md).
 - No support for post-quantum algorithms; OpenIddict 8.0 preview introduced
   ML-DSA, not yet adopted here.
 
 ## Tests
 
+`Rfc7519JoseTests` (an `id_token` verifies against the published key set with
+the advertised algorithms; an unsigned or altered copy does not; no published
+key carries private material), `StandardClientAssertionTests` (an inbound
+assertion with `alg: none`, an HMAC or another key is refused),
 `VaultSigningAlgorithmTests`, `VaultTests.Signing`, `CertificateRotationTests`,
 `DiscoveryTests`.
