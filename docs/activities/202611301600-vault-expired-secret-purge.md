@@ -38,4 +38,22 @@ carência, ele é apagado.
 ## Limitações
 
 - A tela não informa a data em que um segredo vencido será apagado.
-- A publicação em produção não fez parte desta entrega.
+
+## Publicação em produção
+
+Antes da publicação, o banco tinha 10 segredos vencidos. Só 3 passavam da
+carência de 90 dias, todos estados temporários de OAuth
+(`integrations/oauth/pending/*`), vencidos entre 26/08 e 01/09.
+
+Em 30/11/2026, por volta de 15:20 (-03), a revisão
+`d93f4989109456ca505029fffe96f91dbdb7b7f8` foi publicada nos nós eveo-apps,
+apoint-apps e castrum-apps, um de cada vez, sem migração. O intervalo inclui o
+`22f3d0d5`, que outra sessão já tinha publicado. Cada nó passou nas
+verificações de costume.
+
+Na primeira passagem, o eveo-apps registrou `Expired Vault secret purge: 3
+secret(s) deleted`. Os outros nós não acharam nada para apagar. O banco ficou
+sem segredos além da carência. Os três eventos de auditoria
+`vault_secret_expired_purged` trazem nome, contexto, data de vencimento e
+carência, sem o valor. No endereço público, saúde, descoberta OIDC e login
+responderam HTTP 200, e o login abriu no Chromium sem erros no console.
