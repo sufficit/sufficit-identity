@@ -32,11 +32,14 @@ public sealed partial class ClientsControllerTests
         var path = $"/api/clients/{clientId}";
         var before = await client.GetFromJsonAsync<ManagementClientDetail>(path);
         Assert.NotNull(before);
-        var endpointPath = $"{path}/protocol-endpoints/introspection";
+        var family = $"/api/client-protocol-endpoints?clientId={Uri.EscapeDataString(clientId)}";
+        var endpointPath = $"{family}&endpoint=introspection";
 
         using var unsupported = await client.PutAsJsonAsync(
-            $"{path}/protocol-endpoints/token", new { expectedVersion = before.Version });
+            $"{family}&endpoint=token", new { expectedVersion = before.Version });
         Assert.Equal(HttpStatusCode.BadRequest, unsupported.StatusCode);
+        using var unnamed = await client.PutAsJsonAsync(family, new { expectedVersion = before.Version });
+        Assert.Equal(HttpStatusCode.BadRequest, unnamed.StatusCode);
         using var stale = await client.PutAsJsonAsync(endpointPath, new { expectedVersion = "stale" });
         Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
 
@@ -55,7 +58,7 @@ public sealed partial class ClientsControllerTests
         Assert.Contains("introspection", audit.AfterJson);
 
         using var revoked = await client.DeleteAsync(
-            $"{endpointPath}?expectedVersion={Uri.EscapeDataString(after.Version!)}");
+            $"{endpointPath}&expectedVersion={Uri.EscapeDataString(after.Version!)}");
         Assert.Equal(HttpStatusCode.NoContent, revoked.StatusCode);
         var restored = await client.GetFromJsonAsync<ManagementClientDetail>(path);
         Assert.NotNull(restored);
@@ -86,14 +89,15 @@ public sealed partial class ClientsControllerTests
         var before = await client.GetFromJsonAsync<ManagementClientDetail>(path);
         Assert.NotNull(before);
 
+        var family = $"/api/client-protocol-endpoints?clientId={Uri.EscapeDataString(clientId)}";
         using var refused = await client.PutAsJsonAsync(
-            $"{path}/protocol-endpoints/introspection", new { expectedVersion = before.Version });
+            $"{family}&endpoint=introspection", new { expectedVersion = before.Version });
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         Assert.Contains("protocol_endpoint_requires_confidential", await refused.Content.ReadAsStringAsync());
 
         // Revocation of its own tokens needs no client authentication.
         using var revocation = await client.PutAsJsonAsync(
-            $"{path}/protocol-endpoints/revocation", new { expectedVersion = before.Version });
+            $"{family}&endpoint=revocation", new { expectedVersion = before.Version });
         Assert.Equal(HttpStatusCode.NoContent, revocation.StatusCode);
         var after = await client.GetFromJsonAsync<ManagementClientDetail>(path);
         Assert.Contains("ept:revocation", after!.Permissions);

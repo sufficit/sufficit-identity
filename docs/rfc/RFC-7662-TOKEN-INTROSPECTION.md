@@ -11,17 +11,57 @@
 
 `POST /connect/introspect`, served by OpenIddict. It is the primary
 validation path because the deployment defaults to **reference access
-tokens** (`UseReferenceAccessTokens()`, `src/sts/OpenIddictServerConfiguration.cs:405`):
+tokens** (`UseReferenceAccessTokens()`, `src/sts/OpenIddictServerConfiguration.cs:302`):
 the value handed to the client is opaque, and only the AS can resolve it.
 
 | Requirement | § | Status | Note |
 |---|---|---|---|
-| Caller authentication | 2.1 | Yes | Confidential client or authorized bearer token. |
+| Caller authorization | 2.1 | Yes | Client authentication. No `client_id`, or a confidential `client_id` without its credential, gets `401 invalid_client`. |
 | `active` as a mandatory field | 2.2 | Yes | — |
+| `active: false` when the caller may not introspect this token | 2.2 | Yes | See [who gets an answer](#who-gets-an-answer). |
 | Minimal response for an inactive token | 2.2 | Yes, only `active: false` | Avoids an existence oracle. |
-| `scope`, `client_id`, `sub`, `exp` | 2.2 | Yes | — |
+| `scope`, `client_id`, `sub`, `exp` | 2.2 | Yes | Only to an audience of the token. |
 | `cnf` for bound tokens | RFC 8705 §3.2 | Yes | mTLS thumbprint carried through. |
-| mTLS alias for the endpoint | RFC 8705 §5 | Yes | `/connect/introspect/mtls`. |
+| mTLS alias for the endpoint | RFC 8705 §5 | Yes | `/connect/introspect/mtls` (`src/sts/Features/MtlsProtocolFeature.cs:94`). |
+
+## Who gets an answer
+
+Section 2.2 lets the server answer differently to different protected
+resources and requires `active: false` when "the protected resource is not
+allowed to introspect this particular token". Three conditions decide it, and
+only a caller meeting all three sees the token described:
+
+| Caller | Valid token | Response |
+|---|---|---|
+| No client authentication | any | `401 invalid_client` |
+| Authenticated, without the introspection permission | yes | `400 unauthorized_client` |
+| Authenticated, with the permission, not an audience of the token | yes | `200 {"active":false}` |
+| Public client holding the permission | yes | `200 {"active":false}` |
+| Authenticated audience holding the permission | yes | `200` with the token's claims |
+
+The audience is a resource name attached to one of the token's scopes, so a
+resource server introspects with a confidential client whose `client_id`
+equals that resource name.
+
+An authenticated client without the permission still receives
+`200 {"active":false}` for a value that is not a token at all: OpenIddict
+resolves the token before it checks the endpoint permission. Nothing about a
+real token is disclosed, so this is not an oracle.
+
+## Granting the permission
+
+The introspection permission does not follow from any grant. The management
+API grants it by name
+(`src/management/Clients/ClientManagementService.ProtocolEndpoints.cs:30`,
+[usage](../usage/USAGE-CLIENT-PROTOCOL-ENDPOINTS.md)) and refuses it for a
+public client (`ClientManagementService.ProtocolEndpoints.cs:71`): section 2.1
+requires the caller to be authorized "to prevent token scanning attacks", and
+a public client has nothing to authenticate with. The server would answer
+such a client with `active: false` anyway; the refusal keeps an inert
+permission out of the client registry.
+
+Gap: the declarative manifest cannot express this permission, so a
+manifest-managed client cannot become an introspecting resource server.
 
 ## Rate limit
 
@@ -41,4 +81,7 @@ failure, without distinguishing the cause.
 
 ## Tests
 
-`IntrospectionTests`, `PersonalTokensTests`, `MtlsPolicyTests`.
+`IntrospectionTests`, `IntrospectionEndpointPermissionTests` (every row of
+[who gets an answer](#who-gets-an-answer)), `ClientsControllerTests`
+(`Protocol_endpoint_*`, `Introspection_is_refused_for_a_public_client`),
+`PersonalTokensTests`, `MtlsPolicyTests`.

@@ -7,11 +7,13 @@ namespace Sufficit.Identity.Management.Controllers;
 
 /// <summary>
 /// HTTP adapter for the protocol endpoints a client may call that do not
-/// follow from its grants (token introspection and revocation).
+/// follow from its grants (token introspection and revocation). The client
+/// and the endpoint are named in the query string; together they identify
+/// the resource the method acts on.
 /// </summary>
 [ApiController]
 [Authorize(Policy = "sufficit-identity-management")]
-[Route("api/clients/{clientId}/protocol-endpoints/{endpoint}")]
+[Route("api/client-protocol-endpoints")]
 public sealed class ClientProtocolEndpointsController(
     IClientProtocolEndpointManagementService endpoints)
     : ControllerBase
@@ -19,8 +21,8 @@ public sealed class ClientProtocolEndpointsController(
     /// <summary>Allows the client to call one protocol endpoint, preserving its other settings.</summary>
     [HttpPut]
     public async Task<IActionResult> Grant(
-        string clientId,
-        string endpoint,
+        [FromQuery] string clientId,
+        [FromQuery] string endpoint,
         [FromBody] AddClientScopeRequest request,
         CancellationToken cancellationToken)
     {
@@ -32,8 +34,8 @@ public sealed class ClientProtocolEndpointsController(
     /// <summary>Stops the client from calling one protocol endpoint.</summary>
     [HttpDelete]
     public async Task<IActionResult> Revoke(
-        string clientId,
-        string endpoint,
+        [FromQuery] string clientId,
+        [FromQuery] string endpoint,
         [FromQuery] string expectedVersion,
         CancellationToken cancellationToken)
     {

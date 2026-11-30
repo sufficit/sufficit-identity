@@ -28,7 +28,7 @@ them needs introspection either way.
 ## Grant
 
 ```http
-PUT /api/clients/{clientId}/protocol-endpoints/{endpoint}
+PUT /api/client-protocol-endpoints?clientId={clientId}&endpoint={endpoint}
 Content-Type: application/json
 
 {"expectedVersion":"<version returned when reading the client>"}
@@ -40,10 +40,13 @@ Repeating a grant that is already in place returns `204` and records nothing.
 ## Revoke
 
 ```http
-DELETE /api/clients/{clientId}/protocol-endpoints/{endpoint}?expectedVersion=<version>
+DELETE /api/client-protocol-endpoints?clientId={clientId}&endpoint={endpoint}&expectedVersion={version}
 ```
 
 Returns `204`, also when the client did not hold the permission.
+
+The client and the endpoint are named in the query string, not in the path.
+Both are required; leaving one out returns `400`.
 
 ## Rules
 
@@ -61,3 +64,19 @@ Returns `204`, also when the client did not hold the permission.
 - Each change writes a management audit row with reason
   `client_protocol_endpoint_granted` or `client_protocol_endpoint_revoked`
   and the endpoint name in `afterJson`.
+
+## Standards
+
+- **RFC 7662 §2.1**: introspection must authorize its caller. Granting it
+  only to confidential clients follows from that. Details and the full
+  response matrix: [RFC 7662 conformance](../rfc/RFC-7662-TOKEN-INTROSPECTION.md).
+- **RFC 7009 §2.1**: a client revokes its own tokens, public clients
+  included, so `revocation` may be granted to a public client. The permission
+  is not granted by default; see the gap in
+  [RFC 7009 conformance](../rfc/RFC-7009-TOKEN-REVOCATION.md).
+- **RFC 9110 §9.3.4 and §9.3.5**: `PUT` and `DELETE` are idempotent here.
+  The query string is part of the target URI, so `clientId` plus `endpoint`
+  identify one resource.
+- **RFC 9110 §13.1.1**: optimistic concurrency uses `expectedVersion` and
+  `409`, the convention of the rest of this API, instead of `If-Match` and
+  `412`. A house convention, not a protocol requirement.

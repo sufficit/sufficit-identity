@@ -47,7 +47,7 @@ reflects a real defect is fixed in the server instead of being listed.
 |---|---|---|---|---|
 | 6749 | OAuth 2.0 Authorization Framework | B | OpenIddict | [RFC-6749-OAUTH2-CORE.md](RFC-6749-OAUTH2-CORE.md) |
 | 6750 | Bearer Token Usage | A | OpenIddict | [RFC-6750-BEARER-TOKEN.md](RFC-6750-BEARER-TOKEN.md) |
-| 7009 | Token Revocation | A | OpenIddict | [RFC-7009-TOKEN-REVOCATION.md](RFC-7009-TOKEN-REVOCATION.md) |
+| 7009 | Token Revocation | B | OpenIddict | [RFC-7009-TOKEN-REVOCATION.md](RFC-7009-TOKEN-REVOCATION.md) |
 | 7519 + JOSE | JWT, JWS, JWE, JWK, JWA | B | Mixed | [RFC-7519-JWT-AND-JOSE.md](RFC-7519-JWT-AND-JOSE.md) |
 | 7523 | JWT client assertions (`private_key_jwt`) | B | OpenIddict | [RFC-7523-CLIENT-ASSERTION.md](RFC-7523-CLIENT-ASSERTION.md) |
 | 7591 | Dynamic Client Registration | C | In-house | [RFC-7591-DYNAMIC-CLIENT-REGISTRATION.md](RFC-7591-DYNAMIC-CLIENT-REGISTRATION.md) |
