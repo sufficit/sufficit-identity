@@ -90,3 +90,10 @@ prontidão, descoberta OIDC e login responderam HTTP 200. O `vault-entry.js`
 servido coincide byte a byte com o do repositório. O POST de `/vault/reveal`
 sem sessão redireciona para o login. A página de login abriu no Chromium sem
 erros no console.
+
+Em 30/11/2026, por volta de 15:05 (-03), o botão **Copiar** foi publicado com
+a revisão `0be5c0ab15b8951eda1e33d9a574b197422180a8` nos três nós, um de cada
+vez, pelo mesmo procedimento e sem migração. Cada nó passou nas mesmas
+verificações. No endereço público, saúde, descoberta OIDC e login responderam
+HTTP 200. O `vault-entry.js` servido coincide com o do repositório e o login
+abriu no Chromium sem erros no console.
