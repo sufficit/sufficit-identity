@@ -31,12 +31,13 @@ public sealed class McpToolException(string message) : Exception(message);
 
 public sealed class IdentityMcpToolRegistry(
     VaultMcpTools vaultTools,
-    SelfServiceMcpTools selfServiceTools)
+    SelfServiceMcpTools selfServiceTools,
+    ManagementTokenMcpTools managementTokenTools)
 {
     private IReadOnlyList<McpToolDescriptor>? _tools;
 
     public IReadOnlyList<McpToolDescriptor> Tools =>
-        _tools ??= [.. vaultTools.Tools, .. selfServiceTools.Tools];
+        _tools ??= [.. vaultTools.Tools, .. selfServiceTools.Tools, .. managementTokenTools.Tools];
 
     public McpToolDescriptor? Find(string name) =>
         Tools.FirstOrDefault(tool =>

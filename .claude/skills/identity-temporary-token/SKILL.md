@@ -17,16 +17,26 @@ password" is not.
 ## The flow
 
 1. **Decide the minimum capabilities** the task actually needs.
-2. **Build the link** (below) and give it to the user, saying plainly what you
-   are going to change and why.
-3. **The user opens it**, sees the purpose, the lifetime and the exact
-   capability list already filled in, and confirms.
-4. **The user pastes the token back to you.**
-5. **You call the API** with it, do the change, and report what you did.
+2. **Get the link from the Identity MCP tool `management_token_link`**
+   (`purpose`, `capabilities`, optional `lifetimeSeconds`). It validates the
+   capability names, explains any mistake, and returns two links: `url` (the
+   filled-in token form) and `vault.url` (the personal Vault entry that will
+   hold the token). Do not hand-write the URL when the tool is available.
+3. **Send both links in order**, saying plainly what you are going to change
+   and why: first confirm the token, then paste it into the Vault entry.
+4. **The user confirms** on the page, copies the token and saves it in the
+   Vault entry. Never ask for the token in chat.
+5. **Read it** with `vault_resolve(name=<vault.secretName>, confirmPlaintext=true)`,
+   call the API, do the change, and report what you did.
 6. **You stop using it.** It expires by itself; do not write it to a file, a
    commit, a log, or a memory.
 
-## Building the link
+Without the MCP server (plain shell, another agent), build the link by hand
+as below; the delivery is the same — the user saves the token in their personal
+Vault (`/vault/new?name=identity/management/temporary-token`) or, as a last
+resort, pastes it.
+
+## Building the link by hand
 
 Base: `https://identity.example.com/management/tokens`
 

@@ -208,6 +208,7 @@ public static class ServiceCollectionExtensions
         services.AddHttpContextAccessor();
         services.TryAddScoped<VaultMcpTools>();
         services.TryAddScoped<SelfServiceMcpTools>();
+        services.TryAddScoped<ManagementTokenMcpTools>();
         services.TryAddScoped<IdentityMcpToolRegistry>();
         services.TryAddSingleton<IdentityMetricsRuntimeState>();
         services.TryAddSingleton<IBrandingThemeProvider,
