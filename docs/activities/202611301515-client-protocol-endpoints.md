@@ -69,6 +69,19 @@ against the RFCs.
 - 2026-11-30 ~16:05 -03: release `b0e3c59f` on apoint-apps, castrum-apps and
   eveo-apps, one node at a time, with the same per-node checks as above.
 
+## Outcome for the resource server that started this
+
+Its client is public and manifest-managed, so it could not receive
+introspection through the new route, and the manifest path lacks both the
+permission and a secret resolver for confidential clients. It was unblocked
+by configuration instead: on 2026-11-30 ~16:00 -03 its resource was added as
+`Jwt` to `Sufficit:Identity:Tokens:AccessTokenFormatsByResource` in
+`appsettings.Production.json` on the three nodes, one node at a time, each
+followed by a restart and the same health checks. The previous file is kept
+at `/opt/backups/sufficit-identity/appsettings.Production.json.20261130-pre-landing-jwt`
+on each node. A device-grant token for that resource then came out as a JWT
+with the expected audience and the resource server accepted it.
+
 ## Limits
 
 - The declarative manifest schema still cannot express these two
@@ -76,5 +89,8 @@ against the RFCs.
 - The Management UI has no control for them; the API is the only surface.
 - Not exercised in production yet: an authenticated grant through the new
   route.
+- A manifest cannot provision a confidential client's secret in this
+  deployment: no `IClientSecretResolver` other than the one that reports
+  itself unavailable is registered.
 - Deriving the revocation permission from the `refresh_token` grant, which
   would close the RFC 7009 gap, is not done.
