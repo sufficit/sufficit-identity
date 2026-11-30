@@ -110,3 +110,9 @@ vez, pelo mesmo procedimento e sem migração. Cada nó passou nas mesmas
 verificações. No endereço público, saúde, descoberta OIDC e login responderam
 HTTP 200. O `vault-entry.js` servido coincide com o do repositório e o login
 abriu no Chromium sem erros no console.
+
+A indicação de vencimento foi publicada nos três nós em 30/11/2026, por volta
+de 15:35 (-03), com a revisão `42434824d9db1cbcd390a03425b56cdc975eacac`. O
+procedimento e as verificações foram os mesmos, sem migração. O `vault.css`
+servido coincide com o do repositório e o login abriu no Chromium sem erros
+no console.
