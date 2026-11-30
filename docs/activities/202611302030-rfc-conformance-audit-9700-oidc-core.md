@@ -46,6 +46,22 @@ with a body in another media type is still refused.
 
 Full suite: 2253 passed, 20 skipped, 0 failed.
 
+## Delivery
+
+- Commit `851906f6` on `main`.
+- 2026-11-30: release `851906f6` deployed to apoint-apps, castrum-apps and
+  eveo-apps, one node at a time, from a clean `git archive` build. No
+  migration and no lock file change in the range from `c9ecfe2f`. Each node
+  after its swap: service active, `/health/ready`, `/account/login` and
+  discovery 200, no unreadable file under `wwwroot`, per-node settings kept,
+  no `fail:` or `crit:` line in the journal.
+- Production check: a bodiless `POST /connect/userinfo` with an invalid
+  bearer token answered `400` before the deploy and `401` with
+  `error="invalid_token"` after it, which shows the request now reaches token
+  validation. A valid token over a bodiless `POST` was exercised only in the
+  test suite.
+- Login page opened in headless Chrome without console errors.
+
 ## Not audited
 
 - The other 25 documents graded B or C.
