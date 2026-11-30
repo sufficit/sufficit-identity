@@ -155,7 +155,7 @@ public interface IVaultNamedSecretStore
         CancellationToken cancellationToken = default);
 }
 
-public sealed class VaultBackedSecretStore(
+public sealed partial class VaultBackedSecretStore(
     IDbContextFactory<AppDbContext> databaseFactory,
     IKeyVault keyVault,
     VaultOptions options,

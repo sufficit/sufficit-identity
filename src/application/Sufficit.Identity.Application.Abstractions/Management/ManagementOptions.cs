@@ -97,6 +97,13 @@ public sealed class ManagementOptions
     public int UnconfirmedAccountPurgeDays { get; init; }
 
     /// <summary>
+    /// Grace period, in days after its expiration, before a Vault secret is
+    /// deleted for good; 0 never deletes. During the grace period the secret
+    /// is listed as expired, is never decrypted and can still be rotated.
+    /// </summary>
+    public int VaultExpiredSecretPurgeDays { get; init; } = 90;
+
+    /// <summary>
     /// API-protection scopes that must NEVER be created via the runtime
     /// scope-management CRUD API or assigned to a client via the management-API
     /// client-create path. These scopes gate administrative surfaces (the

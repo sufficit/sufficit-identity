@@ -39,6 +39,8 @@ accounts for all 105 original items, seven closure criteria and the operational 
 
 ## Completed work (activities/)
 
+- [Vault expired secret purge](activities/202611301600-vault-expired-secret-purge.md) — expired secrets deleted 90 days after expiration, audited.
+
 - [Global Vault shared components](activities/202611301500-global-vault-shared-components.md) — global secrets reuse the personal list, detail and 2FA reveal.
 
 - [Personal Vault SUI dialog](activities/202611251110-personal-vault-sui-dialog.md) — shared dialog and authenticator field.

@@ -170,6 +170,8 @@ public static class ServiceCollectionExtensions
         services.AddHostedService<ManagementAuditRetentionWorker>();
         // Abandoned registrations (UnconfirmedAccountPurgeDays; 0 = off).
         services.AddHostedService<Users.UnconfirmedAccountPurgeWorker>();
+        // Expired Vault secrets past VaultExpiredSecretPurgeDays (0 = off).
+        services.AddHostedService<Vault.ExpiredVaultSecretPurgeWorker>();
         // Shared authorization+denial-audit boundary (see
         // ManagementOperationGuard for why the audit choice stays explicit).
         services.AddMemoryCache();
