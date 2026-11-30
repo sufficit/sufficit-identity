@@ -140,6 +140,15 @@ something to route around.
 - **Report what you changed**, including anything you touched beyond the
   literal request, so the user can audit against the purpose they approved.
 
+## A user token with a different scope
+
+When the task needs an access token **of the current user** with a scope
+their stored key does not carry (not a management capability), do not run the
+device flow by hand. Call the MCP tool `user_token_request` with the scopes,
+send the returned `url`, and after the user approves call `user_token_poll`
+with the `requestId`. Use `roles` (not `role`) when an API checks
+manager/administrator roles.
+
 ## When this is not the right tool
 
 - Reading public protocol metadata (`/.well-known/openid-configuration`,

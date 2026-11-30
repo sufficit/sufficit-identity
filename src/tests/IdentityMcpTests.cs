@@ -139,6 +139,8 @@ public sealed partial class IdentityMcpTests
         Assert.Contains("me_get", names);
         Assert.Contains("me_session_revoke", names);
         Assert.Contains("management_token_link", names);
+        Assert.Contains("user_token_request", names);
+        Assert.Contains("user_token_poll", names);
 
         using var me = await client.PostAsJsonAsync(
             "/api/mcp",
