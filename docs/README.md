@@ -40,6 +40,7 @@ accounts for all 105 original items, seven closure criteria and the operational 
 ## Completed work (activities/)
 
 - [Vault expired secret purge](activities/202611301600-vault-expired-secret-purge.md) — expired secrets deleted 90 days after expiration, audited.
+- [Fleet N1 telephony client: narrow global grants per customer](activities/202611301700-fleet-n1-narrow-global.md)
 
 - [Global Vault shared components](activities/202611301500-global-vault-shared-components.md) — global secrets reuse the personal list, detail and 2FA reveal.
 
