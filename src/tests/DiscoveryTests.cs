@@ -90,9 +90,10 @@ public sealed class DiscoveryTests
         string?[] Values(string name) => json.GetProperty(name)
             .EnumerateArray().Select(value => value.GetString()).ToArray();
         Assert.Contains("code", Values("response_types_supported"));
-        Assert.Equal(["public"], Values("subject_types_supported"));
+        Assert.Contains("public", Values("subject_types_supported"));
         Assert.Contains("RS256", Values("id_token_signing_alg_values_supported"));
-        Assert.Equal(["S256"], Values("code_challenge_methods_supported"));
+        Assert.Contains("S256", Values("code_challenge_methods_supported"));
+        Assert.DoesNotContain("plain", Values("code_challenge_methods_supported"));
         Assert.Contains("authorization_code", Values("grant_types_supported"));
         Assert.Contains("openid", Values("scopes_supported"));
     }

@@ -15,18 +15,21 @@ reviewer asks for first.
 
 | Recommendation | § | Status | Where |
 |---|---|---|---|
-| Do not use the implicit grant | 2.1.2 | **Met**, not registered | `OpenIddictServerConfiguration.cs:243-247` |
-| Do not use Resource Owner Password Credentials | 2.4 | **Met by default**, disabled | `:296-297` |
+| Do not use the implicit grant | 2.1.2 | **Met**: only `code` is a response type; `token`, `id_token` and the hybrid combinations are refused | `src/sts/OpenIddictServerConfiguration.cs#AllowAuthorizationCodeFlow` |
+| Do not use Resource Owner Password Credentials | 2.4 | **Met by default**: `unsupported_grant_type` and absent from the metadata unless `LegacyGrants:Password` is set | `src/sts/OpenIddictServerConfiguration.cs#AllowPasswordFlow` |
 | PKCE for all code clients | 2.1.1 | **Met** | [RFC-7636-PKCE.md](RFC-7636-PKCE.md) |
-| Exact `redirect_uri` comparison | 4.1 | Met | `ClientUriPolicy.cs` |
-| Refresh token rotation or client binding | 4.14 | **Met**, single-use rotation with reuse detection | `:358-372` |
+| PKCE downgrade: a verifier for a code requested without a challenge | 4.8.2 | **Met**: `invalid_request`, where PKCE is optional | OpenIddict |
+| Authorization code used once; replay revokes what it issued | 2.1.1, RFC 6749 §4.1.2 | **Met** | OpenIddict |
+| Code bound to its client and redirect URI | 2.1.1 | Met | OpenIddict |
+| Exact `redirect_uri` comparison | 2.1, 4.1.3 | Met: a trailing slash, an extra path or query, a fragment, another scheme or another letter case are all refused, on the server's own page | `src/management/Clients/ClientUriPolicy.cs` |
+| Refresh token rotation or client binding | 4.14 | **Met**, single-use rotation with reuse detection | `src/sts/OpenIddictServerConfiguration.cs#Do NOT disable rotation` |
 | `iss` in the authorization response (anti mix-up) | 4.4 | Met | [RFC-9207-ISSUER-IDENTIFICATION.md](RFC-9207-ISSUER-IDENTIFICATION.md) |
 | Sender-constrained tokens | 4.10 | Met, DPoP and mTLS | [RFC-9449-DPOP.md](RFC-9449-DPOP.md), [RFC-8705-MUTUAL-TLS.md](RFC-8705-MUTUAL-TLS.md) |
 | Restrict token audience | 4.9 | Met | [RFC-8707-RESOURCE-INDICATORS.md](RFC-8707-RESOURCE-INDICATORS.md) |
-| No credentials in query string | 4.3 | Met | — |
-| CSRF protection on interactive steps | 4.7 | Met, antiforgery validated server-side at consent, logout and device | `AuthorizationController.cs:260-275` |
-| Clickjacking countermeasure | 4.5 | Met, CSP and security headers | `SecurityHeadersMiddlewareExtensions.cs` |
-| Limit code lifetime | 4.1 | Met, and shortened under FAPI | `:270-272` |
+| No credentials in query string | 4.3 | Met: the token endpoint refuses `GET`, UserInfo refuses `access_token` in the query, token responses are `no-store` | [RFC-6750-BEARER-TOKEN.md](RFC-6750-BEARER-TOKEN.md) |
+| CSRF protection on interactive steps | 4.7 | Met, antiforgery validated server-side at consent, logout and device | `src/sts/Controllers/AuthorizationController.cs#IAntiforgery.ValidateRequestAs` |
+| Clickjacking countermeasure | 4.16 | Met: `X-Frame-Options: DENY` and a `frame-ancestors` policy; no CORS on the authorization endpoint | `src/sts/SecurityHeadersMiddlewareExtensions.cs` |
+| Limit code lifetime | 2.1.1 | Met with OpenIddict's default; shortened to at most 60 seconds under FAPI | `src/sts/Features/Fapi2ProtocolFeature.cs#SetAuthorizationCodeLifetime` |
 | Strong client authentication | 4.13 | Available: `private_key_jwt` and mTLS; mandatory under FAPI | [RFC-7523-CLIENT-ASSERTION.md](RFC-7523-CLIENT-ASSERTION.md) |
 | Client secrets not stored in cleartext | — | Met, `PasswordHasher` V3 | `src/core/Services/ClientCredentialSecretHasher.cs:24-27` |
 
@@ -54,3 +57,16 @@ reviewer asks for first.
 
 The remaining items are detailed, with scenario and fix, in the most recent
 independent evaluation under `docs/evaluations/`.
+
+## Tests
+
+`Rfc9700SecurityBcpTests` sends each of the following as a real request:
+redirect URI variants, token-returning response types, code replay and
+binding, `GET` on the token endpoint, the password grant under the default
+configuration, the PKCE downgrade where PKCE is optional, and the framing and
+CORS headers of the authorization endpoint. Rotation and reuse detection are
+in `RefreshTokenTests`; antiforgery in `AuthorizationCodeFlowTests`.
+
+Audited on 2026-11-30: every row above matched the server. Four citations
+pointed at lines that had moved and were rewritten as anchors; two section
+numbers were corrected (clickjacking is 4.16, code lifetime 2.1.1).

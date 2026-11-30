@@ -33,9 +33,12 @@ internal sealed class ConformanceSession : IAsyncDisposable
 
     public string CodeChallenge { get; }
 
-    public static async Task<ConformanceSession> StartAsync()
+    /// <param name="configuration">Settings that differ from the test host's defaults.</param>
+    public static async Task<ConformanceSession> StartAsync(
+        IReadOnlyDictionary<string, string?>? configuration = null)
     {
-        var factory = SufficitIdentityTestFactory.CreateIsolated(new Dictionary<string, string?>());
+        var factory = SufficitIdentityTestFactory.CreateIsolated(
+            configuration ?? new Dictionary<string, string?>());
         await ((Xunit.IAsyncLifetime)factory).InitializeAsync();
         var username = $"conformance-{Guid.NewGuid():N}";
         await using (var scope = factory.Services.CreateAsyncScope())
@@ -78,6 +81,59 @@ internal sealed class ConformanceSession : IAsyncDisposable
 
         return client.GetAsync(QueryHelpers.AddQueryString("/connect/authorize", query));
     }
+
+    /// <summary>
+    /// Registers a public PKCE client with implicit consent that may request
+    /// the given scopes and refresh tokens.
+    /// </summary>
+    public async Task CreatePublicClientAsync(string clientId, params string[] scopes)
+    {
+        var descriptor = new OpenIddict.Abstractions.OpenIddictApplicationDescriptor
+        {
+            ClientId = clientId,
+            ClientType = OpenIddict.Abstractions.OpenIddictConstants.ClientTypes.Public,
+            ConsentType = OpenIddict.Abstractions.OpenIddictConstants.ConsentTypes.Implicit,
+            RedirectUris = { new Uri(TestDataSeeder.AuthorizationCodeRedirectUri) },
+            Permissions = { "ept:authorization", "ept:token", "gt:authorization_code", "gt:refresh_token", "rst:code" },
+            Requirements = { "ft:pkce" },
+        };
+        foreach (var scope in scopes)
+            descriptor.Permissions.Add("scp:" + scope);
+        await using var services = Factory.Services.CreateAsyncScope();
+        await services.ServiceProvider
+            .GetRequiredService<OpenIddict.Abstractions.IOpenIddictApplicationManager>()
+            .CreateAsync(descriptor);
+    }
+
+    /// <summary>
+    /// Runs the code flow for a public client and returns the token response.
+    /// </summary>
+    public async Task<System.Text.Json.JsonElement> TokensAsync(
+        string clientId,
+        params (string Name, string? Value)[] overrides)
+    {
+        using var response = await AuthorizeAsync(Browser, [("client_id", clientId), .. overrides]);
+        if (response.Headers.Location is null)
+            throw new InvalidOperationException(
+                $"Authorization failed with {(int)response.StatusCode}: {await response.Content.ReadAsStringAsync()}");
+        var code = QueryHelpers.ParseQuery(response.Headers.Location.Query)["code"].ToString();
+        var (status, tokens) = await Anonymous.PostFormAsync("/connect/token", new Dictionary<string, string>
+        {
+            ["grant_type"] = "authorization_code",
+            ["code"] = code,
+            ["redirect_uri"] = TestDataSeeder.AuthorizationCodeRedirectUri,
+            ["client_id"] = clientId,
+            ["code_verifier"] = CodeVerifier,
+        });
+        if (status != HttpStatusCode.OK)
+            throw new InvalidOperationException($"Token request failed: {tokens}");
+        return tokens;
+    }
+
+    /// <summary>Decodes one part of a JWT (0 header, 1 payload).</summary>
+    public static System.Text.Json.JsonElement JwtPart(string jwt, int index) =>
+        System.Text.Json.JsonDocument.Parse(
+            Microsoft.IdentityModel.Tokens.Base64UrlEncoder.Decode(jwt.Split('.')[index])).RootElement;
 
     /// <summary>Completes the code flow and returns the access token.</summary>
     public async Task<string> AccessTokenAsync()

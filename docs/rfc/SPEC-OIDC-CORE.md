@@ -25,28 +25,36 @@ not registered — see [RFC-9700-OAUTH-SECURITY-BCP.md](RFC-9700-OAUTH-SECURITY-
 
 Issued by OpenIddict with `iss`, `sub`, `aud`, `exp`, `iat`, `nonce` and
 `auth_time`. Identity claims are included based on scope, decided in
-`GrantOperations.GetDestinations` (`src/sts/Grants/GrantOperations.cs:264-330`):
+`GrantOperations.GetDestinations` (`src/sts/Grants/GrantOperations.cs#GetDestinations`):
 
 | Claim | Condition |
 |---|---|
 | `name`, `preferred_username` | `profile` scope |
-| `email`, `email_verified` | `email` scope |
+| `email` | `email` scope. `email_verified` is **not** in the `id_token`; UserInfo answers it |
 | `role` | `roles` scope |
-| `amr`, `acr`, `auth_time` | Always, in both tokens |
+| `acr`, `auth_time` | Always, in both tokens |
+| `amr` | In both tokens when the session recorded how the user signed in |
+| `azp`, `at_hash`, `nonce` (when sent) | `id_token` |
 | `sid` | Only in the `id_token` |
 | `cnf` | Only in the access token |
 | `AspNet.Identity.SecurityStamp` | **Never issued** |
 
 The last row matters: the security stamp is ASP.NET Identity internal state,
 and leaking it into a token would give a client the ability to correlate
-invalidations. The `switch` explicitly discards it (`:306-307`).
+invalidations. The `switch` explicitly discards it (`src/sts/Grants/GrantOperations.cs#AspNet.Identity.SecurityStamp`).
 
 ## UserInfo
 
-`src/sts/Controllers/AuthorizationController.cs:385-390`. Claims are reloaded
+`src/sts/Controllers/AuthorizationController.cs#connect/userinfo`. Claims are reloaded
 from `UserManager` at call time — not replicated from the token — and filtered
-by scope (`:437-470`). `email_verified` reflects the account's current state,
+by scope (`src/sts/Controllers/AuthorizationController.cs#IsEmailConfirmedAsync`). `email_verified` reflects the account's current state,
 not the state at issuance time.
+
+Both `GET` and `POST` are answered (§5.3). A `POST` may carry the token in
+the Authorization header with no body at all: until 2026-11-30 that request
+was refused with `400` because OpenIddict requires a Content-Type on every
+`POST`, and a bodiless request has none
+(`src/sts/Tokens/AcceptBodilessUserInfoPost.cs#AcceptBodilessUserInfoPost`).
 
 UserInfo answers more scopes than the `id_token` carries:
 
@@ -85,7 +93,7 @@ same receipt `max_age=0` uses.
 The handling of `prompt=consent` deserves a note: the previous implementation
 **skipped** the consent check when the parameter was present, exactly the
 opposite of what was requested. Today it goes through the centralized policy
-(`AuthorizationController.cs:290-330`).
+(`src/sts/Controllers/AuthorizationController.cs#AuthorizationConsentPolicy.Evaluate`).
 
 ## Consent
 
@@ -94,7 +102,7 @@ explicit, systematic, external). When interaction is needed,
 `/connect/authorize` redirects to `/consent` carrying the original query; the
 UI posts back to the same endpoint with `consent_decision`, and
 **antiforgery is validated on the server**
-(`AuthorizationController.cs:260-275`). The host is API-only and doesn't
+(`src/sts/Controllers/AuthorizationController.cs#IAntiforgery.ValidateRequestAs`). The host is API-only and doesn't
 register MVC's automatic filter, so the Blazor component alone would not be
 enough.
 
@@ -124,11 +132,14 @@ client.
 | `request_uri` pointing to the client | 6.2 | No, only via PAR |
 | Pairwise `sub` | 8.1 | No |
 | `id_token` encrypted for the client | 10.2 | No |
-| ACR requestable via `acr_values` | 3.1.2.1 | No |
+| ACR requestable via `acr_values` | 3.1.2.1 | **Yes** since the classes were published in `acr_values_supported`: a known class above the session's sends the user to the sign-in ceremony once; an unknown class is ignored (`src/sts/AuthorizationReauthenticationPolicy.cs#AcrValues`). This row said "No" until 2026-11-30 |
 | OpenID certification | — | Not performed |
 
 ## Tests
 
-`AuthorizationCodeFlowTests`, `ConsentFallbackIntegrationTests`,
+`OidcCoreConformanceTests` (claims of the `id_token` and of UserInfo, the
+published key, a refreshed `id_token`, UserInfo over `POST`, a request without
+`openid`, optional parameters, `acr_values`, `POST` to the authorization
+endpoint and `form_post`), `AuthorizationCodeFlowTests`, `ConsentFallbackIntegrationTests`,
 `AuthorizationConsentPolicyTests`, `AuthorizationReauthenticationIntegrationTests`,
 `ClaimScopeMapTests`, `RetiredIdentityScopeTests`.
