@@ -27,6 +27,24 @@ public static class EntitlementContextRestriction
 
     private const int MaximumKeys = 32;
 
+    /// <summary>
+    /// Client property (boolean) that lets <c>client_credentials</c> narrow a global entitlement of
+    /// that client (or of its bound system user) to the requested context instead of dropping it.
+    /// </summary>
+    /// <remarks>
+    /// A global grant already covers every context, so issuing it for one context is attenuation.
+    /// It is opt-in because a self-context entitlement reads an empty context as "the holder's own
+    /// id", not "every context"; narrowing it would point it at another context. Enable it only for a
+    /// client whose global grants are all real "every context" grants.
+    /// </remarks>
+    public const string NarrowGlobalProperty = "identity:client:entitlement-narrow-global";
+
+    private static readonly Guid GlobalContext = Guid.Empty;
+
+    /// <summary>Reads <see cref="NarrowGlobalProperty"/> from a client registration.</summary>
+    public static bool NarrowsGlobal(IReadOnlyDictionary<string, JsonElement> properties)
+        => properties.TryGetValue(NarrowGlobalProperty, out var value) && value.ValueKind == JsonValueKind.True;
+
     private static readonly string[] EntitlementClaimTypes =
         [ClientEntitlements.ClaimType, ClientEntitlements.LegacyClaimType];
 
@@ -94,6 +112,14 @@ public static class EntitlementContextRestriction
     /// outside <paramref name="keys"/> (when given). Does nothing when neither is given.
     /// </summary>
     public static void Apply(ClaimsIdentity identity, Guid? context, IReadOnlySet<string>? keys)
+        => Apply(identity, context, keys, narrowGlobal: false);
+
+    /// <summary>
+    /// Same as <see cref="Apply(ClaimsIdentity, Guid?, IReadOnlySet{string}?)"/>; with
+    /// <paramref name="narrowGlobal"/> and a context, a global entitlement becomes an entitlement of
+    /// that context instead of being dropped.
+    /// </summary>
+    public static void Apply(ClaimsIdentity identity, Guid? context, IReadOnlySet<string>? keys, bool narrowGlobal)
     {
         if (context is null && keys is null)
             return;
@@ -110,7 +136,11 @@ public static class EntitlementContextRestriction
                 continue;
 
             var kept = Values(claim.Value)
+                .Select(value => narrowGlobal && context is { } target && InContext(value, GlobalContext)
+                    ? $"{value[..value.LastIndexOf(':')]}:{target:N}"
+                    : value)
                 .Where(value => (context is not { } only || InContext(value, only)) && (keys is null || HasKey(value, keys)))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
             identity.RemoveClaim(claim);
             foreach (var value in kept)

@@ -37,6 +37,18 @@ with no entitlements, which resource servers refuse. A missing, malformed, repea
 (`000…0`) context, or an empty or malformed key list (more than 32 keys, or a key containing `:`),
 is refused with `invalid_request`.
 
+## Narrowing global grants (opt-in per client)
+
+By default a global grant (`key:000…0`) is dropped from a context-restricted token. A client whose
+registration carries `"identity:client:entitlement-narrow-global": true` gets it narrowed instead:
+`telephonyclient:000…0` with `entitlement_context=<A>` becomes `telephonyclient:<A>`. A global grant
+already covers every context, so this is still attenuation. It applies to `client_credentials`
+(plain clients and clients bound to a system user) and only when a context is requested.
+
+Enable it only when every global grant of that client (or its system user) means "every context".
+A self-context entitlement (for example `aiuser`) reads an empty context as "the holder's own id";
+narrowing it would point it at another context.
+
 ## Limits
 
 A resource server that turns an entitlement into a global role (for example an entitlement whose

@@ -160,6 +160,46 @@ public sealed class EntitlementContextRestrictionTests
         Assert.Equal([$"telephonyclient:{ContextA}"], identity.FindAll(ClientEntitlements.ClaimType).Select(claim => claim.Value).ToArray());
     }
 
+    [Fact]
+    public async Task Opted_in_client_narrows_global_grants_to_the_context()
+    {
+        var clientId = $"svc-ctx-{Guid.NewGuid():N}";
+        using var factory = CreateFactory(clientId);
+        await ((IAsyncLifetime)factory).InitializeAsync();
+        var secret = await CreateAccountAsync(factory, clientId,
+            [$"telephonyclient:{Global}", $"dialplanupdate:{Global}", $"telephonyclient:{ContextB}"], narrowGlobal: true);
+
+        var claims = await IssueAndReadClaimsAsync(factory, clientId, secret, ContextA, "telephonyclient");
+
+        Assert.Equal([$"telephonyclient:{ContextA}"], Values(claims, ClientEntitlements.ClaimType));
+    }
+
+    [Fact]
+    public async Task Global_grants_are_dropped_without_the_opt_in()
+    {
+        var clientId = $"svc-ctx-{Guid.NewGuid():N}";
+        using var factory = CreateFactory(clientId);
+        await ((IAsyncLifetime)factory).InitializeAsync();
+        var secret = await CreateAccountAsync(factory, clientId, [$"telephonyclient:{Global}"]);
+
+        var claims = await IssueAndReadClaimsAsync(factory, clientId, secret, ContextA, null);
+
+        Assert.Empty(Values(claims, ClientEntitlements.ClaimType));
+    }
+
+    [Fact]
+    public async Task Opt_in_without_a_context_keeps_global_grants_global()
+    {
+        var clientId = $"svc-ctx-{Guid.NewGuid():N}";
+        using var factory = CreateFactory(clientId);
+        await ((IAsyncLifetime)factory).InitializeAsync();
+        var secret = await CreateAccountAsync(factory, clientId, [$"telephonyclient:{Global}"], narrowGlobal: true);
+
+        var claims = await IssueAndReadClaimsAsync(factory, clientId, secret, null, "telephonyclient");
+
+        Assert.Equal([$"telephonyclient:{Global}"], Values(claims, ClientEntitlements.ClaimType));
+    }
+
     private static string[] Values(JsonElement claims, string claimType)
     {
         if (!claims.TryGetProperty(claimType, out var element))
@@ -180,7 +220,8 @@ public sealed class EntitlementContextRestrictionTests
     private static async Task<string> CreateAccountAsync(
         ManagementTestFactory factory,
         string clientId,
-        IReadOnlyList<string>? entitlements)
+        IReadOnlyList<string>? entitlements,
+        bool narrowGlobal = false)
     {
         var secret = $"s-{Guid.NewGuid():N}";
         using var scope = factory.Services.CreateScope();
@@ -203,6 +244,12 @@ public sealed class EntitlementContextRestrictionTests
         {
             descriptor.Properties[ClientEntitlements.PropertyName] =
                 JsonSerializer.SerializeToElement(entitlements);
+        }
+
+        if (narrowGlobal)
+        {
+            descriptor.Properties[EntitlementContextRestriction.NarrowGlobalProperty] =
+                JsonSerializer.SerializeToElement(true);
         }
 
         await applications.CreateAsync(descriptor);

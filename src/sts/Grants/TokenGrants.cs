@@ -412,16 +412,17 @@ public sealed class ClientCredentialsGrantHandler(SystemUserStore systemUsers) :
             ?? throw new InvalidOperationException(
                 "The application cannot be found.");
 
-        var boundUserId = SystemUserClientBinding.Read(
-            await ops.ApplicationManager.GetPropertiesAsync(application, ct));
+        var properties = await ops.ApplicationManager.GetPropertiesAsync(application, ct);
+        var narrowGlobal = EntitlementContextRestriction.NarrowsGlobal(properties);
+        var boundUserId = SystemUserClientBinding.Read(properties);
         if (boundUserId is not null)
         {
-            return await SignInAsSystemUserAsync(context, boundUserId, restriction, restrictedKeys, ct);
+            return await SignInAsSystemUserAsync(context, boundUserId, restriction, restrictedKeys, narrowGlobal, ct);
         }
 
         var identity = await ops.BuildClientIdentityAsync(
             application, request.ClientId!);
-        EntitlementContextRestriction.Apply(identity, restriction, restrictedKeys);
+        EntitlementContextRestriction.Apply(identity, restriction, restrictedKeys, narrowGlobal);
 
         identity.SetScopes(request.GetScopes());
         identity.SetResources(await ops.ResolveResourcesAsync(identity, request));
@@ -440,7 +441,7 @@ public sealed class ClientCredentialsGrantHandler(SystemUserStore systemUsers) :
     /// software acts as that user and nothing else.
     /// </summary>
     private async Task<IActionResult> SignInAsSystemUserAsync(
-        TokenGrantContext context, string userId, Guid? restriction, IReadOnlySet<string>? restrictedKeys, CancellationToken ct)
+        TokenGrantContext context, string userId, Guid? restriction, IReadOnlySet<string>? restrictedKeys, bool narrowGlobal, CancellationToken ct)
     {
         var (request, proof, ops) = (context.Request, context.Proof, context.Operations);
 
@@ -453,7 +454,7 @@ public sealed class ClientCredentialsGrantHandler(SystemUserStore systemUsers) :
         }
 
         var identity = await ops.BuildIdentityAsync(user);
-        EntitlementContextRestriction.Apply(identity, restriction, restrictedKeys);
+        EntitlementContextRestriction.Apply(identity, restriction, restrictedKeys, narrowGlobal);
         identity.SetScopes(request.GetScopes());
         identity.SetResources(await ops.ResolveResourcesAsync(identity, request));
         identity.SetPresenters(request.ClientId!);
