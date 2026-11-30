@@ -11,8 +11,8 @@
 
 | Role | Path | Registration |
 |---|---|---|
-| Device authorization (§3.1) | `/connect/deviceauthorization` | `src/sts/OpenIddictServerConfiguration.cs:49` |
-| End-user verification (§3.3) | `/connect/device` | `src/sts/OpenIddictServerConfiguration.cs:50` |
+| Device authorization (§3.1) | `/connect/deviceauthorization` | `src/sts/OpenIddictServerConfiguration.cs#SetDeviceAuthorizationEndpointUris` |
+| End-user verification (§3.3) | `/connect/device` | `src/sts/OpenIddictServerConfiguration.cs#SetEndUserVerificationEndpointUris` |
 | Token, `grant_type=device_code` | `/connect/token` | `DeviceCodeGrantHandler` |
 
 `src/sts/Controllers/DeviceController.cs` serves the verification page
@@ -22,7 +22,7 @@
 ## Device code replay guard
 
 `src/sts/Tokens/DeviceCodeReplayGuard.cs` (`RejectRedeemedDeviceCodeReplay`,
-registered in `src/sts/OpenIddictServerConfiguration.cs:257`).
+registered in `src/sts/OpenIddictServerConfiguration.cs#RejectRedeemedDeviceCodeReplay.Descriptor`).
 
 The problem: the client polls. Two concurrent requests may present the same
 `device_code`. OpenIddict's native theft-detection heuristic would interpret

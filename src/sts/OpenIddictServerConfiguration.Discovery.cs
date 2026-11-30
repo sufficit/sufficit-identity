@@ -68,6 +68,16 @@ public static partial class ServiceCollectionExtensions
                     authenticationContextClasses.Map(CaepAssuranceLevel.Loa2),
                     authenticationContextClasses.Map(CaepAssuranceLevel.Loa3));
 
+                // RFC 8414 section 2: the lists name every client
+                // authentication method an endpoint accepts. Public clients
+                // (RFC 7591 "none") redeem codes and refresh tokens at the
+                // token endpoint and revoke their own tokens, so a client
+                // reading this document must not conclude a secret is
+                // required. Introspection is left out on purpose: it
+                // describes a token only to an authenticated caller.
+                context.TokenEndpointAuthenticationMethods.Add(ClientAuthenticationMethods.None);
+                context.RevocationEndpointAuthenticationMethods.Add(ClientAuthenticationMethods.None);
+
                 // Note: request_uri_parameter_supported and
                 // require_pushed_authorization_requests are published
                 // by OpenIddict itself based on the server options

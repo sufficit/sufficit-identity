@@ -21,8 +21,8 @@ references to the RFC in `src/sts/Dpop/`.
 | `DatabaseDpopNonceStore.cs`, `DistributedDpopNonceStore.cs` | Nonce issuance and validation |
 | `DpopValidationHandlers.cs` | Token validation side |
 
-Registered in `src/sts/OpenIddictServerConfiguration.cs:334-340` and
-`src/sts/ServiceCollectionExtensions.cs:798-835`.
+Registered in `src/sts/Features/DpopProtocolFeature.cs#AttachDpopConfirmation.Descriptor` and
+`src/sts/Features/DpopProtocolFeature.cs#IAtomicDpopReplayCache`.
 
 ## Proof validation
 
@@ -48,7 +48,7 @@ usable until the cache entry expired. The time window closes that off.
 
 The `jti` cache is **not** in-memory by default: `DatabaseDpopReplayCache` is
 registered as `IAtomicDpopReplayCache` and persists to `dpopreplayentries`
-(`src/sts/ServiceCollectionExtensions.cs:799-803`). There is an in-process
+(`src/sts/Features/DpopProtocolFeature.cs#DatabaseDpopReplayCache`). There is an in-process
 implementation, but the constructor that uses it emits a warning that it is
 unsafe in a multi-replica setup. With three nodes sharing the database,
 replay is blocked across all of them.

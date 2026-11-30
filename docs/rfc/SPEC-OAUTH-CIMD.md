@@ -54,7 +54,7 @@ future extension (`CimdApplicationProvisioner.cs:20`).
 
 `client_id_metadata_document_supported` is published in the discovery document
 following the `Mcp:ClientIdMetadataDocuments:Enabled` flag, which is `false` by
-default (`src/sts/OpenIddictServerConfiguration.cs:572-577`,
+default (`src/sts/Features/ClientIdMetadataDocumentProtocolFeature.cs#client_id_metadata_document_supported`,
 `src/sts/Options/McpOptions.cs:199`).
 
 ## Market position

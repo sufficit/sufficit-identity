@@ -24,7 +24,7 @@
 OpenIddict's internal tokens (authorization code, refresh, device code)
 are **encrypted** with the encryption certificate, which is why the deployment requires
 `Certificates:EncryptionPath` in production
-(`src/sts/OpenIddictServerConfiguration.cs:481-489`).
+(`src/sts/OpenIddictServerConfiguration.Credentials.cs#EncryptionPath`).
 
 ## Algorithms
 
@@ -43,11 +43,11 @@ class described in RFC 8725.
 ## Key publication (JWK Set)
 
 `GET /.well-known/openid-configuration/jwks`
-(`src/sts/OpenIddictServerConfiguration.cs:51`). When the vault manages the
+(`src/sts/OpenIddictServerConfiguration.cs#SetJsonWebKeySetEndpointUris`). When the vault manages the
 keys (`Vault:ManageSigningKeys`), the JWKS is rewritten by
 `VaultJsonWebKeySetHandler` to publish the vault's keys and **remove** the
 ephemeral bootstrap key that OpenIddict requires for options validation
-(`src/sts/OpenIddictServerConfiguration.cs:437-450`).
+(`src/sts/OpenIddictServerConfiguration.Credentials.cs#AddEphemeralSigningKey`).
 
 Rotation: `KeyVault.RotateKeyAsync` creates a new version under a distributed
 *lease*; the old versions keep verifying, which gives overlap without downtime

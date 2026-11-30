@@ -9,7 +9,7 @@
 
 ## Implementation
 
-Three layers, in `src/sts/OpenIddictServerConfiguration.cs:314-322`:
+Three layers, in `src/sts/OpenIddictServerConfiguration.cs#RequireProofKeyForCodeExchange`:
 
 1. `server.RequireProofKeyForCodeExchange()` when
    `Sufficit:Identity:Pkce:RequireForAllClients` — enforces PKCE for **every**

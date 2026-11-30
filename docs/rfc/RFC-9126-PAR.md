@@ -10,7 +10,7 @@
 ## Implementation
 
 Endpoint `/connect/par`, registered in
-`src/sts/OpenIddictServerConfiguration.cs:53`; with mTLS it gains the alias
+`src/sts/OpenIddictServerConfiguration.cs#SetPushedAuthorizationEndpointUris`; with mTLS it gains the alias
 `/connect/par/mtls`. Processing is handled by OpenIddict.
 
 | Requirement | § | Status |
@@ -30,9 +30,9 @@ Two places write `RequestTokenLifetime`:
 1. FAPI 2.0, when enabled, sets
    `Fapi2:PushedAuthorizationRequestLifetimeSeconds` — global, because
    OpenIddict has no per-client setting for it
-   (`src/sts/OpenIddictServerConfiguration.cs:272-275`).
+   (`src/sts/Features/Fapi2ProtocolFeature.cs#PushedAuthorizationRequestLifetimeSeconds`).
 2. `Par:RequestUriLifetimeSeconds`, if configured
-   (`:415-419`).
+   (`src/sts/OpenIddictServerConfiguration.cs#RequestUriLifetimeSeconds`).
 
 Since both write to the same property, order matters: the PAR configuration
 is applied afterward and takes precedence. A FAPI deployment that also
@@ -44,7 +44,7 @@ Consuming an already-used `request_uri` raises an internal OpenIddict error
 (ID2013) that, on a top-level navigation, would reach the user as raw
 payload. The `RenderBrowserFriendlyAuthorizationError` handler
 (`src/sts/ErrorPages/BrowserAuthorizationErrorPage.cs`, registered in
-`src/sts/OpenIddictServerConfiguration.cs:262-265`) converts this into a
+`src/sts/OpenIddictServerConfiguration.cs#RenderBrowserFriendlyAuthorizationError`) converts this into a
 readable page, while preserving the payload for machine clients.
 
 ## Rate limit

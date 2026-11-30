@@ -51,6 +51,10 @@ public sealed class FirstPartyUserScopeTests
         Assert.True(details.GetProperty("active").GetBoolean());
         Assert.Contains(TestDataSeeder.IntrospectionClientId, details.GetProperty("aud").ToString());
         Assert.Equal(3, token.Split('.').Length);
+
+        // RFC 9068 section 2.1: a JWT access token is typed "at+jwt".
+        var header = JsonDocument.Parse(Microsoft.IdentityModel.Tokens.Base64UrlEncoder.Decode(token.Split('.')[0]));
+        Assert.Equal("at+jwt", header.RootElement.GetProperty("typ").GetString());
     }
 
     [Fact]

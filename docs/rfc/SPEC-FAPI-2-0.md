@@ -16,7 +16,7 @@ behavior exists, the external proof does not.
 
 `Sufficit:Identity:Fapi2:Enabled`, with per-client application decided in
 `Fapi2Policy.Applies` (`src/sts/Fapi/Fapi2Handlers.cs:14`). Three handlers
-enter the pipeline (`src/sts/OpenIddictServerConfiguration.cs:267-276`):
+enter the pipeline (`src/sts/Features/Fapi2ProtocolFeature.cs#ValidateFapiAuthorizationRequest.Descriptor`):
 
 | Handler | Point |
 |---|---|
@@ -43,7 +43,7 @@ At the token endpoint (`:214-232`): weak authentication is rejected, and with
 ## Lifetimes
 
 The profile shortens two values, globally, because OpenIddict does not
-expose them per client (`src/sts/OpenIddictServerConfiguration.cs:268-275`):
+expose them per client (`src/sts/Features/Fapi2ProtocolFeature.cs#AuthorizationCodeLifetimeSeconds`):
 
 | Value | Key |
 |---|---|
@@ -55,7 +55,7 @@ outside the profile, which stays backward compatible.
 
 ## Cross-validation at startup
 
-`src/sts/ServiceCollectionExtensions.Validation.cs:135-141` rejects
+`src/sts/Features/Fapi2ProtocolFeature.cs#SenderConstraint=DPoP requires` rejects
 inconsistent configuration: `SenderConstraint=DPoP` with `Dpop:Enabled=false`
 fails the process, instead of running a profile that cannot deliver on what
 it promises.

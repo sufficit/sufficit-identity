@@ -11,7 +11,7 @@
 
 Enabled by `Sufficit:Identity:Jarm:Enabled` (default `false`). When active,
 four response modes are added to OpenIddict and a handler takes over writing
-the response (`src/sts/OpenIddictServerConfiguration.cs:277-285`):
+the response (`src/sts/Features/JarmProtocolFeature.cs#JarmAuthorizationResponseHandler.Descriptor`):
 
 | `response_mode` | Constant |
 |---|---|
@@ -28,7 +28,7 @@ these four is not handled (`:50`), and the response follows the normal path.
 The response becomes a JWT signed with the auxiliary credential, with a
 120-second lifetime by default (`src/sts/Options/JarmOptions.cs:19`). The
 algorithm is published in `authorization_signing_alg_values_supported`
-(`src/sts/OpenIddictServerConfiguration.cs:597-601`).
+(`src/sts/Features/JarmProtocolFeature.cs#authorization_signing_alg_values_supported`).
 
 What JARM protects: in `query.jwt` the response parameters no longer travel
 in cleartext in the URL, and instead become a signed object. This gives

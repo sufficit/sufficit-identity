@@ -64,7 +64,7 @@ returned nothing for it, and `phone` was not advertised at all even though the
 data was already stored. A scope that grants nothing is worse than an absent
 one. Claims are only returned when the account actually has the data
 (§5.5.2), which is why the suite still warns that a scope's full set of
-standard claims is not present — see `conformance/config/expected-failures.json`.
+standard claims is not present — see `conformance/config/oidcc-basic.expected-failures.json`.
 
 ## `prompt` and `max_age`
 

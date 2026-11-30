@@ -16,7 +16,7 @@ projects three claims onto the token and the `id_token`: `amr`, `acr`, and
 
 The values are written at login time and preserved across principal
 refreshes, so that a security-stamp revalidation does not downgrade a session
-that already completed MFA (`src/sts/ServiceCollectionExtensions.cs:559-602`).
+that already completed MFA (`src/sts/ServiceCollectionExtensions.cs#SessionSecurityStampValidator`).
 
 | Situation | `amr` issued | `acr` |
 |---|---|---|

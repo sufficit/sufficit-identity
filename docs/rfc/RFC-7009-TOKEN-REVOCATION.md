@@ -4,7 +4,7 @@
 |---|---|
 | Role | Authorization Server |
 | Coverage | **A — Complete** |
-| Origin | Mixed: OpenIddict endpoint (`src/sts/OpenIddictServerConfiguration.cs:48`), in-house caller authorization |
+| Origin | Mixed: OpenIddict endpoint (`src/sts/OpenIddictServerConfiguration.cs#SetRevocationEndpointUris`), in-house caller authorization |
 | Spec | https://www.rfc-editor.org/rfc/rfc7009 |
 
 ## Implementation
@@ -30,7 +30,7 @@ revocation permission, and no registration path grants it. Left alone, no
 client could revoke anything, which defeats section 2 ("implementations MUST
 support the revocation of refresh tokens"). The built-in check is therefore
 replaced (`src/sts/Security/AllowRevocationForRefreshTokenClients.cs:41`,
-registered at `src/sts/OpenIddictServerConfiguration.cs:191`):
+registered at `src/sts/OpenIddictServerConfiguration.cs#AllowRevocationForRefreshTokenClients.Descriptor`):
 
 | Client | May call the endpoint |
 |---|---|

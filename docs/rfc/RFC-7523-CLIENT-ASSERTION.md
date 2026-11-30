@@ -10,7 +10,7 @@
 ## Implementation
 
 `private_key_jwt` is enabled **unconditionally** by OpenIddict; there is no
-flag to turn it off (note in `src/sts/OpenIddictServerConfiguration.cs:60-62`).
+flag to turn it off (note in `src/sts/OpenIddictServerConfiguration.cs#private_key_jwt`).
 The client authenticates at the token endpoint by presenting
 `client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer`
 and a JWT signed with a key whose public counterpart is registered.

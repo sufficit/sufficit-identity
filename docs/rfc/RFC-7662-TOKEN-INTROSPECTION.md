@@ -4,14 +4,14 @@
 |---|---|
 | Role | Authorization Server |
 | Coverage | **A — Complete** |
-| Origin | OpenIddict; endpoint in `src/sts/OpenIddictServerConfiguration.cs:47` |
+| Origin | OpenIddict; endpoint in `src/sts/OpenIddictServerConfiguration.cs#SetIntrospectionEndpointUris` |
 | Spec | https://www.rfc-editor.org/rfc/rfc7662 |
 
 ## Implementation
 
 `POST /connect/introspect`, served by OpenIddict. It is the primary
 validation path because the deployment defaults to **reference access
-tokens** (`UseReferenceAccessTokens()`, `src/sts/OpenIddictServerConfiguration.cs:302`):
+tokens** (`UseReferenceAccessTokens()`, `src/sts/OpenIddictServerConfiguration.cs#UseReferenceAccessTokens`):
 the value handed to the client is opaque, and only the AS can resolve it.
 
 | Requirement | § | Status | Note |

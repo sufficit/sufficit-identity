@@ -21,7 +21,7 @@ if (options.Mcp.Resources.Count > 0)
 }
 ```
 
-`src/sts/OpenIddictServerConfiguration.cs:204-212`.
+`src/sts/OpenIddictServerConfiguration.cs#RegisterAudiences`.
 
 Three combined controls decide whether a `resource` becomes an audience:
 

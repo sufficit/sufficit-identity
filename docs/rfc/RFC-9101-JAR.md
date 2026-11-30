@@ -10,7 +10,7 @@
 ## Implementation
 
 Two event handlers, registered only when `Sufficit:Identity:Jar:Enabled`
-(`src/sts/OpenIddictServerConfiguration.cs:287-294`):
+(`src/sts/Features/JarProtocolFeature.cs#JarRequestObjectHandler`):
 
 | Handler | Point |
 |---|---|
@@ -51,7 +51,7 @@ so that a hostile server cannot force infinite revalidation.
 
 With JAR enabled, the document publishes `request_parameter_supported: true`
 and `request_object_signing_alg_values_supported` with the ordered allow-list
-(`src/sts/OpenIddictServerConfiguration.cs:625-634`).
+(`src/sts/Features/JarProtocolFeature.cs#request_object_signing_alg_values_supported`).
 
 ## Gaps
 

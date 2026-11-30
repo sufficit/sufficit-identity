@@ -18,7 +18,7 @@ context.Metadata["authorization_response_iss_parameter_supported"] =
     JsonValue.Create(true);
 ```
 
-`src/sts/OpenIddictServerConfiguration.cs:567-570`.
+`src/sts/OpenIddictServerConfiguration.Discovery.cs#authorization_response_iss_parameter_supported`.
 
 ## Why it matters
 

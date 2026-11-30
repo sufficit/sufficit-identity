@@ -2,8 +2,16 @@
 
 One document per specification: what this server implements, **how**,
 and how far it goes. The source of truth is the code; every claim here cites
-`file:line`. When code and text diverge, the code wins and this
+it (see [citations](#citations)). When code and text diverge, the code wins and this
 document is the one that's wrong.
+
+## Citations
+
+A claim cites the code as `path#anchor`, where the anchor is a literal string
+found in that file, normally a symbol or a metadata name. `path:line` is
+still accepted but rots silently when code moves, so new citations use an
+anchor. `RfcCitationTests` fails the build when a cited file, anchor or line
+no longer exists.
 
 ## Coverage scale
 
@@ -38,7 +46,7 @@ independent implementation sees the same server: `conformance/` builds a
 disposable environment from the working tree and runs a certification plan
 against it (`conformance/README.md`). The nightly `OpenID conformance` workflow
 runs the OpenID Connect Basic OP plan; accepted results live in
-`conformance/config/expected-failures.json` with the reason, and a finding that
+`conformance/config/oidcc-basic.expected-failures.json` with the reason, and a finding that
 reflects a real defect is fixed in the server instead of being listed.
 
 ## Index — IETF

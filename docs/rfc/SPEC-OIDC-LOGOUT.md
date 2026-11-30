@@ -30,7 +30,7 @@ error on a page the user can no longer use.
 ## Back-Channel Logout
 
 Announced only when `BackchannelLogout:Enabled`
-(`src/sts/OpenIddictServerConfiguration.cs:506-511`). The dispatcher
+(`src/sts/Features/LogoutProtocolFeature.cs#backchannel_logout_supported`). The dispatcher
 distributes a signed `logout_token` to registered RPs, with an 8-second limit
 and exception capture: a slow or unavailable RP does **not** block the local
 sign-out (`AuthorizationController.Logout.cs:150-170`).

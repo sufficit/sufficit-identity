@@ -10,7 +10,7 @@
 ## Implementation
 
 The framework endpoints are registered in
-`src/sts/OpenIddictServerConfiguration.cs:43-53` and served in
+`src/sts/OpenIddictServerConfiguration.cs#SetAuthorizationEndpointUris` and served in
 *passthrough* mode: OpenIddict validates the protocol and the
 `AuthorizationController` decides on issuance.
 
@@ -25,7 +25,7 @@ The token endpoint does not implement grant logic directly: it delegates to
 
 ## Grants
 
-Registered in `src/sts/OpenIddictServerConfiguration.cs:243-247`:
+Registered in `src/sts/OpenIddictServerConfiguration.cs#AllowAuthorizationCodeFlow`:
 
 | Grant | §  | Status | Handler |
 |---|---|---|---|
@@ -40,7 +40,7 @@ Registered in `src/sts/OpenIddictServerConfiguration.cs:243-247`:
 
 `implicit` is not registered anywhere. `password` and `none` only exist under
 `Sufficit:Identity:LegacyGrants`, whose two fields are `false` by default
-(`src/sts/OpenIddictServerConfiguration.cs:296-300`). The rationale and the risk
+(`src/sts/OpenIddictServerConfiguration.cs#UseReferenceAccessTokens`). The rationale and the risk
 are covered in [RFC-9700-OAUTH-SECURITY-BCP.md](RFC-9700-OAUTH-SECURITY-BCP.md).
 
 ## Key requirements
@@ -53,7 +53,7 @@ are covered in [RFC-9700-OAUTH-SECURITY-BCP.md](RFC-9700-OAUTH-SECURITY-BCP.md).
 | Confidential client authentication | 2.3 | Yes, multiple methods | [RFC-7523-CLIENT-ASSERTION.md](RFC-7523-CLIENT-ASSERTION.md), [RFC-8705-MUTUAL-TLS.md](RFC-8705-MUTUAL-TLS.md) |
 | Single-use authorization code | 4.1.2 | Yes (OpenIddict, with reuse detection) | — |
 | `scope` validated against the client | 3.3 | Yes, `oi_scp` permission per client | `src/management/Clients/ClientPermissionPolicy.cs` |
-| TLS required | 1.6 | Yes outside Development | `src/sts/OpenIddictServerConfiguration.cs:644-650` |
+| TLS required | 1.6 | Yes outside Development | `src/sts/OpenIddictServerConfiguration.cs#DisableTransportSecurityRequirement` |
 | Errors per §4.1.2.1 / §5.2 | 4.1.2.1, 5.2 | Yes | `TokenGrantDispatcher.ForbidError` |
 
 ## Deliberate deviations

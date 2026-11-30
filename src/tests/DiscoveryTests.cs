@@ -43,6 +43,26 @@ public sealed class DiscoveryTests
         Assert.DoesNotContain("HS256", algorithms);
     }
 
+    /// <summary>
+    /// RFC 8414 section 2: public clients are accepted at the token and
+    /// revocation endpoints, so "none" is a supported method there. It is not
+    /// one at the introspection endpoint.
+    /// </summary>
+    [Theory]
+    [InlineData("/.well-known/openid-configuration")]
+    [InlineData("/.well-known/oauth-authorization-server")]
+    public async Task Discovery_document_names_public_client_authentication_where_it_is_accepted(string path)
+    {
+        var client = _factory.CreateClient();
+        var json = await client.GetFromJsonAsync<JsonElement>(path);
+        string?[] Methods(string name) => json.GetProperty(name)
+            .EnumerateArray().Select(value => value.GetString()).ToArray();
+
+        Assert.Contains("none", Methods("token_endpoint_auth_methods_supported"));
+        Assert.Contains("none", Methods("revocation_endpoint_auth_methods_supported"));
+        Assert.DoesNotContain("none", Methods("introspection_endpoint_auth_methods_supported"));
+    }
+
     [Fact]
     public async Task Discovery_document_advertises_supported_logout_without_claiming_sid_support()
     {

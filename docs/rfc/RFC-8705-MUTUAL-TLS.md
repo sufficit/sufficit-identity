@@ -10,7 +10,7 @@
 ## Activation
 
 Everything depends on `Sufficit:Identity:Mtls:Enabled`. When it is on
-(`src/sts/OpenIddictServerConfiguration.cs:64-131`):
+(`src/sts/Features/MtlsProtocolFeature.cs#SetMtlsIntrospectionEndpointAliasUri`):
 
 - The **aliases** `/connect/{token,introspect,revocation,deviceauthorization,userinfo,par}/mtls`
   are registered as real endpoints, not just published in metadata —
@@ -46,12 +46,12 @@ needs to see the real IP of the immediate peer. It:
 
 Startup validation requires explicit attestation of the deployment mode:
 `DeploymentMode=Unattested` is rejected, and so is `TrustedProxy` without a
-CIDR (`src/sts/ServiceCollectionExtensions.Validation.cs:75-120`).
+CIDR (`src/sts/Features/MtlsProtocolFeature.cs#MtlsDeploymentMode.Unattested`).
 
 ## Binding and conflict with DPoP
 
 `RejectCombinedDpopAndMtlsSenderConstraints`
-(`src/sts/OpenIddictServerConfiguration.cs:342-346`) rejects a request that
+(`src/sts/Features/MtlsProtocolFeature.cs#RejectCombinedDpopAndMtlsSenderConstraints`) rejects a request that
 tries to use both proof-of-possession mechanisms at once. Without this, it
 would be undefined which `cnf` takes precedence.
 
