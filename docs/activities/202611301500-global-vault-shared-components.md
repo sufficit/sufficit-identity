@@ -60,4 +60,22 @@ autenticador.
 - O host temporário não carregava o CSS do servidor. A barra de reconexão
   apareceu no rodapé das capturas e a interface ficou em inglês. Isso não
   ocorre no host real.
-- A publicação em produção não fez parte desta entrega.
+- Não houve teste em produção de uma visualização autenticada com TOTP. A
+  validação autenticada usou dados fictícios no ambiente local.
+
+## Publicação em produção
+
+Em 30/11/2026, por volta de 14:35 (-03), a revisão
+`cad7e901144890204eefbc66906aa6101a50d7b4` foi publicada nos nós eveo-apps,
+apoint-apps e castrum-apps, um de cada vez. A produção anterior estava em
+`dd419f3b`, e esse intervalo não traz migração. O pacote foi gerado com
+`git archive`, pacote publicado do SUI e restore em modo bloqueado.
+
+Em cada nó foram verificados a versão `+cad7e901`, os quatro appsettings e
+os três certificados preservados, e nenhum arquivo ilegível em `wwwroot`.
+`/health/ready` respondeu Healthy, `/account/login` e o JavaScript do Vault
+responderam 200 e o journal não registrou erros. No endereço público, saúde,
+prontidão, descoberta OIDC e login responderam HTTP 200. O `vault-entry.js`
+servido coincide byte a byte com o do repositório. O POST de `/vault/reveal`
+sem sessão redireciona para o login. A página de login abriu no Chromium sem
+erros no console.
