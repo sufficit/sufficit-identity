@@ -84,7 +84,8 @@ Every accepted assertion is measured and none is refused
   the lifetime in seconds.
 
 Identifiers are remembered in the distributed cache until the assertion
-expires, for at most 24 hours. A cache failure is ignored.
+expires, for at most 24 hours. The lookup has a budget of half a second; a
+cache failure or a slow cache is ignored.
 
 ## Gaps
 

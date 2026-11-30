@@ -23,8 +23,8 @@ namespace Sufficit.Identity.STS.ClientAuthentication;
 /// Connect Core section 9 expects single use. Neither is enforced because a
 /// correct client may reuse one assertion for its whole lifetime. This handler
 /// produces the numbers that decision needs: a counter per outcome and one log
-/// line per client, reason and hour. A cache failure is swallowed, since a
-/// measurement must never fail an authentication.
+/// line per client, reason and hour. A cache failure or a slow cache is
+/// swallowed, since a measurement must never fail or delay an authentication.
 /// </remarks>
 internal sealed class ObserveClientAssertionUse(
     IDistributedCache cache,
@@ -41,6 +41,9 @@ internal sealed class ObserveClientAssertionUse(
 
     /// <summary>How long a seen identifier is kept at most, whatever the assertion claims.</summary>
     private static readonly TimeSpan LongestMemory = TimeSpan.FromHours(24);
+
+    /// <summary>The most the reuse lookup may add to a token request.</summary>
+    private static readonly TimeSpan CacheBudget = TimeSpan.FromMilliseconds(500);
 
     private const string ClientAssertionTokenType =
         "urn:openiddict:params:oauth:token-type:client_assertion";
@@ -109,6 +112,11 @@ internal sealed class ObserveClientAssertionUse(
 
         var key = "client-assertion-seen:" + Convert.ToHexString(
             SHA256.HashData(Encoding.UTF8.GetBytes(clientId + "\n" + tokenId)));
+        // A slow cache must not slow an authentication down: the lookup gets
+        // a short budget of its own and is abandoned when it runs out.
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        budget.CancelAfter(CacheBudget);
+        cancellationToken = budget.Token;
         try
         {
             if (await cache.GetAsync(key, cancellationToken) is not null)
@@ -128,7 +136,7 @@ internal sealed class ObserveClientAssertionUse(
                 },
                 cancellationToken);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (exception is not OperationCanceledException || budget.IsCancellationRequested)
         {
             logger.LogDebug(exception, "Client assertion reuse could not be recorded.");
         }
