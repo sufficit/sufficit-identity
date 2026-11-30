@@ -60,5 +60,8 @@ token for a resource configured as `Jwt` and reads the header.
 
 ## Tests
 
-`AccessTokenFormatPolicyTests`, `TokenIssuancePolicyTests`,
+`Rfc9068JwtAccessTokenTests` (the header type, the claims of section 2.2,
+`scope`, identity claims limited to the granted scope, verification against
+the published keys, and a reference token when the client is not configured
+for JWT), `AccessTokenFormatPolicyTests`, `TokenIssuancePolicyTests`,
 `ClientEntitlementsTests.Issuance`.

@@ -19,7 +19,7 @@ namespace Sufficit.Identity.STS;
 /// credential registry. The legacy OpenIddict secret remains valid while
 /// additional independently revocable secrets are resolved from our table.
 /// </summary>
-internal sealed class SufficitOpenIddictApplicationManager(
+internal sealed partial class SufficitOpenIddictApplicationManager(
     IOpenIddictApplicationCache<OpenIddictEntityFrameworkCoreApplication> cache,
     ILogger<OpenIddictApplicationManager<OpenIddictEntityFrameworkCoreApplication>> logger,
     IOptionsMonitor<OpenIddictCoreOptions> options,

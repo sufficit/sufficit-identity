@@ -17,7 +17,8 @@ registration of any client:
 | `https` required, except for loopback | 7.3 | `ClientUriPolicy.cs:69` |
 | Private-use scheme (`com.example.app:/oauth`) accepted | 7.1 | `ClientUriPolicy.cs:85` |
 | Literal redirect comparison, no normalization | 8.1 | `ClientUriPolicy.cs:86` |
-| Variable port on loopback | 7.3 | Accepted, since OpenIddict's comparison handles host and path |
+| Any port on a loopback IP redirect (`127.0.0.1`, `[::1]`) | 7.3 | Yes: host, path and query must equal a registered URI; the port is free (`src/sts/LoopbackRedirectUri.cs#MatchesIgnoringPort`) |
+| `localhost` | 8.3 | Exact match only, port included: the section discourages the name |
 | Fragment forbidden in redirect | — | Yes |
 | PKCE required | 8.1 | Yes, see [RFC-7636-PKCE.md](RFC-7636-PKCE.md) |
 
@@ -46,5 +47,19 @@ parameter, which removes that particular class of open redirect.
 
 ## Tests
 
+`Rfc8252NativeAppsTests` (a registered loopback redirect on another port is
+accepted and its code redeemed; another path, query, loopback address,
+scheme or the name `localhost` on another port is refused),
 `NativeReturnUriPolicyTests`, `DeviceBrowserLaunchTests`,
 `DeviceFlowCloseFallbackTests`, `LocalUrlValidatorTests`.
+
+## Correction: the loopback port was not free
+
+Until 2026-11-30 this document said a variable port on loopback was accepted.
+It was not: OpenIddict compares the whole redirect URI as a string, so a
+native application bound to an ephemeral port was refused unless that exact
+port had been registered. Section 7.3 says the server "MUST allow any port to
+be specified at the time of the request for loopback IP redirect URIs". The
+application manager now applies that one relaxation after the exact
+comparison fails
+(`src/sts/SufficitOpenIddictApplicationManager.RedirectUris.cs#ValidateRedirectUriAsync`).

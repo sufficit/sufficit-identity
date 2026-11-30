@@ -71,6 +71,21 @@ nothing here records how long the assertions of existing clients live.
 Enforcing them is a decision for the deployment, per client or behind a
 setting, after measuring what the clients send.
 
+### Measurement
+
+Every accepted assertion is measured and none is refused
+(`src/sts/ClientAuthentication/ObserveClientAssertionUse.cs#ObserveClientAssertionUse`):
+
+- the counter `identity.security.policy.decisions` receives
+  `policy=client_assertion`, `mode=observe` and the reason
+  `client_assertion_reused`, `client_assertion_long_lived` (more than five
+  minutes between `iat` and `exp`) or `allowed`;
+- a warning is logged once per client, reason and hour, with the client and
+  the lifetime in seconds.
+
+Identifiers are remembered in the distributed cache until the assertion
+expires, for at most 24 hours. A cache failure is ignored.
+
 ## Gaps
 
 - The `urn:ietf:params:oauth:grant-type:jwt-bearer` grant (RFC 7523 §2.1,
@@ -84,7 +99,8 @@ setting, after measuring what the clients send.
 
 ## Tests
 
-`StandardClientAssertionTests` (accepted types, every row of
+`ClientAssertionObservationTests` (reuse and a long lifetime are recorded and
+the token is still issued), `StandardClientAssertionTests` (accepted types, every row of
 [what an assertion must satisfy](#what-an-assertion-must-satisfy), and the
 repeated use described above), `ClientsControllerTests.Credentials`,
 `ClientDefinitionPolicyTests`,
