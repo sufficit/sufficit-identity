@@ -66,6 +66,19 @@ durante o desafio e some quando o valor é limpo ao fechar ou expirar. A
 validação foi feita no Chromium local, com leitura da área de transferência.
 A suíte passou com 2.201 testes aprovados.
 
+## Indicação de vencimento
+
+O componente `VaultExpirationBadge` usa a mesma regra de
+`VaultSecretExpiration.GetStatus`. Um item vencido mostra o chip vermelho
+**Vencido**. Um item que vence nos próximos 7 dias mostra o chip âmbar
+**Vence em breve**. Os chips aparecem na lista e no detalhe dos segredos
+globais, nas **Credenciais conectadas** do Vault pessoal e nas credenciais
+conectadas do Vault de usuário em **Gestão do Vault**. No detalhe, a data passa
+de **Vence** para **Venceu** quando o prazo já passou. Segredos pessoais não
+têm vencimento no modelo atual, só valor, e por isso não recebem o chip. A
+validação foi feita no Chromium local em 1.440 e 390 pixels, com um item
+vencido e outro perto de vencer. A suíte passou com 2.201 testes aprovados.
+
 ## Limitações
 
 - O host temporário não carregava o CSS do servidor. A barra de reconexão

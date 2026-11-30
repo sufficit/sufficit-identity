@@ -99,6 +99,13 @@ public sealed class VaultUiCompositionTests
         var revealScript = File.ReadAllText(Path.Combine(
             root, "src", "ui", "Sufficit.Identity.UI.Vault", "wwwroot",
             "vault-entry.js"));
+        // Every Vault list flags expired and expiring entries with the same badge.
+        var inventory = File.ReadAllText(Path.Combine(
+            root, "src", "ui", "Sufficit.Identity.UI.Vault", "Components",
+            "Secrets", "VaultSecretInventory.razor"));
+        foreach (var list in new[] { inventory, connected, adminUserPage })
+            Assert.Contains("<VaultExpirationBadge", list, StringComparison.Ordinal);
+        Assert.Equal("Vencido", portuguese["Vault.Secrets.Expired"]);
         // Copy writes the exact revealed value, never a manual selection with stray whitespace.
         AssertLocalized(revealDialog, portuguese, "Vault.Reveal.Copy", "Copiar");
         Assert.Contains("navigator.clipboard.writeText(secret)", revealScript,

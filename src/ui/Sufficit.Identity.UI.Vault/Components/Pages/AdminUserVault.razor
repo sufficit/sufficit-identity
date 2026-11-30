@@ -87,6 +87,7 @@ else
                             <span>@string.Format(L["Vault.AdminUserVault.ManagedCredentialMeta"].Value, item.Name, FormatDate(item.UpdatedAtUtc))</span>
                         </div>
                         <div class="vault-list__status">
+                            <VaultExpirationBadge ExpiresAtUtc="item.ExpiresAtUtc" />
                             @if (item.ExpiresAtUtc is { } expiration)
                             {
                                 <span>@string.Format(L["Vault.AdminUserVault.ExpiresOn"].Value, FormatDate(expiration))</span>

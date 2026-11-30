@@ -193,6 +193,8 @@
     color: var(--sui-text-primary);
 }
 .vault-secret-row__body code { font-size: .83rem; font-weight: 600; }
+.vault-secret-row__tags { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: 6px; }
+.vault-secret-detail__top .vault-expiration { white-space: nowrap; }
 .vault-secret-icon {
     display: inline-grid;
     place-items: center;
@@ -284,6 +286,6 @@
         gap: 4px 10px;
     }
     .vault-secret-row__body > .vault-secret-icon { grid-row: span 2; width: 36px; height: 36px; }
-    .vault-secret-row__body > .sui-chip { grid-column: 2; grid-row: 2; justify-self: start; }
+    .vault-secret-row__body > .vault-secret-row__tags { grid-column: 2; grid-row: 2; justify-self: start; justify-content: start; }
     .vault-secret-row__body > svg { grid-column: 3; grid-row: 1 / span 2; }
 }

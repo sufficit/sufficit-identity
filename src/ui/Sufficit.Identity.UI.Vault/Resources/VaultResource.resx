@@ -218,4 +218,7 @@
   <data name="Vault.Reveal.Copy" xml:space="preserve"><value>Copy</value></data>
   <data name="Vault.Reveal.Copied" xml:space="preserve"><value>Copied</value></data>
   <data name="Vault.Reveal.CopyFailed" xml:space="preserve"><value>Could not copy. Select the value manually.</value></data>
+  <data name="Vault.Secrets.Expired" xml:space="preserve"><value>Expired</value></data>
+  <data name="Vault.Secrets.ExpiringSoon" xml:space="preserve"><value>Expires soon</value></data>
+  <data name="Vault.Secrets.ExpiredOn" xml:space="preserve"><value>Expired</value></data>
 </root>
