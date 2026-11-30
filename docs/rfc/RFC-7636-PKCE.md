@@ -28,8 +28,13 @@ Three layers, in `src/sts/OpenIddictServerConfiguration.cs#RequireProofKeyForCod
 | `code_challenge` at authorize | 4.3 | Yes |
 | `code_verifier` at token | 4.5 | Yes |
 | `S256` verification | 4.6 | Yes |
-| `plain` discouraged | 7.2 | Yes, removed by default |
+| `plain` discouraged | 7.2 | Yes, removed by default: `invalid_request` |
+| Missing `code_challenge` from a client required to use PKCE | 4.4.1 | Refused with `invalid_request` |
 | `invalid_grant` error on wrong verifier | 4.6 | Yes |
+
+The two `invalid_request` refusals are shown on the server's own page with
+`400`, not sent to the client's redirect URI; see the deviation in
+[RFC-6749-OAUTH2-CORE.md](RFC-6749-OAUTH2-CORE.md).
 
 ## Interaction with FAPI 2.0 and PAR
 
@@ -47,5 +52,6 @@ PAR when the client uses `request_uri`
 
 ## Tests
 
+`Rfc7636PkceTests` (refusal of `plain` and of a missing challenge),
 `AuthorizationCodeFlowTests`, `ParLoginRoundTripTests`,
 `src/tests/Infrastructure/Pkce.cs` (verifier/challenge pair generation).

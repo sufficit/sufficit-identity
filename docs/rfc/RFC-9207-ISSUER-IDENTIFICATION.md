@@ -42,4 +42,9 @@ follows a header that could have been forged, voiding the protection.
 
 ## Tests
 
-`DiscoveryTests`, `AuthorizationCodeFlowTests`.
+`Rfc9207IssuerIdentificationTests` reads `iss` from a successful response and
+from an error response (`login_required`) and compares both with the issuer
+in the metadata. `DiscoveryTests` covers the capability bit.
+
+Until 2026-11-30 no test read `iss` from a response; the claim rested on
+OpenIddict's behavior alone.

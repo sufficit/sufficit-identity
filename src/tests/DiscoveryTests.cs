@@ -63,6 +63,40 @@ public sealed class DiscoveryTests
         Assert.DoesNotContain("none", Methods("introspection_endpoint_auth_methods_supported"));
     }
 
+    /// <summary>
+    /// RFC 8414 section 2 and OpenID Connect Discovery section 3: the members
+    /// each specification requires, and the issuer the document is served
+    /// under (RFC 8414 section 3.3, Discovery section 4.3).
+    /// </summary>
+    [Theory]
+    [InlineData("/.well-known/oauth-authorization-server")]
+    [InlineData("/.well-known/openid-configuration")]
+    public async Task Discovery_document_carries_the_required_metadata(string path)
+    {
+        var client = _factory.CreateClient();
+        var json = await client.GetFromJsonAsync<JsonElement>(path);
+
+        Assert.Equal("https://sts.tests.local/", json.GetProperty("issuer").GetString());
+        foreach (var endpoint in new[]
+                 {
+                     "authorization_endpoint", "token_endpoint", "jwks_uri", "userinfo_endpoint",
+                     "revocation_endpoint", "introspection_endpoint", "pushed_authorization_request_endpoint",
+                     "device_authorization_endpoint", "end_session_endpoint",
+                 })
+        {
+            Assert.True(Uri.IsWellFormedUriString(json.GetProperty(endpoint).GetString(), UriKind.Absolute), endpoint);
+        }
+
+        string?[] Values(string name) => json.GetProperty(name)
+            .EnumerateArray().Select(value => value.GetString()).ToArray();
+        Assert.Contains("code", Values("response_types_supported"));
+        Assert.Equal(["public"], Values("subject_types_supported"));
+        Assert.Contains("RS256", Values("id_token_signing_alg_values_supported"));
+        Assert.Equal(["S256"], Values("code_challenge_methods_supported"));
+        Assert.Contains("authorization_code", Values("grant_types_supported"));
+        Assert.Contains("openid", Values("scopes_supported"));
+    }
+
     [Fact]
     public async Task Discovery_document_advertises_supported_logout_without_claiming_sid_support()
     {

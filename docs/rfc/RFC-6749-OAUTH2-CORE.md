@@ -65,6 +65,22 @@ are covered in [RFC-9700-OAUTH-SECURITY-BCP.md](RFC-9700-OAUTH-SECURITY-BCP.md).
 - **Rotating, single-use refresh token**, with family-wide revocation on reuse.
   RFC 6749 §6 only permits this; here it's enforced.
 
+### Request errors are shown, not redirected
+
+Section 4.1.2.1 sends authorization errors to the client's redirect URI once
+the client and the URI are known to be valid. OpenIddict redirects only
+errors raised after the request passed validation (`login_required`,
+`access_denied`). Errors found while validating the request
+(`invalid_request`, `invalid_scope`, `unsupported_response_type`, PKCE
+parameters included) are answered by the server itself with `400`, even when
+`client_id` and `redirect_uri` are valid.
+
+The client therefore does not receive those error codes. The behavior is
+inherited from OpenIddict and narrows the open-redirector surface that RFC
+9700 §4.11 warns about; it is recorded here as a deviation from the letter of
+4.1.2.1. Pinned by `Rfc7636PkceTests` (not redirected) and
+`Rfc9207IssuerIdentificationTests` (redirected).
+
 ## Configuration
 
 | Key | Default | Effect |

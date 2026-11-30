@@ -3,12 +3,14 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Policy;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Net.Http.Headers;
 
 namespace Sufficit.Identity.Management.Authorization;
 
 /// <summary>
 /// Adds an actionable, non-sensitive Problem Details body when the management
-/// policy rejects an already authenticated token before a controller runs.
+/// policy rejects an already authenticated token before a controller runs,
+/// together with the Bearer challenge RFC 6750 requires on that response.
 /// Other policies and authentication challenges retain the framework's
 /// standard behavior and headers.
 /// </summary>
@@ -72,12 +74,43 @@ public sealed class ManagementAuthorizationMiddlewareResultHandler
             : CreateMfaDetails(context);
 
         context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        // RFC 6750 section 3: a response to a token that does not enable
+        // access carries a Bearer challenge. The Problem Details body stays
+        // for people; the header is what an OAuth client acts on.
+        context.Response.Headers[HeaderNames.WWWAuthenticate] = missingScope is not null
+            ? InsufficientScopeChallenge(missingScope.Scope)
+            : InsufficientAuthenticationChallenge;
+        if (Mcp.McpResourceMetadataChallenge.TargetsMcpEndpoint(context))
+        {
+            Mcp.McpResourceMetadataChallenge.Advertise(context);
+        }
+
         context.Response.ContentType = "application/problem+json; charset=utf-8";
         await JsonSerializer.SerializeAsync(
             context.Response.Body,
             details,
             SerializerOptions,
             context.RequestAborted);
+    }
+
+    /// <summary>RFC 9470 section 3: the token lacks the required authentication strength.</summary>
+    private const string InsufficientAuthenticationChallenge =
+        "Bearer error=\"insufficient_user_authentication\", "
+        + "error_description=\"A second authentication factor is required.\"";
+
+    /// <summary>
+    /// RFC 6750 section 3.1. The <c>scope</c> attribute is added only when
+    /// the configured name fits the scope-token grammar of RFC 6749 section
+    /// 3.3, which also keeps it from breaking out of the quoted string.
+    /// </summary>
+    internal static string InsufficientScopeChallenge(string requiredScope)
+    {
+        const string challenge =
+            "Bearer error=\"insufficient_scope\", "
+            + "error_description=\"The access token does not carry the required scope.\"";
+        var isScopeToken = requiredScope.Length > 0 && requiredScope.All(character =>
+            character is '\x21' or (>= '\x23' and <= '\x5B') or (>= '\x5D' and <= '\x7E'));
+        return isScopeToken ? $"{challenge}, scope=\"{requiredScope}\"" : challenge;
     }
 
     private static ProblemDetails CreateMissingScopeDetails(

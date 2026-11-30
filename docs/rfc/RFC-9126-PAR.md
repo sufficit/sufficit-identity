@@ -15,10 +15,11 @@ Endpoint `/connect/par`, registered in
 
 | Requirement | § | Status |
 |---|---|---|
-| Single-use opaque `request_uri` | 2.2 | Yes |
-| Short lifetime for `request_uri` | 2.2 | Yes, configurable |
-| Client authentication at PAR | 2 | Yes |
-| `request_uri` rejected after consumption | 2.2 | Yes, and the error is humanized in the browser |
+| `201` with an opaque `request_uri` and `expires_in` | 2.2 | Yes |
+| Lifetime of `request_uri` | 2.2 | Configurable; **one hour when unset**, see [lifetime](#lifetime) |
+| Client authentication at PAR | 2 | Yes: `401 invalid_client` without it |
+| `request_uri` bound to the client that pushed it | 4 | Yes: another client gets `invalid_request` |
+| `request_uri` rejected after consumption | 2.2, 7.3 | Yes, and the error is humanized in the browser |
 | `require_pushed_authorization_requests` in discovery | 5 | Yes |
 | Global PAR requirement | — | `Par:RequireForAllClients` |
 | Per-client requirement under FAPI | — | Yes, `ValidateFapiAuthorizationRequest` |
@@ -33,6 +34,13 @@ Two places write `RequestTokenLifetime`:
    (`src/sts/Features/Fapi2ProtocolFeature.cs#PushedAuthorizationRequestLifetimeSeconds`).
 2. `Par:RequestUriLifetimeSeconds`, if configured
    (`src/sts/OpenIddictServerConfiguration.cs#RequestUriLifetimeSeconds`).
+
+When neither is set, OpenIddict's default applies: the `request_uri` lives
+for one hour (`expires_in` 3599). RFC 9126 §2.2 leaves the lifetime to the
+server and describes it as typically between 5 and 600 seconds, the range the
+option itself documents. A deployment that wants that range sets
+`Par:RequestUriLifetimeSeconds`; the default was left alone because the
+`request_uri` has to outlive an interactive sign-in.
 
 Since both write to the same property, order matters: the PAR configuration
 is applied afterward and takes precedence. A FAPI deployment that also
@@ -55,4 +63,6 @@ bucket.
 
 ## Tests
 
-`FapiJarmTests.Par`, `ParLoginRoundTripTests`, `BrowserAuthorizationErrorTests`.
+`Rfc9126PushedAuthorizationTests` (authentication, `201`, binding to the
+client, single use), `FapiJarmTests.Par`, `ParLoginRoundTripTests`,
+`BrowserAuthorizationErrorTests`.

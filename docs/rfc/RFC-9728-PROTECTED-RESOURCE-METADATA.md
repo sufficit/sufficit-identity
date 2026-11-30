@@ -46,7 +46,7 @@ extensions, which are opt-in.
 | `bearer_methods_supported` | 2 | Yes |
 | Anonymous document at `/.well-known/oauth-protected-resource` | 3 | Yes |
 | `resource_metadata` in `WWW-Authenticate` | 5.1 | Yes |
-| `scope` in the 401/403 challenge | RFC 6750 §3 | Yes, on the MCP path |
+| `scope` in the 403 challenge | RFC 6750 §3 | Yes since 2026-11-30 (`src/management/Authorization/ManagementAuthorizationMiddlewareResultHandler.cs#insufficient_scope`); it was stated before but not sent |
 | Signed document (`signed_metadata`) | 2 | No |
 
 ## Gaps

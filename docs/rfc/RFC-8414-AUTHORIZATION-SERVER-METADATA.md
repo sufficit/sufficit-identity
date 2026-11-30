@@ -72,3 +72,10 @@ endpoint supports, so `none` is now published
 (`src/sts/OpenIddictServerConfiguration.Discovery.cs#ClientAuthenticationMethods.None`,
 `DiscoveryTests`).
 
+## Required members
+
+`DiscoveryTests.Discovery_document_carries_the_required_metadata` reads both
+`/.well-known/oauth-authorization-server` and
+`/.well-known/openid-configuration` and checks the issuer (§3.3), every
+endpoint as an absolute URI, and the supported response types, grants, PKCE
+methods and scopes.

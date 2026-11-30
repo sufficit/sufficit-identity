@@ -44,9 +44,11 @@ quota.
 
 | Requirement | § | Status |
 |---|---|---|
-| `device_code`, `user_code`, `verification_uri`, `expires_in`, `interval` | 3.2 | Yes (OpenIddict) |
+| `device_code`, `user_code`, `verification_uri`, `expires_in` | 3.2 | Yes (OpenIddict), plus `verification_uri_complete` |
+| `interval` | 3.2 | Not sent. It is optional; the client applies the default of 5 seconds |
 | `authorization_pending` while not approved | 3.5 | Yes, `DeviceCodeGrantHandler` |
-| `slow_down` on aggressive polling | 3.5 | Yes (OpenIddict) |
+| `slow_down` on aggressive polling | 3.5 | Not sent. The token endpoint's rate limit bounds polling instead |
+| Unknown `device_code` | 3.5 | `invalid_grant` |
 | `expired_token` and `access_denied` | 3.5 | Yes |
 | `user_code` with adequate entropy | 5.1 | Yes (OpenIddict) |
 | Brute-force attempt limit on `user_code` | 5.2 | Yes, via the `interactive` bucket and the `device/info` bucket |
@@ -62,5 +64,14 @@ This uses a protected ticket instead of a query-string URI
 
 ## Tests
 
-`DeviceFlowTests`, `DeviceFlowCloseFallbackTests`, `DeviceFlowCloseReportTests`,
+`Rfc8628DeviceAuthorizationTests` (response members, repeated polling, unknown
+code), `DeviceFlowTests`, `DeviceFlowCloseFallbackTests`, `DeviceFlowCloseReportTests`,
 `DeviceBrowserLaunchTests`.
+
+## Correction: `interval` and `slow_down`
+
+Until 2026-11-30 this document listed `interval` in the response and
+`slow_down` on aggressive polling as implemented. Neither is sent. Both are
+optional for the server, so the level stays A, but a client must not expect
+them: it polls at the 5-second default and is throttled by the rate limiter
+with `429`, not by `slow_down`.

@@ -20,7 +20,7 @@
 | `iss` in the response and matching announcement | [RFC-9207-ISSUER-IDENTIFICATION.md](RFC-9207-ISSUER-IDENTIFICATION.md) |
 | Token audienced to the resource | Yes, via a resource allow-list |
 | `WWW-Authenticate` with `resource_metadata` and `scope` | `src/management/Mcp/McpResourceMetadataChallenge.cs` |
-| `403` with `insufficient_scope` for step-up | Yes, `ScopeRequirement` |
+| `403` with `insufficient_scope` for step-up | Yes since 2026-11-30, with `scope` and `resource_metadata` (`src/management/Authorization/ManagementAuthorizationMiddlewareResultHandler.cs#insufficient_scope`); stated before but not sent |
 
 No item on the list is missing. That's the reason for level B rather than C.
 

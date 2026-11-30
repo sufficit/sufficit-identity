@@ -19,8 +19,8 @@ which is the base spec. This document covers only what's specific to OIDC.
 | `userinfo_endpoint` | Yes |
 | `id_token_signing_alg_values_supported` | Yes (OpenIddict) |
 | `subject_types_supported` | `public` |
-| `claims_supported` | Published from what the controller actually issues, including application claims from `ClaimScopeMap` (`OpenIddictServerConfiguration.cs:216-226`) |
-| `scopes_supported` | Includes the default scopes, `identity.management`, the personal tokens scope, application scopes and *entitlement* scopes (`:180-202`) |
+| `claims_supported` | Published from what the controller actually issues, including application claims from `ClaimScopeMap` (`src/sts/OpenIddictServerConfiguration.cs#RegisterClaims`) |
+| `scopes_supported` | Includes the default scopes, `identity.management`, the personal tokens scope, application scopes and *entitlement* scopes (`src/sts/OpenIddictServerConfiguration.cs#RegisterScopes`) |
 | `backchannel_logout_supported` | Reflects the actual configuration |
 | `frontchannel_logout_supported` | Reflects the actual configuration |
 | WebFinger (§2) | **Not implemented** |
@@ -36,4 +36,5 @@ configuration, without changing code.
 ## Tests
 
 `DiscoveryTests` verifies presence **and** conditional absence of each
-metadata field.
+metadata field, and the members OpenID Connect Discovery §3 requires together
+with the issuer the document is served under (§4.3).

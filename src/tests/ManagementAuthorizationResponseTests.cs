@@ -40,6 +40,19 @@ public sealed class ManagementAuthorizationResponseTests
         Assert.Equal(
             "management-scope-test",
             body.GetProperty("correlationId").GetString());
+
+        // RFC 6750 sections 3 and 3.1.
+        var challenge = context.Response.Headers.WWWAuthenticate.ToString();
+        Assert.StartsWith("Bearer error=\"insufficient_scope\"", challenge);
+        Assert.EndsWith("scope=\"identity.management\"", challenge);
+    }
+
+    [Fact]
+    public void Insufficient_scope_challenge_omits_a_scope_that_is_not_a_scope_token()
+    {
+        Assert.DoesNotContain(
+            "scope=",
+            ManagementAuthorizationMiddlewareResultHandler.InsufficientScopeChallenge("bad\" scope"));
     }
 
     [Fact]
@@ -61,6 +74,9 @@ public sealed class ManagementAuthorizationResponseTests
             "mfa_required",
             body.GetProperty("reasonCode").GetString());
         Assert.False(body.TryGetProperty("requiredPermission", out _));
+        Assert.StartsWith(
+            "Bearer error=\"insufficient_user_authentication\"",
+            context.Response.Headers.WWWAuthenticate.ToString());
         Assert.Contains(
             "second factor",
             body.GetProperty("detail").GetString(),

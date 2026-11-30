@@ -22,6 +22,9 @@ public sealed partial class RfcCitationTests
     [GeneratedRegex(@"`(?<path>(?:src|docs|helpers|conformance)/[^`:#\s]+\.[A-Za-z]+)(?:(?::(?<first>\d+)(?:-(?<last>\d+))?)|#(?<anchor>[^`]+))?`")]
     private static partial Regex Citation();
 
+    [GeneratedRegex(@"`(?<name>[A-Za-z0-9_.]+\.(?:cs|razor)):(?<first>\d+)(?:-(?<last>\d+))?`")]
+    private static partial Regex BareCitation();
+
     [Fact]
     public void Every_citation_in_the_conformance_documents_resolves()
     {
@@ -56,6 +59,31 @@ public sealed partial class RfcCitationTests
                         if (last > length)
                             errors.AppendLine($"{where} -> file has {length} lines");
                     }
+                }
+            }
+        }
+
+        // A citation may also name the file alone (`Name.cs:12-20`). It must
+        // match a file under src that is long enough.
+        var sources = Directory.EnumerateFiles(Path.Combine(root, "src"), "*.*", SearchOption.AllDirectories)
+            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")
+                && !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
+            .ToLookup(path => Path.GetFileName(path), StringComparer.Ordinal);
+        foreach (var document in Directory.EnumerateFiles(Path.Combine(root, "docs", "rfc"), "*.md").Order(StringComparer.Ordinal))
+        {
+            var lines = File.ReadAllLines(document);
+            for (var index = 0; index < lines.Length; index++)
+            {
+                foreach (Match match in BareCitation().Matches(lines[index]))
+                {
+                    checkedCount++;
+                    var where = $"{Path.GetFileName(document)}:{index + 1}: {match.Value}";
+                    var candidates = sources[match.Groups["name"].Value].ToArray();
+                    var last = int.Parse(match.Groups[match.Groups["last"].Success ? "last" : "first"].Value);
+                    if (candidates.Length == 0)
+                        errors.AppendLine($"{where} -> no file with that name under src");
+                    else if (candidates.All(path => File.ReadAllLines(path).Length < last))
+                        errors.AppendLine($"{where} -> no file with that name is that long");
                 }
             }
         }
