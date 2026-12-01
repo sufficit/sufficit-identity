@@ -79,8 +79,18 @@ public sealed class IntegrationOAuthProviderRegistry
             authorizationEndpoint: "https://gitlab.com/oauth/authorize",
             tokenEndpoint: "https://gitlab.com/oauth/token",
             scopes: ["api"]);
+        var discord = StaticProvider(
+            configuration,
+            secretStore,
+            id: "discord",
+            displayName: "Discord",
+            scheme: "DiscordIntegration",
+            configurationName: "Discord",
+            authorizationEndpoint: "https://discord.com/oauth2/authorize",
+            tokenEndpoint: "https://discord.com/api/oauth2/token",
+            scopes: ["identify", "guilds"]);
 
-        providers = new[] { google, github, gitlab }
+        providers = new[] { google, github, gitlab, discord }
             .ToDictionary(value => value.Id, StringComparer.Ordinal);
     }
 

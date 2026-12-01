@@ -183,6 +183,9 @@ public sealed class IntegrationOAuthProtocolTests
                 ["Sufficit:Identity:ExternalProviders:GitLab:Enabled"] = "true",
                 ["Sufficit:Identity:ExternalProviders:GitLab:ClientId"] = "gitlab-client",
                 ["Sufficit:Identity:ExternalProviders:GitLab:ClientSecret"] = "gitlab-secret",
+                ["Sufficit:Identity:ExternalProviders:Discord:Enabled"] = "true",
+                ["Sufficit:Identity:ExternalProviders:Discord:ClientId"] = "discord-client",
+                ["Sufficit:Identity:ExternalProviders:Discord:ClientSecret"] = "discord-secret",
             })
             .Build();
         return new IntegrationOAuthProviderRegistry(

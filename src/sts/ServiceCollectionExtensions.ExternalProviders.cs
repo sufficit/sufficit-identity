@@ -147,6 +147,8 @@ public static partial class ServiceCollectionExtensions
             });
         }
 
+        AddDiscordIntegrationProvider(builder, section, secretStore);
+
         // Facebook
         var facebook = section.GetSection("Facebook");
         var facebookClientId = ResolveSecret(

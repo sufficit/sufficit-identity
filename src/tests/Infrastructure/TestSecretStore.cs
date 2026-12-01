@@ -38,6 +38,10 @@ internal sealed class TestSecretStore : ISecretStore
                 configuration["Sufficit:Identity:ExternalProviders:GitLab:ClientId"],
             "identity/external-providers/gitlab/client-secret" =>
                 configuration["Sufficit:Identity:ExternalProviders:GitLab:ClientSecret"],
+            "identity/external-providers/discord/client-id" =>
+                configuration["Sufficit:Identity:ExternalProviders:Discord:ClientId"],
+            "identity/external-providers/discord/client-secret" =>
+                configuration["Sufficit:Identity:ExternalProviders:Discord:ClientSecret"],
             "identity/external-providers/facebook/client-id" =>
                 configuration["Sufficit:Identity:ExternalProviders:Facebook:ClientId"],
             "identity/external-providers/facebook/client-secret" =>

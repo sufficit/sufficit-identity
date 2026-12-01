@@ -40,6 +40,14 @@ Callback URLs and logs never carry provider or Sufficit tokens.
   an MCP-only application even when registration requests only `api`. The
   central client credentials remain in the server secret boundary; each user
   token remains isolated in that user's personal Vault.
+- **Discord** uses a central confidential OAuth application owned by Identity,
+  requests only `identify guilds` for the person, and applies PKCE. It is
+  broker-only (never a sign-in method). When the deployment sets
+  `ExternalProviders:Discord:BotPermissions` to a permission bit set, the same
+  consent also asks Discord to add the application's bot to a server the person
+  chooses: the `bot` scope and `permissions` are added to the browser redirect
+  only, never to the scopes a stored grant must carry. The bot's own token is
+  not handled by Identity.
 
 The `/access` endpoint refreshes an expiring provider token server-side and
 returns only the HTTP headers needed by the authenticated caller's transport.
