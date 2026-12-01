@@ -167,6 +167,8 @@
   <data name="Consent.NoPendingRequest" xml:space="preserve"><value>Não há solicitação de autorização pendente.</value></data>
   <data name="Consent.Title" xml:space="preserve"><value>Autorizar aplicação</value></data>
   <data name="Consent.RequestingAccess" xml:space="preserve"><value>{0} está solicitando acesso à sua conta.</value></data>
+  <data name="Authorization.Account" xml:space="preserve"><value>Autorizando com a conta</value></data>
+  <data name="Authorization.AccountCompleted" xml:space="preserve"><value>Autorizado pela conta</value></data>
   <data name="Consent.RequestedScopes" xml:space="preserve"><value>Permissões solicitadas:</value></data>
   <data name="Consent.Authorize" xml:space="preserve"><value>Autorizar</value></data>
   <data name="Consent.Deny" xml:space="preserve"><value>Negar</value></data>

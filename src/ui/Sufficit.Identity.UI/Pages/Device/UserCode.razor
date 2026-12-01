@@ -21,6 +21,7 @@
                 <h1>@L["Device.ApprovedTitle"]</h1>
                 <p>@L["Device.Approved"]</p>
             </div>
+            <AuthorizingAccount Completed="true" />
         }
         else
         {
@@ -29,6 +30,7 @@
                 <h1>@L["Device.DeniedTitle"]</h1>
                 <p>@L["Device.Denied"]</p>
             </div>
+            <AuthorizingAccount Completed="true" />
         }
         @if (NativeReturnUri is { } returnUri)
         {
@@ -109,6 +111,8 @@
                 @L["Device.Requester"]
             </SUIChip>
         </div>
+
+        <AuthorizingAccount />
 
         <div class="device-code-confirmation">
             <span>@L["Device.CodeConfirmed"]</span>

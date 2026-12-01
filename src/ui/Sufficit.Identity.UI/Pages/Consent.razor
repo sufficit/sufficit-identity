@@ -21,6 +21,8 @@ else
             @L["Consent.RequestingAccess", _clientName ?? string.Empty]
         </p>
 
+        <AuthorizingAccount />
+
         @* Real, static SSR HTML form — deliberately NOT a Blazor <EditForm>.
            The decision must be POSTed straight to the STS's own
            /connect/authorize endpoint (same app/origin: the UI is hosted

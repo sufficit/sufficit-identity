@@ -1,0 +1,73 @@
+@* Shows which signed-in account is granting (or granted) an authorization.
+   Consent and device-flow screens act on behalf of the current session; a
+   user with several accounts must see which one is about to approve before
+   clicking, and which one approved after the redirect. Renders nothing when
+   no authenticated principal or profile is available. *@
+@using Sufficit.Identity.Application.Branding
+@using Sufficit.Identity.UI.Resources
+@inject IAccountSelfService AccountSelfService
+@inject IUserAvatarUrlResolver AvatarUrlResolver
+@inject IStringLocalizer<SharedResource> L
+
+@if (_profile is not null)
+{
+    <div class="authorizing-account" data-authorizing-account>
+        <SUIAvatar Class="authorizing-account__avatar"
+                   SizeValue="SUISize.Small"
+                   Src="@_avatarUrl"
+                   decoding="async"
+                   referrerpolicy="no-referrer">
+            @Initial
+        </SUIAvatar>
+        <span class="authorizing-account__identity">
+            <small>@Label</small>
+            <strong>@PrimaryText</strong>
+            @if (SecondaryText is { } secondary)
+            {
+                <span>@secondary</span>
+            }
+        </span>
+    </div>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthTask { get; set; }
+
+    /// <summary>
+    /// True after the decision was submitted: the caption switches from
+    /// "authorizing as" to "authorized by".
+    /// </summary>
+    [Parameter] public bool Completed { get; set; }
+
+    private AccountSelfServiceProfile? _profile;
+    private string? _avatarUrl;
+
+    private string Label => Completed
+        ? L["Authorization.AccountCompleted"]
+        : L["Authorization.Account"];
+
+    private string PrimaryText => string.IsNullOrWhiteSpace(_profile?.UserName)
+        ? _profile?.Email ?? _profile?.UserId ?? string.Empty
+        : _profile.UserName;
+
+    private string? SecondaryText =>
+        !string.IsNullOrWhiteSpace(_profile?.Email)
+        && !string.Equals(_profile.Email, PrimaryText, StringComparison.OrdinalIgnoreCase)
+            ? _profile.Email
+            : null;
+
+    private string Initial => string.IsNullOrWhiteSpace(PrimaryText)
+        ? "?"
+        : PrimaryText.Trim()[..1].ToUpperInvariant();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var principal = await AuthTask.GetAuthenticatedPrincipalAsync();
+        if (principal is null)
+            return;
+
+        _profile = await AccountSelfService.GetProfileAsync(principal);
+        if (_profile is not null)
+            _avatarUrl = await AvatarUrlResolver.ResolveAsync(_profile.UserId);
+    }
+}
