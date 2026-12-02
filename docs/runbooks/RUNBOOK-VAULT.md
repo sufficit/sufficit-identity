@@ -368,6 +368,10 @@ Superfície para consumidores remotos:
 - `PUT /api/vault/secrets/{nome}` agora aceita `expiresAtUtc` opcional; o
   status (`Active`/`ExpiringSoon` janela de 7 dias/`Expired`) aparece nos
   metadados de `GET`/listagem. Expiração no passado é rejeitada.
+- Nome, contexto ou valor inválido responde `400` (`application/problem+json`,
+  `reasonCode: vault_secret_invalid`, `field` com o parâmetro recusado). O valor
+  aceita no máximo 16384 caracteres; conteúdo binário maior deve ser compactado
+  antes de codificar ou dividido em mais de um segredo.
 - Pacote cliente: `Sufficit.Identity.Vault.Client` (`IVaultSecretsClient`) —
   REST fino, sem material de chave, com cache de resolução (TTL curto) e
   fallback stale limitado quando o Identity está indisponível. O host anexa o

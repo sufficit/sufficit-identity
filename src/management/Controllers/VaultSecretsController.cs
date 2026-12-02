@@ -9,10 +9,12 @@ namespace Sufficit.Identity.Management.Controllers;
 /// <summary>
 /// Named-secret administration. Values are accepted only on PUT and are never
 /// returned by this API; GET exposes metadata so operators can audit rotation.
+/// A malformed name, context or value (16384 characters at most) answers 400.
 /// </summary>
 [ApiController]
 [Authorize(Policy = VaultScopeRequirement.PolicyName)]
 [Route("api/vault/secrets")]
+[VaultSecretArgumentFilter]
 public sealed class VaultSecretsController(
     IVaultSecretsManagementService secrets) : ControllerBase
 {
