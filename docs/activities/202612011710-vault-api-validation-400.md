@@ -30,6 +30,9 @@ unhandled failure.
 `VaultSecretArgumentFilterTests`: oversized value answers 400 with reason and field,
 other failures stay unhandled, the controller declares the filter.
 
-## Limits
+## Delivery
 
-Not deployed by this change; publication follows the repository runbook.
+Revision `2be17176` deployed to the three application nodes on 2026-12-01, one at a
+time (readiness 200 on each, discovery and sign-in page 200 through the public name).
+In production a 16385-character value now answers `400` with
+`reasonCode: vault_secret_invalid` and `field: value`; nothing was stored.
