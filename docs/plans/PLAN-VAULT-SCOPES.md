@@ -1,6 +1,8 @@
 # PLAN — One Vault tool set across scopes, and delegate partitions
 
-Status: design recorded on 2026-12-01; no checkpoint implemented yet.
+Status: checkpoints 1 and 3 implemented on 2026-12-01, with the first part of 4 (scope labels) and
+a per-provider delegate list in the integration broker. Not deployed. Checkpoints 2, 5 and 6 and
+the cross-scope search of checkpoint 4 remain.
 
 [Index and delivery rules](PLAN-IDENTITY.md)
 
@@ -85,14 +87,24 @@ The six existing tool names stay (`vault_list`, `vault_get_info`, `vault_resolve
 
 ## Checkpoints
 
-- [ ] **1 · partition claim** — Decide the claim and the issuing flow; document it in
-  `docs/rfc/` next to the delegation contract; tests for issuance, refresh and DPoP binding.
+- [x] **1 · partition claim — 2026-12-01** — The partition is the label the delegated credential
+  already has (`executor_id`, RFC 8693 flow). It is now emitted in access tokens as `dcred_label`
+  (never in the id_token); it was already carried across refreshes and bound to the DPoP key with
+  the rest of the credential. Documented in
+  [RFC-8693-TOKEN-EXCHANGE](../rfc/RFC-8693-TOKEN-EXCHANGE.md).
 - [ ] **2 · scope evaluator** — One evaluator that answers "which scopes may this principal
   read / write" for both the HTTP API and the MCP tools; shared-context membership rule.
-- [ ] **3 · partition enforcement** — Reserved namespace, absent-not-forbidden answers,
-  owner override, audit of every cross-scope resolve; tests for two delegates of one owner.
-- [ ] **4 · unified tools** — `scope` labels, the `scopes` summary, ordered resolution,
-  `alsoIn`, optional `scope`/`query`; `contextId` compatibility tests.
+- [x] **3 · partition enforcement — 2026-12-01** — `VaultDelegatePartition`, applied by the
+  personal Vault HTTP API and the Vault MCP tools. Instead of a new reserved namespace, a
+  partition is "first path segment = the delegate's label": consumers already name their
+  delegate-owned entries that way, so no entry has to move. Absent-not-forbidden answers, owner
+  sees all. The broker's records (`integrations/oauth/`) are closed to every delegate, and the
+  broker gained a per-provider list of allowed delegates
+  ([broker](../architecture/ARCHITECTURE-INTEGRATION-OAUTH-BROKER.md#delegates)). Tests:
+  `VaultDelegatePartitionTests`, `IntegrationDelegateRestrictionTests`.
+- [ ] **4 · unified tools** — Done: every listed entry carries a `scope` label. Remaining: the
+  `scopes` summary, search across every readable scope in one call, ordered resolution, `alsoIn`,
+  optional `scope`/`query`; `contextId` compatibility tests. Depends on checkpoint 2.
 - [ ] **5 · usage docs** — Update [USAGE-IDENTITY-MCP](../usage/USAGE-IDENTITY-MCP.md) with
   fictional examples.
 - [ ] **6 · rollout** — Deploy, verify with two delegated credentials of one test owner,

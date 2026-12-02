@@ -112,6 +112,13 @@ Response (§2.2.1): the refresh token travels in `access_token` with
 delegate client and a DPoP proof made with the bound key, obtaining DPoP-bound
 access tokens (`cnf.jkt`).
 
+The label (`executor_id`) is also carried in the access tokens the credential obtains, as the
+claim `dcred_label`, and nowhere in the id_token. It identifies the credential, not the person:
+this server's own APIs use it to keep the delegates of one person apart (see
+[delegate partitions](../plans/PLAN-VAULT-SCOPES.md) and the
+[integration broker](../architecture/ARCHITECTURE-INTEGRATION-OAUTH-BROKER.md#delegates)). The
+absolute deadline stays in the refresh token only.
+
 Every issuance and refusal is audited (`ManagementAuditEvents`, capability
 `identity.credentials.delegate`, audit-only; rows before 2026-10-27 carry
 `token_exchange.delegated_credential`) without token material; an issuance

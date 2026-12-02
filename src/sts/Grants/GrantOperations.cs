@@ -446,9 +446,16 @@ public sealed class GrantOperations(
                 yield break;
 
             case DelegatedCredential.ExpiresAtClaimType:
-            case DelegatedCredential.LabelClaimType:
                 // Delegated-credential bookkeeping: lives in the refresh
                 // token (which keeps every claim) and nowhere else.
+                yield break;
+
+            case DelegatedCredential.LabelClaimType:
+                // Tells this server's own APIs which delegate is calling, so
+                // the delegates of one person can be kept apart (the personal
+                // Vault partitions). Never in the id_token: it identifies a
+                // credential, not the person.
+                yield return Destinations.AccessToken;
                 yield break;
 
             default:

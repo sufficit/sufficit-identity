@@ -22,8 +22,9 @@ namespace Sufficit.Identity.Management.Controllers;
 /// Two scopes open it: the Identity MCP scope, and <see cref="NarrowScope"/>, which
 /// opens only this personal Vault API and nothing else of the Identity MCP. The narrow
 /// one is what a delegated agent credential carries (a cloud executor acting for its
-/// owner): by the owner's decision an agent reaches everything in its owner's
-/// personal Vault, like the owner's own devices do.
+/// owner): by the owner's decision an agent reaches its owner's personal Vault
+/// like the owner's own devices do, except the partitions of the owner's other
+/// delegates (<see cref="VaultDelegatePartition"/>).
 /// </remarks>
 [ApiController]
 [Authorize(Policy = PolicyName)]
@@ -46,13 +47,15 @@ public sealed class PersonalVaultController(
             namespaces: null,
             cancellationToken);
         var now = DateTime.UtcNow;
+        var label = VaultDelegatePartition.Label(User);
 
         return Ok(new
         {
-            secrets = items.Select(item => new
+            secrets = items.Where(item => VaultDelegatePartition.CanAccess(label, item.Name)).Select(item => new
             {
                 name = item.Name,
                 @namespace = item.Namespace,
+                scope = VaultDelegatePartition.ScopeOf(label, item.Name),
                 updatedAtUtc = item.UpdatedAtUtc,
                 expiresAtUtc = item.ExpiresAtUtc,
                 status = VaultSecretExpiration.GetStatus(
@@ -70,10 +73,14 @@ public sealed class PersonalVaultController(
         EnsureEnabled();
         var normalizedName = NormalizeName(name);
         var contextId = PersonalContext();
-        var resolution = await store.ResolveAsync(
-            normalizedName,
-            contextId,
-            cancellationToken);
+        // Another delegate's partition is never read: the store is not even asked, and the
+        // answer (and its audit record) is the one of a missing entry.
+        var resolution = InOtherPartition(normalizedName)
+            ? null
+            : await store.ResolveAsync(
+                normalizedName,
+                contextId,
+                cancellationToken);
         var status = VaultSecretExpiration.GetStatus(
             resolution?.Metadata.ExpiresAtUtc,
             DateTime.UtcNow);
@@ -125,6 +132,10 @@ public sealed class PersonalVaultController(
         }
 
         var normalizedName = NormalizeName(name);
+        if (InOtherPartition(normalizedName))
+        {
+            return NotFound();
+        }
         var contextId = PersonalContext();
         var metadata = await store.PutAsync(
             normalizedName,
@@ -149,12 +160,19 @@ public sealed class PersonalVaultController(
     {
         EnsureEnabled();
         var normalizedName = NormalizeName(name);
+        if (InOtherPartition(normalizedName))
+        {
+            return NotFound();
+        }
         var deleted = await store.DeleteAsync(
             normalizedName,
             PersonalContext(),
             cancellationToken);
         return deleted ? NoContent() : NotFound();
     }
+
+    private bool InOtherPartition(string normalizedName) =>
+        !VaultDelegatePartition.CanAccess(VaultDelegatePartition.Label(User), normalizedName);
 
     private string PersonalContext() =>
         VaultBackedSecretStore.NormalizeContextId(

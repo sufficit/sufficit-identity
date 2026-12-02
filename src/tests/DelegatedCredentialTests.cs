@@ -86,6 +86,9 @@ public sealed class DelegatedCredentialTests
         Assert.DoesNotContain(DelegationScope, scopes);
         Assert.DoesNotContain(PrivateScope, scopes);
         Assert.False(introspection.TryGetProperty(DelegatedCredential.ExpiresAtClaimType, out _));
+        // The label travels in the access token so this server's own APIs can tell the delegates
+        // of one person apart; the deadline stays in the refresh token only.
+        Assert.Equal(label, introspection.GetProperty(DelegatedCredential.LabelClaimType).GetString());
 
         // The rotated refresh token is still the delegated credential.
         var (secondStatus, second) = await env.RefreshAsync(rotated, DelegateClientId, deviceKey);

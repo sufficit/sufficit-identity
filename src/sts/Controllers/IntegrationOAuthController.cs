@@ -60,10 +60,9 @@ public sealed partial class IntegrationOAuthController(
     {
         var definition = providers.Find(provider);
         if (definition is null) return NotFound();
-        var token = await ReadTokenAsync(
-            Subject(),
-            definition.Id,
-            cancellationToken);
+        var token = await DelegateExcludedAsync(Subject(), definition.Id, cancellationToken)
+            ? null
+            : await ReadTokenAsync(Subject(), definition.Id, cancellationToken);
         var connected = token is not null
             && IntegrationOAuthProtocol.HasRequiredScopes(
                 definition.Scopes,
@@ -350,7 +349,9 @@ public sealed partial class IntegrationOAuthController(
             return Conflict(new { error = "provider_unavailable" });
 
         var subject = Subject();
-        var token = await ReadTokenAsync(subject, definition.Id, cancellationToken);
+        var token = await DelegateExcludedAsync(subject, definition.Id, cancellationToken)
+            ? null
+            : await ReadTokenAsync(subject, definition.Id, cancellationToken);
         if (token is null
             || !IntegrationOAuthProtocol.HasRequiredScopes(
                 definition.Scopes,

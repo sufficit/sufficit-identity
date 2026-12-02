@@ -53,6 +53,29 @@ The `/access` endpoint refreshes an expiring provider token server-side and
 returns only the HTTP headers needed by the authenticated caller's transport.
 Provider client secrets never leave Identity.
 
+## Delegates
+
+A provider authorization belongs to the person, so by default every delegated credential of
+theirs (an executor acting for them, RFC 8693) may read its status and obtain access through the
+broker. The owner can instead name the delegates allowed for one provider:
+
+| Call (owner only, Identity MCP scope) | Effect |
+|---|---|
+| `GET /api/integrations/oauth/delegates?provider=<id>` | `{ provider, restricted, delegates }` |
+| `PUT /api/integrations/oauth/delegates?provider=<id>` with `{ "delegates": ["<uuid>", …] }` | Replaces the list. An empty list means no delegate. |
+| `DELETE /api/integrations/oauth/delegates?provider=<id>` | Removes the restriction. |
+
+A delegate is identified by the label of its credential (`dcred_label` in its access token).
+For a delegate left out, `/status` answers `connected: false` and `/access` answers
+`authorization_required`: the same answers a person who never connected the provider gets, and
+no credential. The owner's own sessions carry no label and are never restricted. A delegate
+cannot change the list, whatever scope it holds, and an unreadable list fails closed.
+
+The broker's records live in the person's Vault context under `integrations/oauth/` (tokens,
+pending flows and this list). The personal Vault API and the Vault MCP tools refuse that
+namespace to every delegate, allowed or not: a delegate reaches a provider through the broker,
+never by reading the stored token (which includes the provider's refresh token).
+
 ## Return contract
 
 The browser is sent back to `<native return URI>?integration=<provider>&status=<status>`.

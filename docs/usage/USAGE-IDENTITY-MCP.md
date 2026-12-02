@@ -137,6 +137,25 @@ As ferramentas de self-service são `me_get`, `me_update`,
 subject autenticado. Troca de senha, e-mail e MFA permanece na UI com
 verificação de step-up e não é exposta ao agente.
 
+## Delegate partitions and scope labels
+
+Every entry returned by `vault_list` and `vault_get_info` (and by the personal Vault HTTP list)
+carries a `scope` object, so a caller never has to guess where an entry lives:
+
+| `scope.kind` | Meaning |
+|---|---|
+| `personal` | The person's personal Vault, shared with their delegates. |
+| `partition` | Belongs to one delegated credential of this person; `scope.partition` is its label. |
+| `shared` | A shared context, named by `contextId`. |
+| `global` | Shared by the whole deployment. |
+
+A **partition** is the set of personal entries whose first path segment is the label (a UUID) of
+a delegated credential, for example `6bfda9ed-…/service/token`. A delegate reads and writes its
+own partition and the `personal` entries. Another delegate's partition does not exist for it:
+not listed, not resolved, not writable, and answered with the same words as a missing entry. The
+person (any credential without a delegate label) sees and manages every partition. The broker's
+records under `integrations/oauth/` are closed to every delegate.
+
 ## Vault pessoal por HTTP
 
 Clientes first-party que precisam implementar um secret store

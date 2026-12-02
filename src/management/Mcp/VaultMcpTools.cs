@@ -83,13 +83,15 @@ public sealed partial class VaultMcpTools(
         EnsureEnabled();
         var now = DateTime.UtcNow;
         var items = await store.ListAsync(vaultContext, namespaces: null, ct);
+        var label = PartitionLabel(context, vaultContext);
         return new
         {
             contextId = vaultContext,
-            secrets = items.Select(item => new
+            secrets = items.Where(item => VaultDelegatePartition.CanAccess(label, item.Name)).Select(item => new
             {
                 name = item.Name,
                 @namespace = item.Namespace,
+                scope = ScopeOf(context, vaultContext, item.Name),
                 updatedAtUtc = item.UpdatedAtUtc,
                 expiresAtUtc = item.ExpiresAtUtc,
                 status = VaultSecretExpiration.GetStatus(item.ExpiresAtUtc, now)
@@ -105,6 +107,7 @@ public sealed partial class VaultMcpTools(
             context, args, ManagementCapabilities.SecretsRead, ct);
         EnsureEnabled();
         var name = NormalizeName(args);
+        EnsureVisible(context, vaultContext, name);
         var items = await store.ListAsync(vaultContext, namespaces: null, ct);
         var item = items.FirstOrDefault(candidate => candidate.Name == name)
             ?? throw new McpToolException($"Secret '{name}' not found.");
@@ -113,6 +116,7 @@ public sealed partial class VaultMcpTools(
             name = item.Name,
             @namespace = item.Namespace,
             contextId = item.ContextId,
+            scope = ScopeOf(context, vaultContext, item.Name),
             updatedAtUtc = item.UpdatedAtUtc,
             updatedBy = item.UpdatedBy,
             expiresAtUtc = item.ExpiresAtUtc,
@@ -128,6 +132,9 @@ public sealed partial class VaultMcpTools(
             context, args, ManagementCapabilities.SecretsManage, ct);
         EnsureEnabled();
         var name = NormalizeName(args);
+        if (!VaultDelegatePartition.CanAccess(PartitionLabel(context, vaultContext), name))
+            throw new McpToolException(
+                "Names that start with another delegated credential's id cannot be written.");
         var value = IdentityMcpToolRegistry.RequireString(args, "value");
         var expiresAtUtc = IdentityMcpToolRegistry.ReadUtcInstant(args, "expiresAtUtc");
         if (expiresAtUtc is { } expiration && expiration <= DateTime.UtcNow)
@@ -151,6 +158,7 @@ public sealed partial class VaultMcpTools(
             context, args, ManagementCapabilities.SecretsManage, ct);
         EnsureEnabled();
         var name = NormalizeName(args);
+        EnsureVisible(context, vaultContext, name);
         if (!await store.DeleteAsync(name, vaultContext, ct))
             throw new McpToolException($"Secret '{name}' not found.");
         return new { deleted = true, name };
@@ -167,7 +175,11 @@ public sealed partial class VaultMcpTools(
             context, args, ManagementCapabilities.SecretsResolve, ct);
         EnsureEnabled();
         var name = NormalizeName(args);
-        var resolution = await store.ResolveAsync(name, vaultContext, ct);
+        // Another delegate's partition is never read; the answer and its audit record are the
+        // ones of a missing entry.
+        var resolution = VaultDelegatePartition.CanAccess(PartitionLabel(context, vaultContext), name)
+            ? await store.ResolveAsync(name, vaultContext, ct)
+            : null;
         var status = VaultSecretExpiration.GetStatus(
             resolution?.Metadata.ExpiresAtUtc, DateTime.UtcNow);
         await AuditResolveAsync(context, name, resolution, status, ct);
