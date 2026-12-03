@@ -46,7 +46,7 @@ public sealed class McpMetadataTests
         // The authorization server is named by its issuer identifier, the
         // exact string its own metadata publishes (RFC 8414 section 3.3).
         var metadata = await client.GetFromJsonAsync<JsonElement>("/.well-known/oauth-authorization-server");
-        Assert.Equal([metadata.GetProperty("issuer").GetString()], authServers);
+        Assert.Equal([metadata.GetProperty("issuer").GetString()], authServers.AsEnumerable());
         // bearer_methods_supported must include "header" (the only method an
         // MCP/RS accepts — query param is forbidden by RFC 6750 §2.3).
         var methods = json.GetProperty("bearer_methods_supported").EnumerateArray()

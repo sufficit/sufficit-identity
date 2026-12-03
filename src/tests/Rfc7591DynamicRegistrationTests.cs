@@ -91,7 +91,7 @@ public sealed class Rfc7591DynamicRegistrationTests
         Assert.False(string.IsNullOrEmpty(body.GetProperty("error_description").GetString()));
     }
 
-    private static string?[] Strings(JsonElement body, string name) =>
+    private static IEnumerable<string?> Strings(JsonElement body, string name) =>
         body.GetProperty(name).EnumerateArray().Select(value => value.GetString()).ToArray();
 
     private static async Task<(HttpStatusCode Status, JsonElement Body)> Register(
