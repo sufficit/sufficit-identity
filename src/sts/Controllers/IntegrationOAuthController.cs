@@ -185,7 +185,7 @@ public sealed partial class IntegrationOAuthController(
             pending.CallbackUri,
             "ticket",
             ticket);
-        OAuthChallengeProperties properties = definition.Id == "google-workspace"
+        OAuthChallengeProperties properties = definition.OfflineConsent
             ? new GoogleChallengeProperties
             {
                 RedirectUri = callback,
@@ -395,8 +395,9 @@ public sealed partial class IntegrationOAuthController(
         {
             ["Authorization"] = $"{token.TokenType ?? "Bearer"} {token.AccessToken}",
         };
-        if (!string.IsNullOrWhiteSpace(definition.ProjectId))
-            headers["X-Goog-User-Project"] = definition.ProjectId;
+        foreach (var header in definition.AccessHeaders)
+            if (!string.Equals(header.Key, "Authorization", StringComparison.OrdinalIgnoreCase))
+                headers[header.Key] = header.Value;
         return Ok(new IntegrationOAuthAccess(headers, token.ExpiresAtUtc, token.AuthorizationRevision));
     }
 

@@ -53,6 +53,57 @@ The `/access` endpoint refreshes an expiring provider token server-side and
 returns only the HTTP headers needed by the authenticated caller's transport.
 Provider client secrets never leave Identity.
 
+## One model for every provider
+
+Each provider is one `IntegrationOAuthProviderDescriptor`
+([catalog](../../src/sts/Integrations/IntegrationOAuthProviderCatalog.cs)). The provider registry,
+the authentication scheme of a broker-only provider, its redirect path and the names of its
+secrets are all derived from the descriptor, so the providers cannot drift apart.
+
+| Kind | Scheme registered by | Offered on the sign-in page |
+|---|---|---|
+| Sign-in provider (Google, GitHub) | its sign-in package | yes |
+| Broker-only provider (GitLab, Discord, configuration-only) | the descriptor, with no display name | no |
+
+Settings every provider accepts under `ExternalProviders:<Name>`:
+
+| Key | Effect |
+|---|---|
+| `Enabled` | The provider is available only when enabled and both secrets are present. |
+| `AdditionalScopes` | Scopes added to the browser redirect only; never required of a stored grant. |
+| `AuthorizationParameters` | Extra query parameters of the authorization request. The protocol's own (`client_id`, `redirect_uri`, `state`, `scope`, PKCE, `response_type`) cannot be replaced. |
+| `AccessHeaders` | Headers handed out with the access token by `/access`. |
+
+Two earlier keys keep working by being translated into those: Google's `ProjectId` (the
+`X-Goog-User-Project` header) and Discord's `BotPermissions` (scope `bot` plus `permissions`).
+
+### Adding a provider
+
+**A plain OAuth 2.0 provider needs no code.** Declare it in configuration and provide its two
+secrets; the server registers the scheme at startup:
+
+```json
+"ExternalProviders": {
+  "Example": {
+    "Enabled": true,
+    "DisplayName": "Example",
+    "AuthorizationEndpoint": "https://auth.example.com/oauth/authorize",
+    "TokenEndpoint": "https://auth.example.com/oauth/token",
+    "Scopes": [ "read" ]
+  }
+}
+```
+
+- id: the section name in lowercase (`example`); letters and digits only, up to 32.
+- redirect to register at the provider: `https://<identity host>/signin-example`.
+- secrets: `identity/external-providers/example/client-id` and `…/client-secret`
+  (`SUFFICIT_SECRET_IDENTITY_EXTERNAL_PROVIDERS_EXAMPLE_CLIENT_ID` / `…_CLIENT_SECRET`).
+- both endpoints must be `https`; a section cannot redefine a built-in provider.
+- optional: `UserInformationEndpoint`, `UsePkce` (default `true`) and the settings above.
+
+**A provider with behaviour of its own** (a consent rule, a translated setting, also a sign-in
+method) gets a descriptor in the catalog instead; nothing else has to be edited.
+
 ## Delegates
 
 A provider authorization belongs to the person, so by default every delegated credential of

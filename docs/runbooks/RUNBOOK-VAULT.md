@@ -156,6 +156,7 @@ provedor de configuração:
 | `identity/dcr/initial-access-token` | `SUFFICIT_SECRET_IDENTITY_DCR_INITIAL_ACCESS_TOKEN` | Retired: startup fails while set. Issue per-registrant tokens through `api/registration-tokens` (see `docs/rfc/RFC-7591-DYNAMIC-CLIENT-REGISTRATION.md`). |
 | `identity/external-providers/{google,github,gitlab,discord,facebook}/client-id` | `SUFFICIT_SECRET_IDENTITY_EXTERNAL_PROVIDERS_*_CLIENT_ID` | credencial pública do provedor |
 | `identity/external-providers/{google,github,gitlab,discord,facebook}/client-secret` | `SUFFICIT_SECRET_IDENTITY_EXTERNAL_PROVIDERS_*_CLIENT_SECRET` | credencial do provedor |
+| `identity/external-providers/<name>/client-id` and `…/client-secret` | `SUFFICIT_SECRET_IDENTITY_EXTERNAL_PROVIDERS_<NAME>_CLIENT_ID` / `…_CLIENT_SECRET` | Any provider declared only in configuration follows the same naming rule (see the integration broker's "Adding a provider"). |
 | `identity/smtp/password` | `SUFFICIT_SECRET_IDENTITY_SMTP_PASSWORD` | `Sufficit:Identity:Smtp:Password` |
 | `exchange/rabbitmq/password` | `SUFFICIT_SECRET_EXCHANGE_RABBITMQ_PASSWORD` | `Sufficit:Exchange:RabbitMQ:Password` |
 
