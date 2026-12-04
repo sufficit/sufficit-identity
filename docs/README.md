@@ -39,6 +39,8 @@ accounts for all 105 original items, seven closure criteria and the operational 
 
 ## Completed work (activities/)
 
+- [Vault document scrolling](activities/202612040330-vault-document-scroll.md)
+
 - [Management navigation with SUI](activities/202612040318-management-sui-navigation.md)
 
 - [Vault API validation answers 400](activities/202612011710-vault-api-validation-400.md) — malformed name, context or oversized value no longer returns 500.
