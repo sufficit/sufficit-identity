@@ -1,8 +1,9 @@
 # PLAN — One Vault tool set across scopes, and delegate partitions
 
 Status: checkpoints 1 and 3 implemented on 2026-12-01, with the first part of 4 (scope labels) and
-a per-provider delegate list in the integration broker. Not deployed. Checkpoints 2, 5 and 6 and
-the cross-scope search of checkpoint 4 remain.
+a per-provider delegate list in the integration broker; in production on the three nodes since
+2026-12-04 (release `f87127cb`, current `3c059067`). Checkpoints 2, 5 and 6 and the cross-scope
+search of checkpoint 4 remain; checkpoint 6 still needs the two-delegate verification.
 
 [Index and delivery rules](PLAN-IDENTITY.md)
 
