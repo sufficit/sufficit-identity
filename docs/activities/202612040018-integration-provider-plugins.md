@@ -140,8 +140,39 @@ provider available before runtime providers existed. With the runtime reading
 environment lines were removed on the three nodes, one node at a time, and the service restarted.
 On each node the provider was unavailable only until the first refresh (9 to 12 seconds after the
 restart) and then answered as before; the process environment holds no Discord credential, and
-the public endpoint answered consistently afterwards. GitLab and the sign-in providers still take
-their credentials from the environment file.
+the public endpoint answered consistently afterwards.
+
+## Every provider credential in the global Vault (2026-12-04, commit `3c059067`)
+
+The owner's rule is that credentials live in the global Vault, not in a file on each node. GitLab
+could follow Discord as it was; the sign-in providers (Google, GitHub, Facebook) could not,
+because their schemes were registered at startup from the environment only.
+
+- Code: an enabled sign-in provider registers its handler and options regardless of credentials;
+  the options read the credentials from the node's secret boundary first and then from the Vault,
+  and the scheme exists only while both resolve (added, rebuilt on rotation, removed by the
+  provider refresh). The first refresh now runs while the server starts, bounded to 15 seconds.
+  Test: `A_sign_in_provider_follows_credentials_kept_only_in_the_Vault`; the full suite passed
+  (2354 passed, 20 skipped). The browser suite's one failure needs a server on `localhost:5001`
+  and is unrelated.
+- Vault: the eight values (client id and secret of Google, GitHub, GitLab and Facebook) were
+  copied from the running process to `identity/external-providers/<id>/client-id|client-secret`
+  in the global context by a script on a node, and each was read back and compared by digest. No
+  value was printed. All three nodes held identical values.
+- Rollout: build `3c059067` on the three nodes. Then, one node at a time, the eight lines were
+  removed from the environment file and the service restarted. On each node the first answered
+  login page already listed Google, GitHub and Facebook; each challenge redirected to its
+  provider with a client id whose digest equals the one seen before the change; the four broker
+  providers answered as before; the process environment holds no provider credential. The log
+  shows the first refresh before `Now listening`, which also closed the short window in which
+  Discord was missing after a restart.
+- A real browser on the public login page showed the three sign-in buttons, no console error and
+  no failed request.
+
+What remains in the environment file are the secrets the server needs before it can read the
+Vault or that are not provider credentials: the database and cache connection strings, the Vault
+key and certificate passwords, the human-verification and abuse-protection keys and the message
+broker password.
 
 ## Limitations
 
