@@ -703,13 +703,15 @@ public static partial class ServiceCollectionExtensions
         // Each provider is registered only if Enabled=true and credentials
         // are present. The UI (Login.razor) lists the registered schemes
         // automatically via SignInManager.GetExternalAuthenticationSchemesAsync().
-        services.AddSingleton(new IntegrationOAuthProviderRegistry(
+        var integrationProviders = new IntegrationOAuthProviderRegistry(
             configuration,
-            startupSecretStore));
+            startupSecretStore);
+        services.AddSingleton(integrationProviders);
         services.AddHttpClient("identity-integration-oauth", client =>
             client.Timeout = TimeSpan.FromSeconds(30));
         var externalBuilder = services.AddAuthentication();
         AddExternalProviders(externalBuilder, configuration, startupSecretStore);
+        AddBrokerOnlyProviders(externalBuilder, integrationProviders);
 
         // ---- OpenIddict (Core + Server + Validation) ----
         services.AddOpenIddict()

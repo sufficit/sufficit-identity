@@ -31,20 +31,17 @@ public sealed class IntegrationOAuthProviderCatalogTests
     ];
 
     [Fact]
-    public void Built_in_ids_schemes_and_secret_names_are_a_stable_contract()
+    public void Ids_schemes_redirects_and_secret_names_are_a_stable_contract()
     {
-        var contract = IntegrationOAuthProviderCatalog.BuiltIn.Select(descriptor =>
-            $"{descriptor.Id}|{descriptor.Scheme}|{descriptor.SignInProvider}|{descriptor.ClientSecretSecretName}");
+        var contract = IntegrationOAuthProviderCatalog.All(Configuration()).Select(descriptor =>
+            $"{descriptor.Id}|{descriptor.Scheme}|{descriptor.SignInProvider}|{descriptor.CallbackPath}|{descriptor.ClientSecretSecretName}|{descriptor.Source}");
         Assert.Equal(
         [
-            "google-workspace|Google|True|identity/external-providers/google/client-secret",
-            "github|GitHub|True|identity/external-providers/github/client-secret",
-            "gitlab|GitLabIntegration|False|identity/external-providers/gitlab/client-secret",
-            "discord|DiscordIntegration|False|identity/external-providers/discord/client-secret",
+            "google-workspace|Google|True|/signin-google|identity/external-providers/google/client-secret|built-in",
+            "github|GitHub|True|/signin-github|identity/external-providers/github/client-secret|built-in",
+            "gitlab|GitLabIntegration|False|/signin-gitlab|identity/external-providers/gitlab/client-secret|plugin:GitLab",
+            "discord|DiscordIntegration|False|/signin-discord|identity/external-providers/discord/client-secret|plugin:Discord",
         ], contract);
-        // Redirects already registered at the providers.
-        Assert.Equal("/signin-gitlab", IntegrationOAuthProviderCatalog.BuiltIn[2].CallbackPath);
-        Assert.Equal("/signin-discord", IntegrationOAuthProviderCatalog.BuiltIn[3].CallbackPath);
     }
 
     [Fact]
@@ -64,7 +61,7 @@ public sealed class IntegrationOAuthProviderCatalogTests
     {
         var configuration = Configuration(
             ("Discord:BotPermissions", "274877975552"), ("Google:ProjectId", "project-1"), ("GitLab:Enabled", "true"));
-        var byId = IntegrationOAuthProviderCatalog.BuiltIn.ToDictionary(descriptor => descriptor.Id);
+        var byId = IntegrationOAuthProviderCatalog.All(configuration).ToDictionary(descriptor => descriptor.Id);
 
         var discord = IntegrationOAuthProviderSettings.Read(byId["discord"], configuration);
         Assert.Equal(["bot"], discord.AdditionalScopes);
@@ -151,10 +148,12 @@ public sealed class IntegrationOAuthProviderCatalogTests
     [InlineData("discord")]   // a section cannot redefine a built-in provider, whatever its casing
     [InlineData("GITLAB")]
     [InlineData("Bad-Name")]  // the name becomes an id, a route segment and a secret name
+    [InlineData("Facebook")]  // would claim the redirect path of a sign-in provider
+    [InlineData("facebook")]
     public void Configuration_cannot_redefine_a_built_in_provider_nor_use_an_unsafe_name(string name)
     {
         var all = IntegrationOAuthProviderCatalog.All(Configuration(Example(name)));
-        Assert.Equal(IntegrationOAuthProviderCatalog.BuiltIn.Count, all.Count);
+        Assert.Equal(4, all.Count);
         Assert.Equal("https://discord.com/oauth2/authorize", all.Single(item => item.Id == "discord").AuthorizationEndpoint);
     }
 

@@ -117,9 +117,8 @@ public static partial class ServiceCollectionExtensions
             });
         }
 
-        // Broker-only providers (GitLab, Discord and any declared only in configuration)
-        // are registered from their descriptors.
-        AddBrokerOnlyProviders(builder, configuration, secretStore);
+        // Broker-only providers (GitLab, Discord, plugins and configuration-only ones) are
+        // registered by AddBrokerOnlyProviders from their descriptors.
 
         // Facebook
         var facebook = section.GetSection("Facebook");
@@ -245,7 +244,7 @@ public static partial class ServiceCollectionExtensions
     /// to the login page with the original local return URL so the user can
     /// start a fresh challenge instead.
     /// </summary>
-    private static void ConfigureExternalProvider(OAuthOptions options)
+    internal static void ConfigureExternalProvider(OAuthOptions options)
     {
         // The external cookie is also the short-lived handoff used by the
         // integration broker. Tokens stay server-side and are immediately

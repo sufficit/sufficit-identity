@@ -55,15 +55,24 @@ Provider client secrets never leave Identity.
 
 ## One model for every provider
 
-Each provider is one `IntegrationOAuthProviderDescriptor`
+Each provider is one descriptor
 ([catalog](../../src/sts/Integrations/IntegrationOAuthProviderCatalog.cs)). The provider registry,
 the authentication scheme of a broker-only provider, its redirect path and the names of its
-secrets are all derived from the descriptor, so the providers cannot drift apart.
+secrets are all derived from it, so the providers cannot drift apart.
 
 | Kind | Scheme registered by | Offered on the sign-in page |
 |---|---|---|
-| Sign-in provider (Google, GitHub) | its sign-in package | yes |
-| Broker-only provider (GitLab, Discord, configuration-only) | the descriptor, with no display name | no |
+| Sign-in provider (Google, GitHub) | its sign-in package, at startup | yes |
+| Broker-only provider (GitLab, Discord, plugins, configuration-only) | the descriptor, with no display name | no |
+
+Where a broker-only provider can come from, in precedence order (a later source never redefines a
+provider an earlier one describes, and never its endpoints):
+
+1. **Plugins compiled into the server**: GitLab and Discord, each an
+   `IIntegrationProviderPlugin`.
+2. **Plugins loaded from a directory** (see below).
+3. **Configuration only**: a section naming two `https` endpoints, in the node's configuration or
+   in the Vault.
 
 Settings every provider accepts under `ExternalProviders:<Name>`:
 
@@ -77,32 +86,92 @@ Settings every provider accepts under `ExternalProviders:<Name>`:
 Two earlier keys keep working by being translated into those: Google's `ProjectId` (the
 `X-Goog-User-Project` header) and Discord's `BotPermissions` (scope `bot` plus `permissions`).
 
-### Adding a provider
+A provider's name is letters and digits, up to 32. In lowercase it is the public id, the redirect
+path `/signin-<id>` and part of the secret names
+`identity/external-providers/<id>/client-id` and `…/client-secret`. Names of sign-in providers
+that are not integration providers (for example `Facebook`) are reserved.
 
-**A plain OAuth 2.0 provider needs no code.** Declare it in configuration and provide its two
-secrets; the server registers the scheme at startup:
+### Adding a provider while the server runs
+
+Every node recomputes its providers on a timer (`IntegrationProviders:RefreshSeconds`, default
+60, minimum 10; `0` disables) and on demand. A refresh re-reads the sources, replaces the
+registry's snapshot and makes the broker-only schemes follow it: **added** when a provider becomes
+available, **rebuilt** when its credentials or settings change, **removed** when it goes away.
+Startup still registers what the node's own configuration and environment describe, so a node
+that cannot reach its database starts with the same providers as before.
+
+**A plain OAuth 2.0 provider needs no code, no file on the nodes and no restart.** Write three
+entries in the Vault's global context:
+
+| Entry | Value |
+|---|---|
+| `identity/integration-providers/example` | the definition, as JSON (below) |
+| `identity/external-providers/example/client-id` | the application's client id |
+| `identity/external-providers/example/client-secret` | its client secret |
 
 ```json
-"ExternalProviders": {
-  "Example": {
-    "Enabled": true,
-    "DisplayName": "Example",
-    "AuthorizationEndpoint": "https://auth.example.com/oauth/authorize",
-    "TokenEndpoint": "https://auth.example.com/oauth/token",
-    "Scopes": [ "read" ]
-  }
+{
+  "Name": "Example",
+  "Enabled": true,
+  "DisplayName": "Example",
+  "AuthorizationEndpoint": "https://auth.example.com/oauth/authorize",
+  "TokenEndpoint": "https://auth.example.com/oauth/token",
+  "Scopes": [ "read" ]
 }
 ```
 
-- id: the section name in lowercase (`example`); letters and digits only, up to 32.
-- redirect to register at the provider: `https://<identity host>/signin-example`.
-- secrets: `identity/external-providers/example/client-id` and `…/client-secret`
-  (`SUFFICIT_SECRET_IDENTITY_EXTERNAL_PROVIDERS_EXAMPLE_CLIENT_ID` / `…_CLIENT_SECRET`).
-- both endpoints must be `https`; a section cannot redefine a built-in provider.
-- optional: `UserInformationEndpoint`, `UsePkce` (default `true`) and the settings above.
+- Register `https://<identity host>/signin-example` as the redirect at the provider.
+- The definition has the keys of an `ExternalProviders:Example` section and overlays the node's
+  configuration for that provider. `Name` only restates the casing. Credentials are never read
+  from a definition.
+- A definition for a built-in provider can switch it on and set its settings (for example
+  `{"Enabled": true, "BotPermissions": "…"}`), never its endpoints.
+- Secrets are resolved from the environment first (`SUFFICIT_SECRET_…`), then from the Vault, so
+  a rotated Vault secret takes effect at the next refresh.
+- Writing to the Vault's global context is what adds a provider, so that capability is as
+  sensitive as the server's own configuration.
+- A Vault that cannot be read keeps its last contribution: an outage never removes a provider.
 
-**A provider with behaviour of its own** (a consent rule, a translated setting, also a sign-in
-method) gets a descriptor in the catalog instead; nothing else has to be edited.
+The same section in the node's configuration file works too, with the secrets in the
+environment; that path needs the file on each node.
+
+### Plugins loaded from a directory
+
+A provider with behaviour of its own (a setting of its own translated into scopes, parameters or
+headers) is an `IIntegrationProviderPlugin`
+([contract](../../src/application/Sufficit.Identity.Application.Abstractions/Integrations/IIntegrationProviderPlugin.cs)):
+a class with a public parameterless constructor returning `IntegrationProviderDefinition` values.
+A plugin only describes providers; the server derives ids, schemes, redirect paths and secret
+names, runs the consent and keeps the grants.
+
+```json
+"IntegrationPlugins": {
+  "Directory": "/opt/identity/plugins",
+  "Allowed": { "Example.Provider.dll": "<sha-256 of the file, in hex>" }
+}
+```
+
+A plugin runs inside the identity server, with everything the server can reach. Therefore:
+
+- only a file listed in `Allowed` whose content matches the pinned SHA-256 is loaded, and the
+  bytes that were hashed are the bytes that are loaded;
+- a file or directory that anyone but its owner can write is refused;
+- the allow-list is read from the node's configuration only, never from the Vault;
+- a file that leaves the list, or whose pin changes, is unloaded at the next refresh.
+
+A plugin references only the contract assembly; every other dependency resolves from the server.
+
+### Operating it
+
+| Call | Capability | Answer |
+|---|---|---|
+| `GET /api/integration-providers` | `identity.maintenance.read` | Providers of this node (source, kind, availability, whether the scheme is registered) and its last refresh. |
+| `POST /api/integration-providers/refresh` | `identity.maintenance.manage` | Recomputes this node now and reports schemes added, rebuilt and removed, and the state of each plugin file. |
+
+Both describe one node; the others follow on their own timer. Neither answer carries a credential.
+
+Out of scope: sign-in providers keep their compiled-in registration, because signing in with them
+involves account-linking and e-mail-verification rules that live in the server.
 
 ## Delegates
 

@@ -8,10 +8,15 @@ namespace Sufficit.Identity.STS.Integrations;
 /// integrations an MCP client offers. Provider credentials never leave
 /// Identity; device clients only receive short-lived user access tokens after
 /// proving identity.mcp.
+/// <para>
+/// The registry starts from what the node's configuration and environment describe, so a node
+/// offers its providers before anything else is reachable. <see cref="IntegrationProviderRuntime"/>
+/// then replaces the snapshot as plugins, Vault definitions and secrets change.
+/// </para>
 /// </summary>
 public sealed class IntegrationOAuthProviderRegistry
 {
-    private readonly IReadOnlyDictionary<string, IntegrationOAuthProvider> providers;
+    private volatile IntegrationOAuthProviderSnapshot snapshot;
 
     public IntegrationOAuthProviderRegistry(
         IConfiguration configuration,
@@ -19,68 +24,29 @@ public sealed class IntegrationOAuthProviderRegistry
     {
         ArgumentNullException.ThrowIfNull(configuration);
         ArgumentNullException.ThrowIfNull(secretStore);
-
-        providers = IntegrationOAuthProviderCatalog.All(configuration)
-            .Select(descriptor => Build(descriptor, configuration, secretStore))
-            .ToDictionary(value => value.Id, StringComparer.Ordinal);
+        Configuration = configuration;
+        SecretStore = secretStore;
+        snapshot = IntegrationOAuthProviderSnapshot.Compute(configuration, ResolveStartupSecret);
     }
 
+    /// <summary>The node's own configuration, without any Vault overlay.</summary>
+    internal IConfiguration Configuration { get; }
+
+    /// <summary>The startup secret boundary (environment in production).</summary>
+    internal ISecretStore SecretStore { get; }
+
+    public IntegrationOAuthProviderSnapshot Current => snapshot;
+
     public IReadOnlyCollection<IntegrationOAuthProvider> Providers =>
-        providers.Values.ToArray();
+        snapshot.Providers.Values.ToArray();
 
     public IntegrationOAuthProvider? Find(string id) =>
         string.IsNullOrWhiteSpace(id)
             ? null
-            : providers.GetValueOrDefault(id.Trim().ToLowerInvariant());
+            : snapshot.Providers.GetValueOrDefault(id.Trim().ToLowerInvariant());
 
-    private static IntegrationOAuthProvider Build(
-        IntegrationOAuthProviderDescriptor descriptor,
-        IConfiguration configuration,
-        ISecretStore secretStore)
-    {
-        var clientId = ResolveSecret(secretStore, descriptor.ClientIdSecretName);
-        var clientSecret = ResolveSecret(secretStore, descriptor.ClientSecretSecretName);
-        var settings = IntegrationOAuthProviderSettings.Read(descriptor, configuration);
-        return new IntegrationOAuthProvider(
-            descriptor.Id,
-            descriptor.DisplayName,
-            descriptor.Scheme,
-            new Uri(descriptor.AuthorizationEndpoint),
-            new Uri(descriptor.TokenEndpoint),
-            RegistrationEndpoint: null,
-            descriptor.Scopes,
-            clientId,
-            clientSecret,
-            descriptor.Section(configuration).GetValue<bool>("Enabled")
-                && !string.IsNullOrWhiteSpace(clientId)
-                && !string.IsNullOrWhiteSpace(clientSecret))
-        {
-            AccessHeaders = settings.AccessHeaders,
-            OfflineConsent = descriptor.OfflineConsent,
-        };
-    }
+    internal void Replace(IntegrationOAuthProviderSnapshot next) => snapshot = next;
 
-    private static string? ResolveSecret(ISecretStore store, string name) =>
-        store.GetSecretAsync(name).GetAwaiter().GetResult();
-}
-
-public sealed record IntegrationOAuthProvider(
-    string Id,
-    string DisplayName,
-    string? Scheme,
-    Uri AuthorizationEndpoint,
-    Uri TokenEndpoint,
-    Uri? RegistrationEndpoint,
-    IReadOnlyList<string> Scopes,
-    string? ClientId,
-    string? ClientSecret,
-    bool Available,
-    Uri? Resource = null)
-{
-    /// <summary>Headers handed out with the access token (deployment settings).</summary>
-    public IReadOnlyDictionary<string, string> AccessHeaders { get; init; } =
-        new Dictionary<string, string>();
-
-    /// <summary>The consent must ask for offline access to obtain a refresh token.</summary>
-    public bool OfflineConsent { get; init; }
+    internal string? ResolveStartupSecret(string name) =>
+        SecretStore.GetSecretAsync(name).GetAwaiter().GetResult();
 }

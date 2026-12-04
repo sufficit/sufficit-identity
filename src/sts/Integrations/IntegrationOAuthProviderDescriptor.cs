@@ -37,6 +37,10 @@ public sealed record IntegrationOAuthProviderDescriptor(
     /// </summary>
     public bool OfflineConsent { get; init; }
 
+    /// <summary>Where the descriptor comes from, for operators: <c>built-in</c>,
+    /// <c>plugin:&lt;name&gt;</c> or <c>configuration</c>.</summary>
+    public string Source { get; init; } = "built-in";
+
     /// <summary>
     /// Turns provider-specific settings of earlier deployments into the common ones, so a
     /// descriptor can keep an existing configuration key working.

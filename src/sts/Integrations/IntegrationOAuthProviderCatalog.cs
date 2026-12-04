@@ -1,10 +1,12 @@
 using Microsoft.Extensions.Configuration;
+using Sufficit.Identity.Application.Integrations;
 
 namespace Sufficit.Identity.STS.Integrations;
 
 /// <summary>
-/// The integration providers of a deployment: the ones this server ships a descriptor for, plus
-/// any plain OAuth 2.0 provider declared only in configuration.
+/// The integration providers of a deployment: the sign-in providers this server describes, the
+/// providers contributed by plugins (<see cref="IIntegrationProviderPlugin"/>), and any plain
+/// OAuth 2.0 provider declared only in configuration.
 /// <para>
 /// A configuration-only provider is a child of <c>ExternalProviders</c> that names both an
 /// <c>AuthorizationEndpoint</c> and a <c>TokenEndpoint</c>:
@@ -68,53 +70,123 @@ public static class IntegrationOAuthProviderCatalog
         {
             SignInProvider = true,
         },
-        // Broker-only: GitLab's dynamic registration creates an MCP-only application even when
-        // the requested registration scope is `api`, so a central confidential client is used.
-        new("gitlab", "GitLab", "GitLab", "GitLabIntegration",
-            "https://gitlab.com/oauth/authorize",
-            "https://gitlab.com/oauth/token",
-            ["api"])
-        {
-            UserInformationEndpoint = "https://gitlab.com/api/v4/user",
-        },
-        new("discord", "Discord", "Discord", "DiscordIntegration",
-            "https://discord.com/oauth2/authorize",
-            "https://discord.com/api/oauth2/token",
-            ["identify", "guilds"])
-        {
-            UserInformationEndpoint = "https://discord.com/api/users/@me",
-            // BotPermissions predates the common settings: one consent that also adds the
-            // application's bot to a server the person chooses.
-            AdaptSettings = (section, settings) =>
-                section["BotPermissions"]?.Trim() is { Length: > 0 } permissions && ulong.TryParse(permissions, out _)
-                    ? settings.WithScope("bot").WithParameter("permissions", permissions)
-                    : settings,
-        },
     ];
 
-    /// <summary>Built-in descriptors followed by the configuration-only ones.</summary>
-    public static IReadOnlyList<IntegrationOAuthProviderDescriptor> All(IConfiguration configuration)
+    /// <summary>Plugins compiled into the server; a directory plugin can never replace them.</summary>
+    public static IReadOnlyList<IIntegrationProviderPlugin> BuiltInPlugins { get; } =
+    [
+        new Plugins.GitLabIntegrationPlugin(),
+        new Plugins.DiscordIntegrationPlugin(),
+    ];
+
+    /// <summary>
+    /// Every provider of a deployment, in precedence order: the sign-in providers, the compiled-in
+    /// plugins, the given directory plugins, then the configuration-only ones. A later source
+    /// never redefines a provider an earlier one already describes.
+    /// </summary>
+    public static IReadOnlyList<IntegrationOAuthProviderDescriptor> All(
+        IConfiguration configuration,
+        IEnumerable<IIntegrationProviderPlugin>? plugins = null)
     {
         ArgumentNullException.ThrowIfNull(configuration);
         var all = BuiltIn.ToList();
-        foreach (var section in configuration.GetSection(IntegrationOAuthProviderDescriptor.ConfigurationRoot).GetChildren())
+        foreach (var plugin in BuiltInPlugins.Concat(plugins ?? []))
         {
-            if (FromConfiguration(section) is not { } descriptor) continue;
-            // A section can never redefine a built-in provider, whatever its casing.
-            if (all.Any(existing => string.Equals(existing.Id, descriptor.Id, StringComparison.Ordinal)
-                    || string.Equals(existing.ConfigurationName, descriptor.ConfigurationName, StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(existing.Scheme, descriptor.Scheme, StringComparison.OrdinalIgnoreCase)))
-                continue;
-            all.Add(descriptor);
+            IReadOnlyList<IntegrationProviderDefinition> definitions;
+            try
+            {
+                definitions = plugin.Providers ?? [];
+            }
+            catch (Exception)
+            {
+                continue; // a faulty plugin contributes nothing; it must not stop the others
+            }
+            foreach (var definition in definitions)
+                if (FromDefinition(plugin, definition) is { } descriptor) TryAdd(all, descriptor);
         }
+        foreach (var section in configuration.GetSection(IntegrationOAuthProviderDescriptor.ConfigurationRoot).GetChildren())
+            if (FromConfiguration(section) is { } descriptor) TryAdd(all, descriptor);
         return all;
     }
+
+    private static void TryAdd(List<IntegrationOAuthProviderDescriptor> all, IntegrationOAuthProviderDescriptor descriptor)
+    {
+        if (all.Any(existing => string.Equals(existing.Id, descriptor.Id, StringComparison.Ordinal)
+                || string.Equals(existing.ConfigurationName, descriptor.ConfigurationName, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(existing.Scheme, descriptor.Scheme, StringComparison.OrdinalIgnoreCase)))
+            return;
+        all.Add(descriptor);
+    }
+
+    private static IntegrationOAuthProviderDescriptor? FromDefinition(
+        IIntegrationProviderPlugin plugin,
+        IntegrationProviderDefinition? definition)
+    {
+        if (definition is null || !IsSafeName(definition.Name)
+            || !IsHttps(definition.AuthorizationEndpoint, out var authorization)
+            || !IsHttps(definition.TokenEndpoint, out var token))
+            return null;
+        var adapt = definition.Adapt;
+        return new IntegrationOAuthProviderDescriptor(
+            definition.Name.ToLowerInvariant(),
+            string.IsNullOrWhiteSpace(definition.DisplayName) ? definition.Name : definition.DisplayName.Trim(),
+            definition.Name,
+            definition.Name + "Integration",
+            authorization,
+            token,
+            (definition.Scopes ?? []).Where(scope => !string.IsNullOrWhiteSpace(scope)).Distinct(StringComparer.Ordinal).ToArray())
+        {
+            UserInformationEndpoint = IsHttps(definition.UserInformationEndpoint, out var userInformation) ? userInformation : null,
+            UsePkce = definition.UsePkce,
+            Source = "plugin:" + (string.IsNullOrWhiteSpace(plugin.Name) ? plugin.GetType().Name : plugin.Name.Trim()),
+            AdaptSettings = adapt is null ? null : (section, settings) => Merge(settings, SafeAdapt(adapt, section)),
+        };
+    }
+
+    private static IntegrationProviderExtras? SafeAdapt(
+        Func<Func<string, string?>, IntegrationProviderExtras> adapt,
+        IConfigurationSection section)
+    {
+        try
+        {
+            return adapt(key => section[key]);
+        }
+        catch (Exception)
+        {
+            return null; // a plugin's own settings rule failing leaves the common settings as read
+        }
+    }
+
+    private static IntegrationOAuthProviderSettings Merge(
+        IntegrationOAuthProviderSettings settings,
+        IntegrationProviderExtras? extras)
+    {
+        if (extras is null) return settings;
+        foreach (var scope in extras.AdditionalScopes ?? [])
+            if (!string.IsNullOrWhiteSpace(scope)) settings = settings.WithScope(scope.Trim());
+        foreach (var parameter in extras.AuthorizationParameters ?? new Dictionary<string, string>())
+            settings = settings.WithParameter(parameter.Key, parameter.Value);
+        foreach (var header in extras.AccessHeaders ?? new Dictionary<string, string>())
+            settings = settings.WithHeader(header.Key, header.Value);
+        return settings;
+    }
+
+    /// <summary>
+    /// Sign-in providers that are not integration providers. Their names stay reserved: a provider
+    /// called the same would claim the redirect path (<c>/signin-&lt;name&gt;</c>) their sign-in
+    /// handler already answers.
+    /// </summary>
+    private static readonly string[] ReservedNames = ["Facebook", "Microsoft", "Apple", "Twitter", "OpenIdConnect"];
+
+    // The name becomes an id, a route segment, a scheme and part of a secret name.
+    private static bool IsSafeName(string? name) =>
+        name is { Length: > 0 and <= 32 } && name.All(char.IsAsciiLetterOrDigit)
+        && !ReservedNames.Contains(name, StringComparer.OrdinalIgnoreCase);
 
     private static IntegrationOAuthProviderDescriptor? FromConfiguration(IConfigurationSection section)
     {
         var name = section.Key;
-        // The name becomes an id, a route segment, a scheme and part of a secret name.
-        if (name.Length is 0 or > 32 || !name.All(char.IsAsciiLetterOrDigit)) return null;
+        if (!IsSafeName(name)) return null;
         if (!IsHttps(section["AuthorizationEndpoint"], out var authorization)
             || !IsHttps(section["TokenEndpoint"], out var token))
             return null;
@@ -135,6 +207,7 @@ public static class IntegrationOAuthProviderCatalog
         {
             UserInformationEndpoint = IsHttps(section["UserInformationEndpoint"], out var userInformation) ? userInformation : null,
             UsePkce = section.GetValue("UsePkce", true),
+            Source = "configuration",
         };
     }
 

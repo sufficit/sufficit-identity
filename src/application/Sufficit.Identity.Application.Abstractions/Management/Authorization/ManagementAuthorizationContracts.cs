@@ -263,6 +263,7 @@ public static class ManagementResourceTypes
     public const string DatabaseRuntime = "database-runtime";
     public const string Overview = "overview";
     public const string TrustedProxies = "trusted-proxies";
+    public const string IntegrationProviders = "integration-providers";
     public const string Metrics = "metrics";
     public const string VaultSecrets = "vault-secrets";
     public const string VaultSecretCollection = "vault-secret-collection";
