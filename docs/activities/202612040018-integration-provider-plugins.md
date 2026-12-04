@@ -1,0 +1,100 @@
+# Integration providers as runtime plugins
+
+Delivered on 2026-12-04. Converted from `docs/plans/PLAN-INTEGRATION-PROVIDER-PLUGINS.md`, opened
+on 2026-12-03 at the owner's request to implement all three steps.
+
+Reference: [integration broker](../architecture/ARCHITECTURE-INTEGRATION-OAUTH-BROKER.md#one-model-for-every-provider).
+
+## Goal
+
+An operator adds, changes or removes an integration provider without rebuilding the server and
+without restarting it.
+
+## Scope
+
+Integration (broker) providers: the OAuth 2.0 applications through which a person authorizes a
+third-party service and whose grant the broker keeps in that person's Vault.
+
+Out of scope, by decision: **sign-in** providers. Google, GitHub and Facebook are also ways to sign
+in, with account-linking and e-mail-verification rules that live in the server. They keep their
+compiled-in registration; only the integration side of Google and GitHub goes through the common
+model.
+
+## What was delivered
+
+| Commit | Content |
+|---|---|
+| `b8e40db5` | One descriptor per provider; configuration-only providers; common settings (`AdditionalScopes`, `AuthorizationParameters`, `AccessHeaders`). |
+| `f87127cb` | Plugin contract, directory loader, runtime, management API. |
+
+1. **Plugin contract.** `IIntegrationProviderPlugin` and `IntegrationProviderDefinition` in
+   `Sufficit.Identity.Application.Abstractions` (no dependency). A plugin only describes
+   providers; the server derives id, scheme, redirect path and secret names from the provider's
+   name. GitLab and Discord are plugins compiled into the server.
+2. **Directory loader.** `IntegrationPlugins:Directory` and `IntegrationPlugins:Allowed` (file
+   name to SHA-256). Only a pinned file whose content matches is loaded, from the bytes that were
+   hashed, into a collectible load context. A file or directory others can write is refused. The
+   allow-list is read from the node's configuration only.
+3. **Runtime.** `IntegrationProviderRuntime` recomputes the provider set on a timer
+   (`IntegrationProviders:RefreshSeconds`, default 60) and on demand, from the node's
+   configuration, the plugins and the Vault's global entries
+   `identity/integration-providers/<name>` (definition) and
+   `identity/external-providers/<id>/client-id|client-secret` (credentials, after the environment).
+   Broker-only schemes are added, rebuilt and removed to follow it. Startup still registers what
+   the node's configuration and environment describe.
+4. **Management API.** `GET /api/integration-providers` (`identity.maintenance.read`) and
+   `POST /api/integration-providers/refresh` (`identity.maintenance.manage`).
+
+Decisions taken on the way:
+
+- The contract lives in the existing abstractions project instead of a new one: no new project,
+  no lock-file change, and plugins reference an assembly with no dependencies.
+- Names of sign-in providers that are not integration providers (`Facebook` and others) are
+  reserved: a provider called the same would claim the redirect path their sign-in handler
+  answers.
+- A definition in the Vault can switch a built-in provider on and set its settings, never its
+  endpoints; a definition never carries credentials.
+- A Vault that cannot be read keeps its last contribution, so an outage never removes a provider.
+- The environment stays the first source of credentials. The plan's rollout step "move the Discord
+  credentials' source of truth to the live path" was **not** done on purpose: with the variables
+  in place a node offers Discord at startup even when the Vault is unreachable. The same values
+  are also in the Vault.
+
+## Validation
+
+- Full suite: 2353 passed, 0 failed, 20 skipped. Release build of the solution with warnings as
+  errors: clean.
+- New tests: `IntegrationOAuthProviderCatalogTests`, `IntegrationProviderPluginLoaderTests`
+  (pinned file loaded; changed, unlisted, misnamed and writable files refused; unload),
+  `IntegrationProviderRuntimeTests` (a provider added, rotated and removed on a running server;
+  the real consent redirect through a scheme added at runtime; a built-in provider switched on but
+  not redefined; the management API never showing a credential).
+
+## Rollout
+
+Revision `f87127cb` on the three nodes on 2026-12-04, one at a time, the standby node first. After
+each: revision, readiness, the four existing providers (Google, GitHub, GitLab, Discord) still
+offered, the sign-in page answering, no error in the service log.
+
+Production proof of the runtime, with a throwaway provider `selfcheck` written to the Vault's
+global context and nothing else:
+
+| Step | Result |
+|---|---|
+| Before | not offered on any node |
+| Definition and two secrets written | offered by one node after 40 s, by all three after 80 s |
+| The three entries deleted | gone from all three nodes after 40 s |
+
+Each node logged `added [SelfcheckIntegration]` and then `removed [SelfcheckIntegration]`. No
+service was restarted. The existing providers were offered throughout and after.
+
+## Limitations
+
+- The directory loader is covered by tests only. No plugin file has been installed on a
+  production node, so loading one there is unverified.
+- The two management calls were verified in tests and, in production, only as far as refusing an
+  anonymous caller.
+- Sign-in providers cannot be added as plugins or at runtime.
+- Each node converges on its own timer; the management refresh acts on the node that answers.
+- A third party building a plugin needs the contract assembly, which is not published as a
+  package yet.

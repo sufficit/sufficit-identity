@@ -170,6 +170,8 @@ A plugin references only the contract assembly; every other dependency resolves 
 
 Both describe one node; the others follow on their own timer. Neither answer carries a credential.
 
+Delivery record: [integration providers as runtime plugins](../activities/202612040018-integration-provider-plugins.md).
+
 Out of scope: sign-in providers keep their compiled-in registration, because signing in with them
 involves account-linking and e-mail-verification rules that live in the server.
 
