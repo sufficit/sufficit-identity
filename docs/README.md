@@ -39,6 +39,8 @@ accounts for all 105 original items, seven closure criteria and the operational 
 
 ## Completed work (activities/)
 
+- [Management navigation with SUI](activities/202612040318-management-sui-navigation.md)
+
 - [Vault API validation answers 400](activities/202612011710-vault-api-validation-400.md) — malformed name, context or oversized value no longer returns 500.
 - [Vault expired secret purge](activities/202611301600-vault-expired-secret-purge.md) — expired secrets deleted 90 days after expiration, audited.
 - [Fleet N1 telephony client: narrow global grants per customer](activities/202611301700-fleet-n1-narrow-global.md)

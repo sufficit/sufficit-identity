@@ -29,13 +29,14 @@ public sealed partial class ManagementUiRoutingTests
         Assert.Contains("test.scope", html);
         Assert.Contains("test-client", html);
         Assert.Contains("Vincular audiência", html);
-        Assert.Matches("<a[^>]*href=\"audiences\"[^>]*class=\"nav-item active\"", html);
+        Assert.Matches("<a[^>]*href=\"audiences\"[^>]*class=\"sui-nav-link__row active\"", html);
     }
 
     [Theory]
+    [InlineData("", "/management/")]
     [InlineData("settings/trusted-proxies", "settings/trusted-proxies")]
     [InlineData("settings", "settings")]
-    public async Task Settings_and_proxies_have_only_one_active_link(string route, string active)
+    public async Task Overview_settings_and_proxies_have_only_one_active_link(string route, string active)
     {
         await using var app = await CreateHostAsync();
         using var client = app.GetTestClient();
@@ -43,7 +44,7 @@ public sealed partial class ManagementUiRoutingTests
         using var response = await client.GetAsync($"/management/{route}");
         response.EnsureSuccessStatusCode();
         var html = await response.Content.ReadAsStringAsync();
-        var links = Regex.Matches(html, "<a[^>]*class=\"nav-item active\"[^>]*>");
+        var links = Regex.Matches(html, "<a[^>]*class=\"sui-nav-link__row active\"[^>]*>");
         Assert.Single(links);
         Assert.Contains($"href=\"{active}\"", links[0].Value);
     }

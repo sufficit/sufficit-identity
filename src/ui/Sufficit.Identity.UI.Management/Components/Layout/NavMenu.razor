@@ -1,3 +1,5 @@
+@inject NavigationManager Navigation
+
 <div class="sidebar-brand">
     <img src="/_content/Sufficit.Identity.UI.Management/img/logo-mark.png" width="36" height="36" alt="" />
     <div class="sidebar-brand__text">
@@ -9,32 +11,22 @@
 <nav class="sidebar-nav" aria-label="@L["Nav.AriaLabel"].Value">
     <div class="nav-section">
         <span class="nav-section__label">@L["Nav.Section.Overview"]</span>
-        <NavLink class="nav-item" href="" Match="NavLinkMatch.All">
-            <SUIIcon Name="dashboard" />
-            <span>@L["Nav.Home"]</span>
-        </NavLink>
+        <SUINavLink Href="@(new Uri(Navigation.BaseUri).AbsolutePath)" Match="NavLinkMatch.All" Title="@L["Nav.Home"].Value" Icon="dashboard" OnClick="@OnNavigate" />
     </div>
 
     @foreach (var section in NavigationSections)
     {
-        <div class="nav-section">
-            <span class="nav-section__label">@section.Key</span>
+        <SUINavGroup @key="section.Key" Class="nav-section" Title="@section.Key" Expanded="true">
             @foreach (var item in section)
             {
-                <NavLink class="nav-item" href="@item.Href">
-                    <SUIIcon Name="@item.Icon" />
-                    <span>@item.Title</span>
-                </NavLink>
+                <SUINavLink @key="item.Href" Href="@item.Href" Title="@item.Title" Icon="@item.Icon" OnClick="@OnNavigate" />
             }
-        </div>
+        </SUINavGroup>
     }
 </nav>
 
 <div class="sidebar-footer">
-    <NavLink class="nav-item" href="settings" Match="NavLinkMatch.All">
-        <SUIIcon Name="settings" />
-        <span>@L["Nav.Settings"]</span>
-    </NavLink>
+    <SUINavLink Href="settings" Match="NavLinkMatch.All" Title="@L["Nav.Settings"].Value" Icon="settings" OnClick="@OnNavigate" />
     <div class="sidebar-status">
         <span class="status-dot @(Overview?.IsSuccess is true ? "status-dot--success" : null)"
               aria-hidden="true"></span>
@@ -56,6 +48,9 @@
 
     [Parameter, EditorRequired]
     public string ServerHostName { get; set; } = string.Empty;
+
+    [Parameter]
+    public EventCallback<MouseEventArgs> OnNavigate { get; set; }
 
     private IEnumerable<IGrouping<string, ManagementModulePresentation>>
         NavigationSections =>

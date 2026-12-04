@@ -25,8 +25,8 @@
                            @ref="closeNavigationButton"
                            OnClick="CloseNavigationAsync" />
         </div>
-        <div class="sidebar-content" @onclick="CloseNavigationAsync">
-            <NavMenu Overview="@overviewResult" ServerHostName="@ServerHostName" />
+        <div class="sidebar-content">
+            <NavMenu Overview="@overviewResult" ServerHostName="@ServerHostName" OnNavigate="CloseNavigationAsync" />
         </div>
     </aside>
 
