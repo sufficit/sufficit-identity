@@ -88,12 +88,29 @@ global context and nothing else:
 Each node logged `added [SelfcheckIntegration]` and then `removed [SelfcheckIntegration]`. No
 service was restarted. The existing providers were offered throughout and after.
 
+Production proof of the directory loader, on the standby node only, with a throwaway plugin
+file `PluginCheck.Provider.dll` (one provider, endpoints on a name that never resolves) and its
+provider enabled through the Vault. The service was never restarted (active since 00:10 that day).
+
+| Step | Result |
+|---|---|
+| File on disk, provider enabled, file **not** allow-listed, 90 s | never offered |
+| Allow-listed with its SHA-256 | loaded and offered after 60 s; the other two nodes, without the file, never offered it |
+| Pin changed to a hash that does not match | unloaded, `hash_mismatch`, gone after 40 s |
+| Right pin again | loaded and offered after 60 s |
+| File made group-writable, right pin | refused, `writable`, not offered after 100 s |
+
+Afterwards the allow-list entry, the file, its folder and the Vault entries were removed; the
+node's settings were compared equal to the copy taken before the test, and the three nodes were
+back to the four existing providers with no error logged.
+
+The management API was called on a production node with a service credential that lacks the
+maintenance capability and answered 403.
+
 ## Limitations
 
-- The directory loader is covered by tests only. No plugin file has been installed on a
-  production node, so loading one there is unverified.
-- The two management calls were verified in tests and, in production, only as far as refusing an
-  anonymous caller.
+- The two management calls were verified in tests; in production only their refusals were
+  observed (401 anonymous, 403 without the capability), not an authorized answer.
 - Sign-in providers cannot be added as plugins or at runtime.
 - Each node converges on its own timer; the management refresh acts on the node that answers.
 - A third party building a plugin needs the contract assembly, which is not published as a
