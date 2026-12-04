@@ -123,8 +123,14 @@ Exercised on each node's local listener with a temporary management token holdin
   `proxy_http_version 1.1` (present in `helpers/nginx-identity.conf`), so the request was
   forwarded as HTTP/1.0 and refused before reaching any controller. The directive was added to
   both proxied locations of that site and nginx reloaded; a bodyless POST now reaches the
-  application there as on the other nodes. The mutual-TLS site of the same node has the same gap
-  and was left unchanged.
+  application there as on the other nodes, and the authorized bodyless refresh answers 200.
+- The same directive was then added wherever a proxied Identity location lacked it: the two
+  locations of that node's mutual-TLS site, and seven of eight locations on a second node (only
+  `location /` had it, so the management call was unaffected there, but a bodyless POST to the
+  token endpoint got an empty 400 instead of the application's JSON error). On that second node
+  `sites-enabled` holds a copy, not a link; both copies were updated and are identical. Each
+  change added lines only, passed `nginx -t` and was followed by a 200 from discovery. The third
+  node already matched `helpers/nginx-identity.conf`.
 
 ## Limitations
 
