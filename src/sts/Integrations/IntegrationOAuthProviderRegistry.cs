@@ -49,4 +49,18 @@ public sealed class IntegrationOAuthProviderRegistry
 
     internal string? ResolveStartupSecret(string name) =>
         SecretStore.GetSecretAsync(name).GetAwaiter().GetResult();
+
+    private volatile IReadOnlyDictionary<string, string> vaultSecrets = new Dictionary<string, string>();
+
+    /// <summary>The provider credentials last read from the Vault.</summary>
+    internal void ReplaceVaultSecrets(IReadOnlyDictionary<string, string> secrets) => vaultSecrets = secrets;
+
+    /// <summary>
+    /// A provider credential by its logical name: the node's own secret boundary first, then the
+    /// Vault as last read. Null when neither has it.
+    /// </summary>
+    public string? ResolveSecret(string name) =>
+        ResolveStartupSecret(name) is { } startup && !string.IsNullOrWhiteSpace(startup)
+            ? startup
+            : vaultSecrets.GetValueOrDefault(name);
 }

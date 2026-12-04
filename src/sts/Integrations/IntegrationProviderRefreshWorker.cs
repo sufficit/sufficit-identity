@@ -16,6 +16,36 @@ internal sealed class IntegrationProviderRefreshWorker(
 {
     public const string IntervalKey = "Sufficit:Identity:IntegrationProviders:RefreshSeconds";
 
+    /// <summary>
+    /// Runs before the server accepts requests, so a node whose provider credentials live only in
+    /// the Vault offers its providers from the first request, and a sign-in scheme without
+    /// credentials is never listed. Bounded: a slow or unreachable Vault does not hold the start.
+    /// </summary>
+    public override async Task StartAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (configuration.GetValue(IntervalKey, 60) > 0)
+            {
+                using var bounded = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                bounded.CancelAfter(TimeSpan.FromSeconds(15));
+                await runtime.RefreshAsync(bounded.Token);
+            }
+            else
+            {
+                await runtime.ReconcileSignInSchemesAsync(cancellationToken);
+            }
+        }
+        catch (Exception error) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning("Integration providers: the first refresh did not complete ({Error}); the timer retries.",
+                error.GetType().Name);
+            try { await runtime.ReconcileSignInSchemesAsync(cancellationToken); }
+            catch (Exception) when (!cancellationToken.IsCancellationRequested) { }
+        }
+        await base.StartAsync(cancellationToken);
+    }
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var seconds = configuration.GetValue(IntervalKey, 60);

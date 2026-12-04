@@ -54,28 +54,27 @@ public static partial class ServiceCollectionExtensions
     private static void AddExternalProviders(
         AuthenticationBuilder builder,
         IConfiguration configuration,
-        ISecretStore secretStore)
+        IntegrationOAuthProviderRegistry registry)
     {
         var section = configuration.GetSection("Sufficit:Identity:ExternalProviders");
         if (section is null) return;
 
+        // An enabled provider always registers its handler and options; the credentials are read
+        // when the options are built, from the node's secret boundary or from the Vault. The
+        // scheme is taken away while the credentials are missing (see ExternalSignInScheme).
+
         // Google
         var google = section.GetSection("Google");
-        var googleClientId = ResolveSecret(
-            secretStore,
-            "identity/external-providers/google/client-id");
-        var googleClientSecret = ResolveSecret(
-            secretStore,
-            "identity/external-providers/google/client-secret");
-        if (google.GetValue<bool>("Enabled")
-            && !string.IsNullOrWhiteSpace(googleClientId)
-            && !string.IsNullOrWhiteSpace(googleClientSecret))
+        if (google.GetValue<bool>("Enabled"))
         {
+            AddSignInScheme<Microsoft.AspNetCore.Authentication.Google.GoogleOptions,
+                Microsoft.AspNetCore.Authentication.Google.GoogleHandler>(
+                builder, Microsoft.AspNetCore.Authentication.Google.GoogleDefaults.AuthenticationScheme,
+                Microsoft.AspNetCore.Authentication.Google.GoogleDefaults.DisplayName, "google");
             builder.AddGoogle(options =>
             {
                 ConfigureExternalProvider(options);
-                options.ClientId = googleClientId!;
-                options.ClientSecret = googleClientSecret!;
+                ApplyCredentials(options, registry, "google");
                 // Use the ASP.NET Core default (/signin-google) to match the
                 // redirect URI already authorized in the Google Cloud Console.
                 // Only authoritative Gmail/Workspace proof can confirm or link
@@ -90,21 +89,16 @@ public static partial class ServiceCollectionExtensions
 
         // GitHub (requires AspNet.Security.OAuth.GitHub package in the host)
         var github = section.GetSection("GitHub");
-        var githubClientId = ResolveSecret(
-            secretStore,
-            "identity/external-providers/github/client-id");
-        var githubClientSecret = ResolveSecret(
-            secretStore,
-            "identity/external-providers/github/client-secret");
-        if (github.GetValue<bool>("Enabled")
-            && !string.IsNullOrWhiteSpace(githubClientId)
-            && !string.IsNullOrWhiteSpace(githubClientSecret))
+        if (github.GetValue<bool>("Enabled"))
         {
+            AddSignInScheme<AspNet.Security.OAuth.GitHub.GitHubAuthenticationOptions,
+                AspNet.Security.OAuth.GitHub.GitHubAuthenticationHandler>(
+                builder, AspNet.Security.OAuth.GitHub.GitHubAuthenticationDefaults.AuthenticationScheme,
+                AspNet.Security.OAuth.GitHub.GitHubAuthenticationDefaults.DisplayName, "github");
             builder.AddGitHub(options =>
             {
                 ConfigureExternalProvider(options);
-                options.ClientId = githubClientId!;
-                options.ClientSecret = githubClientSecret!;
+                ApplyCredentials(options, registry, "github");
                 options.Scope.Add("user:email");
                 // Use the ASP.NET Core default (/signin-github).
                 // Surface GitHub's email verification so the UI external-login
@@ -122,21 +116,16 @@ public static partial class ServiceCollectionExtensions
 
         // Facebook
         var facebook = section.GetSection("Facebook");
-        var facebookClientId = ResolveSecret(
-            secretStore,
-            "identity/external-providers/facebook/client-id");
-        var facebookSecret = ResolveSecret(
-            secretStore,
-            "identity/external-providers/facebook/client-secret");
-        if (facebook.GetValue<bool>("Enabled")
-            && !string.IsNullOrWhiteSpace(facebookClientId)
-            && !string.IsNullOrWhiteSpace(facebookSecret))
+        if (facebook.GetValue<bool>("Enabled"))
         {
+            AddSignInScheme<Microsoft.AspNetCore.Authentication.Facebook.FacebookOptions,
+                Microsoft.AspNetCore.Authentication.Facebook.FacebookHandler>(
+                builder, Microsoft.AspNetCore.Authentication.Facebook.FacebookDefaults.AuthenticationScheme,
+                Microsoft.AspNetCore.Authentication.Facebook.FacebookDefaults.DisplayName, "facebook");
             builder.AddFacebook(options =>
             {
                 ConfigureExternalProvider(options);
-                options.ClientId = facebookClientId!;
-                options.ClientSecret = facebookSecret!;
+                ApplyCredentials(options, registry, "facebook");
 
                 // Force the Meta Graph API version to v22.0 (the package's
                 // built-in default of v14.0 is deprecated and Meta now rejects
@@ -244,6 +233,24 @@ public static partial class ServiceCollectionExtensions
     /// to the login page with the original local return URL so the user can
     /// start a fresh challenge instead.
     /// </summary>
+    private static void AddSignInScheme<TOptions, THandler>(
+        AuthenticationBuilder builder, string scheme, string displayName, string secretKey)
+        where TOptions : OAuthOptions, new()
+        where THandler : OAuthHandler<TOptions> =>
+        builder.Services.AddSingleton(new ExternalSignInScheme(
+            scheme, displayName, typeof(THandler),
+            $"identity/external-providers/{secretKey}/client-id",
+            $"identity/external-providers/{secretKey}/client-secret",
+            provider => provider.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitorCache<TOptions>>()
+                .TryRemove(scheme)));
+
+    private static void ApplyCredentials(
+        OAuthOptions options, IntegrationOAuthProviderRegistry registry, string secretKey)
+    {
+        options.ClientId = registry.ResolveSecret($"identity/external-providers/{secretKey}/client-id") ?? string.Empty;
+        options.ClientSecret = registry.ResolveSecret($"identity/external-providers/{secretKey}/client-secret") ?? string.Empty;
+    }
+
     internal static void ConfigureExternalProvider(OAuthOptions options)
     {
         // The external cookie is also the short-lived handoff used by the

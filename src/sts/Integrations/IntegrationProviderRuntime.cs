@@ -12,18 +12,21 @@ namespace Sufficit.Identity.STS.Integrations;
 /// configuration, the compiled-in and directory plugins, and the Vault's definitions and
 /// credentials. Each refresh recomputes the provider set, swaps the registry's snapshot and makes
 /// the broker-only authentication schemes follow it: added when a provider becomes available,
-/// rebuilt when its credentials or settings change, removed when it goes away.
+/// rebuilt when its credentials or settings change, removed when it goes away. The sign-in
+/// schemes follow their credentials the same way.
 /// <para>
 /// Only schemes this class manages are ever touched. A Vault that cannot be read keeps its last
 /// contribution, so an outage never removes a provider that was working.
 /// </para>
 /// </summary>
-public sealed class IntegrationProviderRuntime(
+public sealed partial class IntegrationProviderRuntime(
     IntegrationOAuthProviderRegistry registry,
     IntegrationProviderPluginLoader plugins,
     IntegrationProviderVaultSource vault,
     IAuthenticationSchemeProvider schemes,
     IOptionsMonitorCache<OAuthOptions> optionsCache,
+    IEnumerable<ExternalSignInScheme> signInSchemes,
+    IServiceProvider services,
     ILogger<IntegrationProviderRuntime> logger)
 {
     private readonly SemaphoreSlim gate = new(1, 1);
@@ -60,14 +63,12 @@ public sealed class IntegrationProviderRuntime(
                 .Build();
             // The plugin allow-list comes from the node's own configuration only.
             var loaded = plugins.Load(registry.Configuration);
-            var secrets = overlay.Secrets;
+            // The node's own secret boundary first, then the Vault.
+            registry.ReplaceVaultSecrets(overlay.Secrets);
             IntegrationOAuthProviderSnapshot next;
             try
             {
-                next = IntegrationOAuthProviderSnapshot.Compute(
-                    effective,
-                    name => registry.ResolveStartupSecret(name) ?? secrets.GetValueOrDefault(name),
-                    loaded);
+                next = IntegrationOAuthProviderSnapshot.Compute(effective, registry.ResolveSecret, loaded);
             }
             finally
             {
@@ -109,6 +110,8 @@ public sealed class IntegrationProviderRuntime(
                 }
                 managed[name] = scheme.Fingerprint;
             }
+
+            await ReconcileSignInSchemesAsync(added, rebuilt, removed);
 
             if (added.Count + rebuilt.Count + removed.Count > 0)
                 logger.LogInformation(

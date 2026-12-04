@@ -62,7 +62,7 @@ secrets are all derived from it, so the providers cannot drift apart.
 
 | Kind | Scheme registered by | Offered on the sign-in page |
 |---|---|---|
-| Sign-in provider (Google, GitHub) | its sign-in package, at startup | yes |
+| Sign-in provider (Google, GitHub, Facebook) | its sign-in package; the scheme exists only while its credentials resolve | yes |
 | Broker-only provider (GitLab, Discord, plugins, configuration-only) | the descriptor, with no display name | no |
 
 Where a broker-only provider can come from, in precedence order (a later source never redefines a
@@ -172,8 +172,18 @@ Both describe one node; the others follow on their own timer. Neither answer car
 
 Delivery record: [integration providers as runtime plugins](../activities/202612040018-integration-provider-plugins.md).
 
-Out of scope: sign-in providers keep their compiled-in registration, because signing in with them
-involves account-linking and e-mail-verification rules that live in the server.
+Sign-in providers keep their compiled-in registration, because signing in with them involves
+account-linking and e-mail-verification rules that live in the server; a sign-in provider cannot
+be added as a plugin or from a Vault definition. Their **credentials** follow the same rule as
+every other provider: the node's secret boundary first, then
+`identity/external-providers/<google|github|facebook>/client-id` and `client-secret` in the
+Vault's global context. An enabled sign-in provider is offered on the sign-in page only while both
+credentials resolve; the scheme is added, rebuilt on rotation and removed by the same refresh.
+
+The first refresh runs while the server starts, before it accepts requests and bounded to 15
+seconds, so a deployment that keeps provider credentials only in the Vault offers its providers
+from the first request. If the Vault cannot be read then, the providers whose credentials are
+only there stay absent until a later refresh succeeds.
 
 ## Delegates
 

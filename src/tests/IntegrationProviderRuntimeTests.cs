@@ -216,4 +216,57 @@ public sealed class IntegrationProviderRuntimeTests
         Assert.DoesNotContain("top-secret-value", body + await refreshed.Content.ReadAsStringAsync());
         Assert.DoesNotContain("acme-client", body);
     }
+
+    [Fact]
+    public async Task A_sign_in_provider_follows_credentials_kept_only_in_the_Vault()
+    {
+        const string id = "identity/external-providers/google/client-id";
+        const string secret = "identity/external-providers/google/client-secret";
+        var factory = new ManagementTestFactory(
+            extraConfiguration: new Dictionary<string, string?>
+            {
+                ["Sufficit:Identity:IntegrationProviders:RefreshSeconds"] = "0",
+                // Enabled, with no credential on the node itself.
+                ["Sufficit:Identity:ExternalProviders:Google:Enabled"] = "true",
+            },
+            enablePersonalVaultTestSurface: true);
+        await ((IAsyncLifetime)factory).InitializeAsync();
+        await using var disposal = factory;
+        using var client = factory.CreateClient();
+        var runtime = factory.Services.GetRequiredService<IntegrationProviderRuntime>();
+        var schemes = factory.Services.GetRequiredService<IAuthenticationSchemeProvider>();
+        var options = factory.Services.GetRequiredService<
+            IOptionsMonitor<Microsoft.AspNetCore.Authentication.Google.GoogleOptions>>();
+
+        // No credential anywhere: the sign-in button must not exist.
+        Assert.Null(await schemes.GetSchemeAsync("Google"));
+
+        await PutAsync(factory, id, "vault-client");
+        await PutAsync(factory, secret, "first-secret");
+        var added = await runtime.RefreshAsync();
+        Assert.Contains("Google", added.SchemesAdded);
+        var scheme = await schemes.GetSchemeAsync("Google");
+        Assert.NotNull(scheme);
+        Assert.Equal("Google", scheme!.DisplayName);
+        Assert.Equal(typeof(Microsoft.AspNetCore.Authentication.Google.GoogleHandler), scheme.HandlerType);
+        var built = options.Get("Google");
+        Assert.Equal("vault-client", built.ClientId);
+        Assert.Equal("first-secret", built.ClientSecret);
+        Assert.NotNull(built.StateDataFormat);
+        Assert.False(string.IsNullOrEmpty(built.SignInScheme));
+
+        var idle = await runtime.RefreshAsync();
+        Assert.Empty(idle.SchemesAdded);
+        Assert.Empty(idle.SchemesRebuilt);
+
+        await PutAsync(factory, secret, "second-secret");
+        var rotated = await runtime.RefreshAsync();
+        Assert.Contains("Google", rotated.SchemesRebuilt);
+        Assert.Equal("second-secret", options.Get("Google").ClientSecret);
+
+        await DeleteAsync(factory, secret);
+        var removed = await runtime.RefreshAsync();
+        Assert.Contains("Google", removed.SchemesRemoved);
+        Assert.Null(await schemes.GetSchemeAsync("Google"));
+    }
 }

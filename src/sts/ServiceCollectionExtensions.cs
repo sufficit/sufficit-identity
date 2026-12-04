@@ -710,7 +710,7 @@ public static partial class ServiceCollectionExtensions
         services.AddHttpClient("identity-integration-oauth", client =>
             client.Timeout = TimeSpan.FromSeconds(30));
         var externalBuilder = services.AddAuthentication();
-        AddExternalProviders(externalBuilder, configuration, startupSecretStore);
+        AddExternalProviders(externalBuilder, configuration, integrationProviders);
         AddBrokerOnlyProviders(externalBuilder, integrationProviders);
 
         // ---- OpenIddict (Core + Server + Validation) ----
