@@ -107,10 +107,27 @@ back to the four existing providers with no error logged.
 The management API was called on a production node with a service credential that lacks the
 maintenance capability and answered 403.
 
+## Authorized management calls in production (2026-12-04)
+
+Exercised on each node's local listener with a temporary management token holding
+`identity.maintenance.read` and `identity.maintenance.manage`:
+
+- `GET /api/integration-providers` answered 200 on the three nodes with the same four entries:
+  `discord` (plugin, broker), `gitlab` (plugin, broker), `github` and `google-workspace`
+  (built-in, sign-in); all available with their scheme registered, the last refresh reporting a
+  successful Vault read. No client identifier, secret or token appears in the answer.
+- `POST /api/integration-providers/refresh` answered 200 with a new refresh time and no scheme
+  added, rebuilt or removed.
+- On one node the same call first answered 400 with an empty body when sent without a body and
+  without `Content-Length`. The cause was that node's nginx site, not the application: it lacked
+  `proxy_http_version 1.1` (present in `helpers/nginx-identity.conf`), so the request was
+  forwarded as HTTP/1.0 and refused before reaching any controller. The directive was added to
+  both proxied locations of that site and nginx reloaded; a bodyless POST now reaches the
+  application there as on the other nodes. The mutual-TLS site of the same node has the same gap
+  and was left unchanged.
+
 ## Limitations
 
-- The two management calls were verified in tests; in production only their refusals were
-  observed (401 anonymous, 403 without the capability), not an authorized answer.
 - Sign-in providers cannot be added as plugins or at runtime.
 - Each node converges on its own timer; the management refresh acts on the node that answers.
 - A third party building a plugin needs the contract assembly, which is not published as a
