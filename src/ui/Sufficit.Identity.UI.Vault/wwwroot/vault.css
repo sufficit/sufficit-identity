@@ -1,20 +1,6 @@
-/* The public UI also links this sheet. Scope page styles to a document with
-   a Vault layout and component styles to the Vault layout itself. */
-@media (hover: hover) and (pointer: fine) {
-    html:has(.vault-layout) {
-        overflow-y: scroll;
-        scrollbar-gutter: stable;
-    }
-}
-
-/* An explicitly sized native scrollbar stays visible in Chromium desktop
-   configurations that otherwise use a transient overlay scrollbar. */
-@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
-    html:has(.vault-layout)::-webkit-scrollbar { width: 12px; }
-    html:has(.vault-layout)::-webkit-scrollbar-track { background: var(--sui-surface-2, #f5f6f8); }
-    html:has(.vault-layout)::-webkit-scrollbar-thumb { background: var(--sui-text-secondary, #60636b); }
-}
-
+/* This sheet is also linked by the public UI on every page (login, consent,
+   account), so nothing here may target :root, * or bare elements: every rule
+   stays under .vault-layout. */
 .vault-layout {
     --vault-bg: #f5f6f8;
     --vault-surface: #fff;
