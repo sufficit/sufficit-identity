@@ -132,6 +132,17 @@ Exercised on each node's local listener with a temporary management token holdin
   change added lines only, passed `nginx -t` and was followed by a 200 from discovery. The third
   node already matched `helpers/nginx-identity.conf`.
 
+## Discord credentials moved to the global Vault (2026-12-04)
+
+The Discord client id and secret had been placed in each node's environment file to make the
+provider available before runtime providers existed. With the runtime reading
+`identity/external-providers/<id>/client-id` and `client-secret` from the global Vault, the two
+environment lines were removed on the three nodes, one node at a time, and the service restarted.
+On each node the provider was unavailable only until the first refresh (9 to 12 seconds after the
+restart) and then answered as before; the process environment holds no Discord credential, and
+the public endpoint answered consistently afterwards. GitLab and the sign-in providers still take
+their credentials from the environment file.
+
 ## Limitations
 
 - Sign-in providers cannot be added as plugins or at runtime.
