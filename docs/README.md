@@ -39,6 +39,8 @@ accounts for all 105 original items, seven closure criteria and the operational 
 
 ## Completed work (activities/)
 
+- [Management navigation and Vault scrolling in production](activities/202612040339-management-vault-production-rollout.md)
+
 - [Vault document scrolling](activities/202612040330-vault-document-scroll.md)
 
 - [Management navigation with SUI](activities/202612040318-management-sui-navigation.md)
