@@ -144,9 +144,70 @@ No production account was created to test the second-factor prompt end to end
 - Account owners must reset the two accounts' authenticators (enrolled by the
   attacker) through the administrative MFA reset before unlocking them, and
   rotate the passwords of all 18 accounts.
-- Enrolling the first authenticator needs only a password session. An attacker
+- ~~Enrolling the first authenticator needs only a password session. An attacker
   holding a password can enroll a second factor and lock the owner out.
   Requiring an email-confirmed step for first enrollment is worth a separate
-  decision.
+  decision.~~ Resolved — see *Email-confirmed first authenticator enrollment*
+  below.
 - The breached-password check applies only when a password is set or changed.
   Existing weak passwords (such as `123456`) stay until each owner changes them.
+
+## Email-confirmed first authenticator enrollment
+
+The incident's second half — the attacker enrolled their own authenticator on
+accounts that had none, from a password-only session — is now closed. Enabling
+the first authenticator requires proving control of the account's e-mail, so a
+stolen password alone can no longer add a second factor.
+
+### Design
+
+- Enrollment runs through one choke point, `AspNetCoreIdentityAccountTwoFactorService`.
+  `EnableAsync` is the only code path that calls `SetTwoFactorEnabledAsync(user, true)`;
+  management, SCIM, MCP and OpenIddict userinfo only read or disable 2FA, so
+  there is no lower-level endpoint to bypass.
+- `BeginSetupAsync` now refuses an account without a confirmed e-mail
+  (`two-factor-email-unconfirmed`), prepares the authenticator key, then
+  dispatches a confirmation code with ASP.NET Identity's e-mail token provider
+  (`TokenOptions.DefaultEmailProvider`, purpose `enable-two-factor`) — a short
+  security-stamp-bound TOTP. A delivery failure is surfaced
+  (`two-factor-email-send-failed`) so the user can retry.
+- `EnableAsync(principal, authenticatorCode, emailConfirmationCode)` verifies
+  the e-mail code BEFORE the authenticator code, so the key is accepted only
+  after the e-mail is proven. Missing/invalid e-mail proof returns
+  `two-factor-email-code-required` / `two-factor-email-code-invalid` and 2FA
+  stays off.
+- The manage UI (`Pages/Manage/TwoFactor.razor`) collects the e-mail code
+  alongside the authenticator code and offers a "resend code" action (a fresh
+  `BeginSetupAsync`), since the provider code is valid for only a few minutes.
+
+### Decisions
+
+- The requirement is scoped to enrollment. Normal 2FA *login* is untouched (no
+  per-login e-mail round-trip). Recovery-code regeneration, disabling and
+  authenticator reset keep their existing step-up behaviour; they require an
+  already-enabled account and so are not a first-enrollment surface.
+- Accounts that already have 2FA are unaffected: `EnableAsync` short-circuits on
+  the already-enabled guard before the e-mail gate.
+- Re-enrollment after an administrative MFA reset also requires the e-mail proof
+  (uniform, no bypass). The admin-reset recovery flow is unchanged otherwise.
+- An unconfirmed e-mail is handled gracefully: enrollment is refused with a
+  message directing the user to confirm their e-mail first, rather than failing
+  opaquely.
+
+### Validation
+
+- `AccountTwoFactorServiceTests`: a correct authenticator code with no e-mail
+  code is rejected and 2FA stays off; a wrong e-mail code is rejected; the code
+  actually e-mailed by `BeginSetupAsync` (captured end to end via a recording
+  sender and parsed from the message) enables 2FA with the authenticator code;
+  enrollment is refused when the account e-mail is unconfirmed. Existing
+  enable/repeat/reset/recovery tests updated to supply the e-mail proof.
+- Normal 2FA login remains covered by `TwoFactorSignInEnforcementTests`
+  (unchanged).
+- Full suite: 2372 passed, 20 skipped (external MariaDB/Redis/NATS fixtures),
+  0 failed.
+
+### Deployment
+
+Pending — see the task report. To be filled with the release id, archive
+digest, rollback baseline and per-node health once rolled out.

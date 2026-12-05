@@ -387,6 +387,15 @@
   <data name="ManageTwoFactor.Error.InvalidCode" xml:space="preserve"><value>O código é inválido ou expirou. Ative data e hora automáticas no celular, aguarde o próximo código e tente novamente.</value></data>
   <data name="ManageTwoFactor.Error.SetupRequired" xml:space="preserve"><value>Inicie a configuração do aplicativo autenticador antes de confirmar o código.</value></data>
   <data name="ManageTwoFactor.Error.RecoveryCodes" xml:space="preserve"><value>A alteração foi salva, mas não foi possível gerar os códigos de recuperação. Gere novos códigos antes de sair.</value></data>
+  <data name="ManageTwoFactor.EmailCode" xml:space="preserve"><value>Código de confirmação por e-mail</value></data>
+  <data name="ManageTwoFactor.EmailCodeHint" xml:space="preserve"><value>Enviamos um código de confirmação para o seu e-mail. Digite-o junto com o código do autenticador para ativar a verificação em duas etapas.</value></data>
+  <data name="ManageTwoFactor.EmailCodeRequired" xml:space="preserve"><value>Digite o código de confirmação enviado ao seu e-mail.</value></data>
+  <data name="ManageTwoFactor.ResendEmailCode" xml:space="preserve"><value>Reenviar código por e-mail</value></data>
+  <data name="ManageTwoFactor.ResendEmailCodeSuccess" xml:space="preserve"><value>Um novo código de confirmação foi enviado ao seu e-mail.</value></data>
+  <data name="ManageTwoFactor.Error.EmailUnconfirmed" xml:space="preserve"><value>Confirme o e-mail da sua conta antes de ativar a verificação em duas etapas.</value></data>
+  <data name="ManageTwoFactor.Error.EmailCodeRequired" xml:space="preserve"><value>Digite o código de confirmação enviado ao seu e-mail.</value></data>
+  <data name="ManageTwoFactor.Error.EmailCodeInvalid" xml:space="preserve"><value>O código de confirmação por e-mail é inválido ou expirou. Solicite um novo código e tente novamente.</value></data>
+  <data name="ManageTwoFactor.Error.EmailSendFailed" xml:space="preserve"><value>Não foi possível enviar o código de confirmação ao seu e-mail. Tente novamente.</value></data>
 
   <!-- ===== Scope display names (consent screen) ===== -->
   <data name="Scope.openid.Name" xml:space="preserve"><value>Seu identificador</value></data>

@@ -1,9 +1,13 @@
 using System.Security.Claims;
 using System.Security.Cryptography;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Sufficit.Identity.Core.Entities;
 using Sufficit.Identity.Application.Accounts;
 using Sufficit.Identity.STS;
@@ -74,11 +78,14 @@ public sealed class AccountTwoFactorServiceTests(
         var started = await service.BeginSetupAsync(principal);
         var key = Assert.IsType<AccountAuthenticatorSetup>(
             started.State?.AuthenticatorSetup).SharedKey;
+        Assert.True(started.State?.EmailConfirmationRequired);
         var code = CurrentAuthenticatorCode(key);
+        var emailCode = await EnrollmentEmailCodeAsync(users, user);
 
         var enabled = await service.EnableAsync(
             principal,
-            $"{code[..3]}-{code[3..]}");
+            $"{code[..3]}-{code[3..]}",
+            emailCode);
 
         Assert.True(enabled.Succeeded);
         Assert.True(enabled.State?.IsEnabled);
@@ -110,7 +117,8 @@ public sealed class AccountTwoFactorServiceTests(
 
         var enabled = await service.EnableAsync(
             principal,
-            CurrentAuthenticatorCode(key));
+            CurrentAuthenticatorCode(key),
+            await EnrollmentEmailCodeAsync(users, user));
 
         Assert.True(context.Response.HasStarted);
         Assert.True(enabled.Succeeded);
@@ -131,7 +139,12 @@ public sealed class AccountTwoFactorServiceTests(
         var principal = PrincipalFor(user);
         Assert.True((await service.BeginSetupAsync(principal)).Succeeded);
 
-        var result = await service.EnableAsync(principal, "12-abcd");
+        // A valid e-mail proof so the request reaches (and fails) the
+        // authenticator-code check instead of short-circuiting on the e-mail gate.
+        var result = await service.EnableAsync(
+            principal,
+            "12-abcd",
+            await EnrollmentEmailCodeAsync(users, user));
 
         Assert.False(result.Succeeded);
         Assert.Contains(
@@ -159,10 +172,13 @@ public sealed class AccountTwoFactorServiceTests(
         var key = Assert.IsType<AccountAuthenticatorSetup>(
             started.State?.AuthenticatorSetup).SharedKey;
         var code = CurrentAuthenticatorCode(key);
+        var emailCode = await EnrollmentEmailCodeAsync(users, user);
 
-        Assert.True((await service.EnableAsync(principal, code)).Succeeded);
+        Assert.True((await service.EnableAsync(principal, code, emailCode)).Succeeded);
 
-        var repeated = await service.EnableAsync(principal, code);
+        // The already-enabled guard runs before the e-mail gate, so the second
+        // attempt reports the authoritative state regardless of the codes.
+        var repeated = await service.EnableAsync(principal, code, emailCode);
 
         Assert.False(repeated.Succeeded);
         Assert.True(repeated.State?.IsEnabled);
@@ -185,7 +201,8 @@ public sealed class AccountTwoFactorServiceTests(
         var originalKey = started.State?.AuthenticatorSetup?.SharedKey;
         Assert.False(string.IsNullOrWhiteSpace(originalKey));
         var code = CurrentAuthenticatorCode(originalKey!);
-        var enabled = await service.EnableAsync(principal, code);
+        var enabled = await service.EnableAsync(
+            principal, code, await EnrollmentEmailCodeAsync(users, user));
         Assert.True(enabled.Succeeded);
 
         var regenerated = await service.GenerateRecoveryCodesAsync(principal);
@@ -217,6 +234,127 @@ public sealed class AccountTwoFactorServiceTests(
     }
 
     [Fact]
+    public async Task First_time_enrollment_emails_a_code_that_enables_two_factor()
+    {
+        // End-to-end proof the e-mail step is real: BeginSetup dispatches a code
+        // to the account address, and THAT code (parsed from the message) is
+        // what EnableAsync accepts. A RecordingEmailSender replaces the default
+        // logging sender for this host, sharing the collection's SQLite file.
+        var email = new RecordingEmailSender();
+        using var host = factory.WithWebHostBuilder(builder =>
+            builder.ConfigureServices(services =>
+                services.Replace(ServiceDescriptor.Singleton<IEmailSender>(email))));
+        await using var scope = host.Services.CreateAsyncScope();
+        var users = scope.ServiceProvider
+            .GetRequiredService<UserManager<ApplicationUser>>();
+        var service = scope.ServiceProvider
+            .GetRequiredService<IAccountTwoFactorService>();
+        var user = await CreateUserAsync(users);
+        var principal = PrincipalFor(user);
+
+        var started = await service.BeginSetupAsync(principal);
+
+        Assert.True(started.Succeeded);
+        Assert.True(started.State?.EmailConfirmationRequired);
+        var message = Assert.Single(email.Messages);
+        Assert.Equal(user.Email, message.Recipient);
+        var emailedCode = Assert.Single(
+            Regex.Matches(message.Body, @"\d{6}")
+                .Select(match => match.Value)
+                .Distinct(StringComparer.Ordinal));
+
+        var key = Assert.IsType<AccountAuthenticatorSetup>(
+            started.State?.AuthenticatorSetup).SharedKey;
+        var enabled = await service.EnableAsync(
+            principal,
+            CurrentAuthenticatorCode(key),
+            emailedCode);
+
+        Assert.True(enabled.Succeeded);
+        Assert.True(enabled.State?.IsEnabled);
+        Assert.True(await users.GetTwoFactorEnabledAsync(user));
+    }
+
+    [Fact]
+    public async Task Enable_without_the_email_code_is_rejected_and_leaves_two_factor_off()
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var users = scope.ServiceProvider
+            .GetRequiredService<UserManager<ApplicationUser>>();
+        var service = scope.ServiceProvider
+            .GetRequiredService<IAccountTwoFactorService>();
+        var user = await CreateUserAsync(users);
+        var principal = PrincipalFor(user);
+        var started = await service.BeginSetupAsync(principal);
+        var key = Assert.IsType<AccountAuthenticatorSetup>(
+            started.State?.AuthenticatorSetup).SharedKey;
+
+        // A correct authenticator code alone — exactly what a password-only
+        // attacker can produce after scanning the QR — must not be enough.
+        var result = await service.EnableAsync(
+            principal,
+            CurrentAuthenticatorCode(key),
+            "   ");
+
+        Assert.False(result.Succeeded);
+        Assert.Contains(
+            result.Errors,
+            error => error.Code == "two-factor-email-code-required");
+        Assert.False(await users.GetTwoFactorEnabledAsync(user));
+    }
+
+    [Fact]
+    public async Task Enable_with_a_wrong_email_code_is_rejected_and_leaves_two_factor_off()
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var users = scope.ServiceProvider
+            .GetRequiredService<UserManager<ApplicationUser>>();
+        var service = scope.ServiceProvider
+            .GetRequiredService<IAccountTwoFactorService>();
+        var user = await CreateUserAsync(users);
+        var principal = PrincipalFor(user);
+        var started = await service.BeginSetupAsync(principal);
+        var key = Assert.IsType<AccountAuthenticatorSetup>(
+            started.State?.AuthenticatorSetup).SharedKey;
+        var valid = await EnrollmentEmailCodeAsync(users, user);
+        var wrong = valid == "000000" ? "111111" : "000000";
+
+        var result = await service.EnableAsync(
+            principal,
+            CurrentAuthenticatorCode(key),
+            wrong);
+
+        Assert.False(result.Succeeded);
+        Assert.Contains(
+            result.Errors,
+            error => error.Code == "two-factor-email-code-invalid");
+        Assert.False(await users.GetTwoFactorEnabledAsync(user));
+    }
+
+    [Fact]
+    public async Task Enrollment_requires_a_confirmed_account_email()
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var users = scope.ServiceProvider
+            .GetRequiredService<UserManager<ApplicationUser>>();
+        var service = scope.ServiceProvider
+            .GetRequiredService<IAccountTwoFactorService>();
+        var user = await CreateUserAsync(users);
+        user.EmailConfirmed = false;
+        Assert.True((await users.UpdateAsync(user)).Succeeded);
+        var principal = PrincipalFor(user);
+
+        var started = await service.BeginSetupAsync(principal);
+
+        Assert.False(started.Succeeded);
+        Assert.Contains(
+            started.Errors,
+            error => error.Code == "two-factor-email-unconfirmed");
+        Assert.Null(started.State?.AuthenticatorSetup);
+        Assert.False(await users.GetTwoFactorEnabledAsync(user));
+    }
+
+    [Fact]
     public async Task Unauthenticated_principals_fail_closed()
     {
         await using var scope = factory.Services.CreateAsyncScope();
@@ -228,7 +366,7 @@ public sealed class AccountTwoFactorServiceTests(
         var results = new[]
         {
             await service.BeginSetupAsync(anonymous),
-            await service.EnableAsync(anonymous, "123456"),
+            await service.EnableAsync(anonymous, "123456", "123456"),
             await service.GenerateRecoveryCodesAsync(anonymous),
             await service.ResetAuthenticatorAsync(anonymous),
             await service.DisableAsync(anonymous),
@@ -256,13 +394,19 @@ public sealed class AccountTwoFactorServiceTests(
         var principal = PrincipalFor(user);
         var started = await service.BeginSetupAsync(principal);
         Assert.True(started.State?.RequiresReenrollment);
-        var invalid = await service.EnableAsync(principal, "invalid");
+        // Valid e-mail proof so the invalid authenticator code is what is
+        // rejected: re-enrollment after an admin reset still demands the proof.
+        var invalid = await service.EnableAsync(
+            principal, "invalid", await EnrollmentEmailCodeAsync(users, user));
         Assert.False(invalid.Succeeded);
         Assert.True(invalid.State?.RequiresReenrollment);
         var disabled = await service.DisableAsync(principal);
         Assert.True(disabled.State?.RequiresReenrollment);
         var key = Assert.IsType<AccountAuthenticatorSetup>(started.State?.AuthenticatorSetup).SharedKey;
-        var enabled = await service.EnableAsync(principal, CurrentAuthenticatorCode(key));
+        var enabled = await service.EnableAsync(
+            principal,
+            CurrentAuthenticatorCode(key),
+            await EnrollmentEmailCodeAsync(users, user));
         Assert.True(enabled.Succeeded);
         Assert.False(enabled.State?.RequiresReenrollment);
         Assert.Equal(10, enabled.RecoveryCodes.Count);
@@ -274,6 +418,18 @@ public sealed class AccountTwoFactorServiceTests(
             users,
             $"two-factor-{Guid.NewGuid():N}",
             TestDataSeeder.DefaultPassword);
+
+    // Mirrors how the production service dispatches the enrollment proof: the
+    // same ASP.NET Identity e-mail token provider and purpose. Generating it
+    // here proves a genuine provider code is accepted (and must be present),
+    // the way CurrentAuthenticatorCode proves a genuine TOTP is accepted.
+    private static Task<string> EnrollmentEmailCodeAsync(
+        UserManager<ApplicationUser> users,
+        ApplicationUser user) =>
+        users.GenerateUserTokenAsync(
+            user,
+            TokenOptions.DefaultEmailProvider,
+            AspNetCoreIdentityAccountTwoFactorService.EnrollmentEmailPurpose);
 
     private static ClaimsPrincipal PrincipalFor(ApplicationUser user) =>
         new(
@@ -334,6 +490,19 @@ public sealed class AccountTwoFactorServiceTests(
         }
 
         return output.ToArray();
+    }
+
+    private sealed record RecordedEmail(string Recipient, string Subject, string Body);
+
+    private sealed class RecordingEmailSender : IEmailSender
+    {
+        public List<RecordedEmail> Messages { get; } = [];
+
+        public Task SendEmailAsync(string email, string subject, string htmlMessage)
+        {
+            Messages.Add(new RecordedEmail(email, subject, htmlMessage));
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class StartedHttpResponseFeature : IHttpResponseFeature

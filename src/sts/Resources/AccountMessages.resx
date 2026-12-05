@@ -6,6 +6,8 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="ConfirmEmail.Subject" xml:space="preserve"><value>Confirm your email — {0}</value></data>
   <data name="ConfirmEmail.Body" xml:space="preserve"><value>Confirm your account by &lt;a href="{0}"&gt;clicking here&lt;/a&gt;.</value></data>
+  <data name="EnableTwoFactor.Subject" xml:space="preserve"><value>Confirm two-factor setup — {0}</value></data>
+  <data name="EnableTwoFactor.Body" xml:space="preserve"><value>Use this code to turn on two-factor authentication: &lt;strong&gt;{0}&lt;/strong&gt;. It expires in a few minutes. If you did not start this, change your password now and contact support.</value></data>
   <data name="ResetPassword.Subject" xml:space="preserve"><value>Reset your password — {0}</value></data>
   <data name="ResetPassword.Body" xml:space="preserve"><value>Reset your password by &lt;a href="{0}"&gt;clicking here&lt;/a&gt;.</value></data>
   <data name="ExternalLink.Subject" xml:space="preserve"><value>Confirm your email — {0}</value></data>

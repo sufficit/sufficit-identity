@@ -1,10 +1,13 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.UI.Services;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Sufficit.Identity.Core.Entities;
 using Sufficit.Identity.Core.Services;
 using Sufficit.Identity.Application.Accounts;
 using Sufficit.Identity.Application.Security;
+using Sufficit.Identity.STS.Resources;
 
 namespace Sufficit.Identity.STS;
 
@@ -18,9 +21,19 @@ public sealed class AspNetCoreIdentityAccountTwoFactorService(
     IAssuranceLevelResolver assuranceLevelResolver,
     TwoFactorOptions options,
     ProductBrandingOptions branding,
+    IEmailSender emailSender,
+    IStringLocalizer<AccountMessages> messages,
     ILogger<AspNetCoreIdentityAccountTwoFactorService> logger)
     : IAccountTwoFactorService
 {
+    /// <summary>
+    /// Purpose bound to the e-mail confirmation code that gates first-time
+    /// authenticator enrollment. The code is produced by ASP.NET Identity's
+    /// e-mail token provider (<see cref="TokenOptions.DefaultEmailProvider"/>),
+    /// a short security-stamp-bound TOTP valid for a few minutes.
+    /// </summary>
+    internal const string EnrollmentEmailPurpose = "enable-two-factor";
+
     public async Task<AccountTwoFactorOverview?> GetOverviewAsync(
         ClaimsPrincipal principal,
         CancellationToken cancellationToken = default)
@@ -61,6 +74,18 @@ public sealed class AspNetCoreIdentityAccountTwoFactorService(
                 await BuildOverviewAsync(user, cancellationToken));
         }
 
+        // A stolen password must not be enough to enroll a second factor
+        // (incident 2026-12-05). Enrollment proves control of the account's
+        // e-mail; without a confirmed address there is nothing to prove it
+        // against, so refuse and point the user at e-mail confirmation first.
+        if (!await userManager.IsEmailConfirmedAsync(user))
+        {
+            return AccountTwoFactorResult.Failure(
+                "two-factor-email-unconfirmed",
+                "Confirm your account e-mail before enabling two-factor authentication.",
+                await BuildOverviewAsync(user, cancellationToken));
+        }
+
         var key = await userManager.GetAuthenticatorKeyAsync(user);
         if (string.IsNullOrWhiteSpace(key))
         {
@@ -83,9 +108,21 @@ public sealed class AspNetCoreIdentityAccountTwoFactorService(
                 "The authenticator key could not be prepared.");
         }
 
+        // Dispatch the e-mail proof AFTER the key is ready (its security stamp
+        // is stable from here until EnableAsync verifies the code). A delivery
+        // failure is surfaced so the user can retry rather than reach a confirm
+        // screen with no code in their inbox.
+        if (!await SendEnrollmentConfirmationAsync(user, cancellationToken))
+        {
+            return AccountTwoFactorResult.Failure(
+                "two-factor-email-send-failed",
+                "The confirmation code could not be sent to your e-mail. Try again.",
+                await BuildOverviewAsync(user, cancellationToken));
+        }
+
         var state = await BuildOverviewAsync(user, cancellationToken);
         logger.LogInformation(
-            "User {UserId} began authenticator setup.",
+            "User {UserId} began authenticator setup and was sent an e-mail confirmation code.",
             user.Id);
         return AccountTwoFactorResult.Success(state);
     }
@@ -93,6 +130,7 @@ public sealed class AspNetCoreIdentityAccountTwoFactorService(
     public async Task<AccountTwoFactorResult> EnableAsync(
         ClaimsPrincipal principal,
         string verificationCode,
+        string emailConfirmationCode,
         CancellationToken cancellationToken = default)
     {
         var user = await GetAuthenticatedUserAsync(principal, cancellationToken);
@@ -122,20 +160,54 @@ public sealed class AspNetCoreIdentityAccountTwoFactorService(
                 state);
         }
 
+        if (state.AuthenticatorSetup is null)
+        {
+            return AccountTwoFactorResult.Failure(
+                "authenticator-setup-required",
+                "Start authenticator app setup before confirming the code.",
+                state);
+        }
+
+        // Prove control of the account's e-mail BEFORE the authenticator key is
+        // accepted. This is the gate that stops a password-only attacker from
+        // enrolling their own second factor (incident 2026-12-05).
+        if (!await userManager.IsEmailConfirmedAsync(user))
+        {
+            return AccountTwoFactorResult.Failure(
+                "two-factor-email-unconfirmed",
+                "Confirm your account e-mail before enabling two-factor authentication.",
+                state);
+        }
+
+        var emailCode = NormalizeVerificationCode(emailConfirmationCode);
+        if (emailCode.Length == 0)
+        {
+            return AccountTwoFactorResult.Failure(
+                "two-factor-email-code-required",
+                "Enter the confirmation code sent to your e-mail.",
+                state);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        var emailProven = await userManager.VerifyUserTokenAsync(
+            user,
+            TokenOptions.DefaultEmailProvider,
+            EnrollmentEmailPurpose,
+            emailCode);
+        if (!emailProven)
+        {
+            return AccountTwoFactorResult.Failure(
+                "two-factor-email-code-invalid",
+                "The e-mail confirmation code is invalid or has expired. Request a new code and try again.",
+                state);
+        }
+
         var code = NormalizeVerificationCode(verificationCode);
         if (code.Length != 6 || code.Any(character => character is < '0' or > '9'))
         {
             return AccountTwoFactorResult.Failure(
                 "authenticator-code-invalid",
                 "Enter the current six-digit code from the authenticator app. If it still fails, turn on automatic date and time on the phone and wait for the next code.",
-                state);
-        }
-
-        if (state.AuthenticatorSetup is null)
-        {
-            return AccountTwoFactorResult.Failure(
-                "authenticator-setup-required",
-                "Start authenticator app setup before confirming the code.",
                 state);
         }
 
@@ -399,7 +471,57 @@ public sealed class AspNetCoreIdentityAccountTwoFactorService(
 
         cancellationToken.ThrowIfCancellationRequested();
         return new AccountTwoFactorOverview(enabled, recoveryCodes, setup,
-            await MfaRecoveryState.IsRequiredAsync(userManager, user));
+            await MfaRecoveryState.IsRequiredAsync(userManager, user),
+            // An enrollment in progress (key prepared, 2FA not yet on) demands
+            // the e-mail confirmation code, so the UI must collect it.
+            EmailConfirmationRequired: setup is not null);
+    }
+
+    /// <summary>
+    /// Generates an e-mail confirmation code with ASP.NET Identity's e-mail
+    /// token provider and sends it to the account address. Returns whether the
+    /// message was accepted for delivery.
+    /// </summary>
+    private async Task<bool> SendEnrollmentConfirmationAsync(
+        ApplicationUser user,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var email = await userManager.GetEmailAsync(user);
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            return false;
+        }
+
+        var code = await userManager.GenerateUserTokenAsync(
+            user,
+            TokenOptions.DefaultEmailProvider,
+            EnrollmentEmailPurpose);
+        var issuer = string.IsNullOrWhiteSpace(options.AuthenticatorIssuer)
+            ? branding.ProductName
+            : options.AuthenticatorIssuer.Trim();
+        try
+        {
+            await emailSender.SendEmailAsync(
+                email,
+                messages["EnableTwoFactor.Subject", issuer].Value,
+                messages["EnableTwoFactor.Body", code].Value);
+            cancellationToken.ThrowIfCancellationRequested();
+            return true;
+        }
+        catch (OperationCanceledException)
+            when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(
+                exception,
+                "Two-factor enrollment confirmation e-mail failed for user {UserId}.",
+                user.Id);
+            return false;
+        }
     }
 
     /// <summary>

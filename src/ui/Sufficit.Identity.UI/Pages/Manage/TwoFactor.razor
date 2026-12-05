@@ -105,6 +105,8 @@
         <p class="muted">@L["ManageTwoFactor.ManualKeyHint"]</p>
         <code class="manual-key">@setup.ManualKey</code>
 
+        <SUIAlert ToneValue="SUITone.Info">@L["ManageTwoFactor.EmailCodeHint"]</SUIAlert>
+
         <EditForm Model="Verify" Method="post" OnSubmit="EnableAsync" FormName="verify-2fa">
             <IdentityTextField T="string" Id="code"
                           Label="@L["ManageTwoFactor.VerificationCode"]"
@@ -115,11 +117,25 @@
                           autocomplete="one-time-code"
                           required
                           autofocus />
+            <IdentityTextField T="string" Id="emailCode"
+                          Label="@L["ManageTwoFactor.EmailCode"]"
+                          @bind-Value="Verify.EmailCode"
+                          Placeholder="123456"
+                          MaxLength="16"
+                          inputmode="numeric"
+                          autocomplete="one-time-code"
+                          required />
             <SUILoadingButton ButtonTypeValue="SUIButtonType.Submit" FullWidth
                               Disabled="@_busy">
                 @(_busy ? L["ManageTwoFactor.Confirming"] : L["ManageTwoFactor.Enable"])
             </SUILoadingButton>
         </EditForm>
+        <SUILoadingButton VariantValue="SUIVariant.Outlined"
+                          ColorValue="SUIColor.Default"
+                          Disabled="@_busy"
+                          OnClick="ResendEmailCodeAsync">
+            @L["ManageTwoFactor.ResendEmailCode"]
+        </SUILoadingButton>
     }
     else
     {
@@ -221,14 +237,28 @@
             return;
         }
 
+        if (string.IsNullOrWhiteSpace(Verify.EmailCode))
+        {
+            _success = null;
+            _error = L["ManageTwoFactor.EmailCodeRequired"];
+            return;
+        }
+
         await ExecuteAsync(
-            principal => TwoFactorService.EnableAsync(principal, Verify.Code),
+            principal => TwoFactorService.EnableAsync(
+                principal, Verify.Code, Verify.EmailCode),
             L["ManageTwoFactor.EnableSuccess"]);
         if (_error is null)
         {
             Verify.Code = string.Empty;
+            Verify.EmailCode = string.Empty;
         }
     }
+
+    private async Task ResendEmailCodeAsync() =>
+        await ExecuteAsync(
+            principal => TwoFactorService.BeginSetupAsync(principal),
+            L["ManageTwoFactor.ResendEmailCodeSuccess"]);
 
     private async Task GenerateRecoveryCodesAsync()
     {
@@ -352,6 +382,10 @@
                 "authenticator-key-unavailable" => L["ManageTwoFactor.Error.KeyUnavailable"].Value,
                 "authenticator-code-invalid" => L["ManageTwoFactor.Error.InvalidCode"].Value,
                 "authenticator-setup-required" => L["ManageTwoFactor.Error.SetupRequired"].Value,
+                "two-factor-email-unconfirmed" => L["ManageTwoFactor.Error.EmailUnconfirmed"].Value,
+                "two-factor-email-code-required" => L["ManageTwoFactor.Error.EmailCodeRequired"].Value,
+                "two-factor-email-code-invalid" => L["ManageTwoFactor.Error.EmailCodeInvalid"].Value,
+                "two-factor-email-send-failed" => L["ManageTwoFactor.Error.EmailSendFailed"].Value,
                 "recovery-codes-generation-failed" => L["ManageTwoFactor.Error.RecoveryCodes"].Value,
                 _ => L["ManageTwoFactor.OperationError"].Value,
             })
@@ -402,5 +436,7 @@
     private sealed class VerifyInput
     {
         public string Code { get; set; } = string.Empty;
+
+        public string EmailCode { get; set; } = string.Empty;
     }
 }

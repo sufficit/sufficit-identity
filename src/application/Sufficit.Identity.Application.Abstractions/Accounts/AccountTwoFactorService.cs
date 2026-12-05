@@ -11,7 +11,8 @@ public sealed record AccountTwoFactorOverview(
     bool IsEnabled,
     int RecoveryCodesRemaining,
     AccountAuthenticatorSetup? AuthenticatorSetup,
-    bool RequiresReenrollment = false);
+    bool RequiresReenrollment = false,
+    bool EmailConfirmationRequired = false);
 
 public sealed record AccountTwoFactorResult(
     bool Succeeded,
@@ -49,13 +50,27 @@ public interface IAccountTwoFactorService
         ClaimsPrincipal principal,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Begins first-time authenticator enrollment: prepares the authenticator
+    /// key and dispatches an e-mail confirmation code that
+    /// <see cref="EnableAsync"/> then demands. The account must have a confirmed
+    /// e-mail; otherwise enrollment is refused so a stolen password alone cannot
+    /// add a second factor.
+    /// </summary>
     Task<AccountTwoFactorResult> BeginSetupAsync(
         ClaimsPrincipal principal,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Activates two-factor authentication once BOTH the authenticator code and
+    /// the e-mail confirmation code dispatched by <see cref="BeginSetupAsync"/>
+    /// are verified. The e-mail proof is what stops a password-only attacker
+    /// from enrolling their own authenticator (incident 2026-12-05).
+    /// </summary>
     Task<AccountTwoFactorResult> EnableAsync(
         ClaimsPrincipal principal,
         string verificationCode,
+        string emailConfirmationCode,
         CancellationToken cancellationToken = default);
 
     Task<AccountTwoFactorResult> GenerateRecoveryCodesAsync(
