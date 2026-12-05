@@ -209,5 +209,23 @@ stolen password alone can no longer add a second factor.
 
 ### Deployment
 
-Pending — see the task report. To be filled with the release id, archive
-digest, rollback baseline and per-node health once rolled out.
+Not yet rolled out. Code is committed and pushed to `main` (`3ea632fc`); no
+database migration is needed. The production deploy environment is not present
+in the working session — the `IDENTITY_*` SSH/host/coordinator variables, the
+deploy key and the `/protected/releases` packaging path from
+`RUNBOOK-CLUSTER-ROLLING-DEPLOY.md` were unavailable — so the rollout was not
+attempted rather than guessed.
+
+To release from a clean detached checkout at `3ea632fc`:
+
+```bash
+dotnet publish src/server/Sufficit.Identity.Server.csproj -c Release -o publish-net10.0
+helpers/package-release.sh /protected/releases
+helpers/prepare-cluster-release.sh <archive> <release-name> 3ea632fc...
+helpers/activate-cluster-release.sh <release-name> 3ea632fc...
+helpers/verify-production-cluster.sh 3ea632fc...
+```
+
+Record the release id, archive SHA-256, the rollback baseline (`f437180f`,
+the current uniform cluster revision), and per-node `service`/`/health`/
+`/health/ready` plus the certificate and JWKS uniformity gate once activated.
