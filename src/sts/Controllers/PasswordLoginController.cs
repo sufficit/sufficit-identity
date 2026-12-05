@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Logging;
 using Sufficit.Identity.Application.Accounts;
 using Sufficit.Identity.Application.Security;
 using Sufficit.Identity.STS.Security;
@@ -20,7 +21,8 @@ public sealed class PasswordLoginController(
     CredentialAbuseGuard abuseGuard,
     CredentialAbuseOptions abuseOptions,
     IHumanVerificationService humanVerification,
-    HumanVerificationOptions humanVerificationOptions) : ControllerBase
+    HumanVerificationOptions humanVerificationOptions,
+    ILogger<PasswordLoginController> logger) : ControllerBase
 {
     [AllowAnonymous]
     [HttpPost("/account/login/password")]
@@ -42,6 +44,8 @@ public sealed class PasswordLoginController(
 
         // Shared, per account and per IP (plan D6): decided before the password
         // is even looked at, so a refused attempt costs the attacker a guess.
+        // A refused attempt still counts against the IP and restarts its
+        // window: a source that keeps trying cannot wait the limit out.
         var account = request.UserName ?? string.Empty;
         var ip = ClientAddressPartition.Of(HttpContext.Connection.RemoteIpAddress);
         var decision = await abuseGuard.EvaluateAsync(account, ip, cancellationToken);
@@ -50,6 +54,8 @@ public sealed class PasswordLoginController(
         switch (decision.Action)
         {
             case CredentialAbuseAction.Block:
+                await abuseGuard.RecordRefusalAsync(ip, cancellationToken);
+                LogOutcome("Blocked", account, ip);
                 return LoginError("too_many_attempts", returnUrl, request);
             case CredentialAbuseAction.Delay:
                 await Task.Delay(decision.Delay, cancellationToken);
@@ -61,7 +67,11 @@ public sealed class PasswordLoginController(
                     Request.HasFormContentType ? Request.Form[HumanVerificationResponseField].ToString() : null,
                     cancellationToken);
                 if (!verification.Succeeded)
+                {
+                    await abuseGuard.RecordRefusalAsync(ip, cancellationToken);
+                    LogOutcome("VerificationRequired", account, ip);
                     return LoginError("verification_required", returnUrl, request);
+                }
                 break;
             case CredentialAbuseAction.RequireVerification:
                 // No verification provider: the longest delay is the next best brake.
@@ -76,6 +86,11 @@ public sealed class PasswordLoginController(
                 request.RememberMe,
                 UseEmail: request.FromRegistration),
             cancellationToken);
+
+        // Every account this IP reaches the password check for counts, whatever
+        // the outcome: credential stuffing mostly succeeds, one try per account.
+        await abuseGuard.RecordAttemptAsync(account, ip, cancellationToken);
+        LogOutcome(result.Status.ToString(), account, ip);
 
         // A right password clears the account's count (LockedOut and NotAllowed
         // are only reported for one: WithoutEnumerationAsync turns them into
@@ -111,6 +126,16 @@ public sealed class PasswordLoginController(
             _ => LoginError(request.FromRegistration ? "invalid_password" : "invalid_credentials", returnUrl, request),
         };
     }
+
+    // The account as a keyed hash (the typed login is often an email address)
+    // and the client IP the trusted proxies reported: enough to follow a spray
+    // or a stuffing run across accounts in the journal.
+    private void LogOutcome(string outcome, string account, string? ip) =>
+        logger.LogInformation(
+            "Password sign-in attempt. Outcome={Outcome}; AccountRef={AccountRef}; Ip={Ip}.",
+            outcome,
+            abuseGuard.AccountReference(account),
+            ip);
 
     /// <summary>Form field the human-verification widget writes its token to.</summary>
     internal const string HumanVerificationResponseField = "human-verification-response";

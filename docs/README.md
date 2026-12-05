@@ -39,6 +39,8 @@ accounts for all 105 original items, seven closure criteria and the operational 
 
 ## Completed work (activities/)
 
+- [Credential-stuffing incident and the two-factor question](activities/202612051400-credential-stuffing-incident.md)
+
 - [Vault scrollbar revert rollout](activities/202612040350-vault-scrollbar-revert-rollout.md)
 
 - [Management navigation and Vault scrolling in production](activities/202612040339-management-vault-production-rollout.md)

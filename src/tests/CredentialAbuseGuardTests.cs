@@ -162,7 +162,7 @@ public sealed class CredentialAbuseGuardTests
     private sealed class FailingCounter : ICredentialFailureCounter
     {
         public Task<long> GetAsync(string key, CancellationToken cancellationToken) => throw new TimeoutException();
-        public Task<long> IncrementAsync(string key, TimeSpan window, CancellationToken cancellationToken) => throw new TimeoutException();
+        public Task<long> IncrementAsync(string key, TimeSpan window, CancellationToken cancellationToken, bool sliding = false) => throw new TimeoutException();
         public Task ResetAsync(string key, CancellationToken cancellationToken) => throw new TimeoutException();
     }
 }
