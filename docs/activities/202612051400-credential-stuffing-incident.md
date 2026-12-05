@@ -111,7 +111,33 @@ only **failures**, in a **fixed** 15-minute window:
   accounts with the right passwords. The fourth needs verification and passes
   with it. Another IP is unaffected. The password grant from that IP gets
   `invalid_grant`.
-- Full suite: see the commit and the deployment record.
+- Full suite: 2368 passed, 20 skipped (external MariaDB/Redis/NATS fixtures),
+  0 failed. CI and CodeQL passed for `c3b08784`.
+
+## Deployment
+
+Release `20261205T163906Z-c3b0878` (revision
+`c3b08784977f6566bed06db13973cb0f752ab6fa`, archive SHA-256
+`739c9f02b0d0b0f8da06e481b48b28d415837fb5ed20ad1800cefb0728f2d0ca`) was built
+from a clean detached checkout and rolled out with the cluster wrappers.
+Before the rollout, all three nodes were uniform at `89315e49`, which is the
+rollback baseline. Activation ran on app-node-1, app-node-2 and app-node-3 in
+that order. No database migration was needed. During each restart the
+direct-node health check briefly returned 502, then recovered.
+
+Checks after activation:
+
+- The uniformity gate passed with the unchanged certificate and JWKS digests.
+- Public `/health`, `/health/ready`, discovery and `/account/login` returned
+  200.
+- No `wwwroot` file was unreadable, and the journal had no errors.
+- A probe sign-in with an unknown account returned the generic
+  `invalid_credentials`.
+- That probe logged `Password sign-in attempt. Outcome=Failed; AccountRef=…;
+  Ip=<operator IP>`, so the client IP is resolved through the proxies.
+
+No production account was created to test the second-factor prompt end to end
+(production data stays untouched). The automated tests cover that check.
 
 ## Open items
 
