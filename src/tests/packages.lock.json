@@ -107,9 +107,9 @@
       },
       "xunit.runner.visualstudio": {
         "type": "Direct",
-        "requested": "[4.0.1, )",
-        "resolved": "4.0.1",
-        "contentHash": "8CoAaZkniVekR1ycJyxn+hOz+6ZQCDPcoIsIs6ujd4WyFcBMlxGNU15Qb8Uxd4iO4UmOuETb0M6vzBbwX/mfLA=="
+        "requested": "[4.0.2, )",
+        "resolved": "4.0.2",
+        "contentHash": "zRaPcOvd5MTEJlYqRVf4J3zgr2yNL/QDUV13hNJAumjHOwEXvAnSBqSoWTkILdFXbWyQ+VJki7eTWoLJwv5AhQ=="
       },
       "AngleSharp": {
         "type": "Transitive",
@@ -1532,8 +1532,8 @@
       "Sufficit.Blazor.UI": {
         "type": "CentralTransitive",
         "requested": "[2.*, )",
-        "resolved": "2.26.1203.1515",
-        "contentHash": "s1ViBafadFlrCdJaTlDGaALNXiGyZGCIUz2wsjcafyI/arI3JPxzWnbnEgOfOmGgZf64U1lxmJtJuaPG2tfy0A==",
+        "resolved": "2.26.1204.1933",
+        "contentHash": "XB/05QeG0oTiuozSRNgRF2ipV0r74kXzhakmx401Wl5NSwWFsa7JxFhz/xIZXnreTd8ZzqeiOfFRedxPJN8RSg==",
         "dependencies": {
           "Microsoft.AspNetCore.Components": "10.0.15",
           "Microsoft.AspNetCore.Components.Web": "10.0.15"
