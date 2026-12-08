@@ -857,9 +857,78 @@ def cleanup_old_publish_folders(config, max_age_hours=24, keep=None):
     if removed:
         print_progress(f"Cleaned {removed} stale publish folder(s) older than {max_age_hours}h", "\U0001F9F9")
 
+# ── Publish safety (ported from sufficit-ai R019, 2026-12-08) ─────────────────
+# Two concurrent publishes of the same checkout share bin/ and obj/; on 2026-12-07 one of
+# them produced a wwwroot without _content/ and sufficit-ai could not boot on that node.
+
+def publish_lock_path(project_root):
+    """Machine-wide lock file shared by every deploy of the same checkout."""
+    import hashlib
+    import tempfile
+    digest = hashlib.sha256(str(Path(project_root).resolve()).encode("utf-8")).hexdigest()[:16]
+    return Path(tempfile.gettempdir()) / f"sufficit-deploy-publish-{digest}.lock"
 
 
-def run_dotnet_publish(config, publish_folder):
+def find_missing_browser_assets(wwwroot, index_html):
+    """Local href/src references in index.html and runtime _content/ initializers absent from wwwroot."""
+    wwwroot = Path(wwwroot)
+    references = set()
+    for match in re.finditer(r'(?:href|src)="([^"]*)"', index_html):
+        raw = match.group(1).split("?", 1)[0].split("#", 1)[0]
+        if raw.startswith("//") or re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", raw) or "{" in raw:
+            continue
+        reference = raw.lstrip("/")
+        if reference:
+            references.add(reference)
+    for runtime_name in ("dotnet.js", "dotnet.boot.js"):
+        runtime = wwwroot / "_framework" / runtime_name
+        if runtime.exists():
+            try:
+                text = runtime.read_text(encoding="utf-8", errors="ignore")
+            except OSError:
+                continue
+            references.update(re.findall(r"_content/[A-Za-z0-9._/-]+\.(?:js|mjs|css)", text))
+    return sorted(reference for reference in references if not (wwwroot / reference).exists())
+
+
+def validate_published_browser_assets(output_folder):
+    """Reject a publish whose browser entrypoint references files missing from the output."""
+    index_path = Path(output_folder) / "wwwroot" / "index.html"
+    if not index_path.exists():
+        return True
+    try:
+        index_html = index_path.read_text(encoding="utf-8")
+    except OSError as error:
+        print_progress(f"Could not read published entrypoint {index_path}: {error}", "❌")
+        return False
+    missing = find_missing_browser_assets(index_path.parent, index_html)
+    if missing:
+        print_progress(f"Published browser assets are missing ({len(missing)}): {', '.join(missing[:5])}", "❌")
+        return False
+    print_progress("Published browser assets validated", "✅")
+    return True
+
+
+def run_dotnet_publish(config, publish_folder, *args, **kwargs):
+    """Run dotnet publish while holding an exclusive per-checkout lock, then validate assets."""
+    import fcntl
+    lock_path = publish_lock_path(Path(__file__).resolve().parent)
+    with open(lock_path, "w") as lock_file:
+        try:
+            fcntl.flock(lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print_progress(f"Another publish of this checkout is running; waiting ({lock_path})", "⏳")
+            fcntl.flock(lock_file, fcntl.LOCK_EX)
+        try:
+            output = _run_dotnet_publish_locked(config, publish_folder, *args, **kwargs)
+        finally:
+            fcntl.flock(lock_file, fcntl.LOCK_UN)
+    if output and not validate_published_browser_assets(output):
+        return None
+    return output
+
+
+def _run_dotnet_publish_locked(config, publish_folder):
     """Run dotnet publish to prepare the publish folder before deploying.
     Discovers the .csproj from config.json 'project_file' field or auto-scans src/."""
     project_root = resolve_project_root(config)
