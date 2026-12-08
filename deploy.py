@@ -1055,6 +1055,21 @@ def validate_source_directory(config, source_path, run_publish):
     print_progress("Continuing because the source folder is not the reusable simple 'publish' folder or --publish was used.", "ℹ️")
     return True
 
+def resolve_deploy_servers(config, requested):
+    """Resolve 'all', one target or a comma-separated list (config order). [] when any is unknown.
+
+    Ported from sufficit-ai (2026-12-08): deploying several nodes from ONE command builds once;
+    running one --publish command per node in parallel raced over bin/obj and broke a node.
+    """
+    server_names = get_server_names(config)
+    if requested == "all":
+        return list(server_names)
+    wanted = [name.strip() for name in requested.split(",") if name.strip()]
+    if not wanted or any(name not in server_names for name in wanted):
+        return []
+    return [name for name in server_names if name in wanted]
+
+
 def main():
     args = sys.argv[1:]
     run_publish = "--publish" in args
@@ -1066,7 +1081,7 @@ def main():
 
     if not args:
         config = load_config()
-        print("Usage: python deploy.py <server_name> [--publish] [--hot] [--no-clean-binaries]")
+        print("Usage: python deploy.py <server|server1,server2|all> [--publish] [--hot] [--no-clean-binaries]")
         server_names = get_server_names(config)
         print(f"Available servers: {', '.join(server_names)}")
         print("Options:")
@@ -1075,14 +1090,19 @@ def main():
         print("  --no-clean-binaries       Skip default cleanup of remote DLL/PDB files")
         sys.exit(1)
 
-    server = args[0]
     config = load_config()
+    servers = resolve_deploy_servers(config, args[0])
 
     server_names = get_server_names(config)
-    if server not in server_names:
-        print_progress(f"Invalid server: {server}", "❌")
+    if not servers:
+        print_progress(f"Invalid server: {args[0]}", "❌")
         print(f"Available servers: {', '.join(server_names)}")
         sys.exit(1)
+    frameworks = {get_dotnet_version(config, name) for name in servers}
+    if len(frameworks) > 1:
+        print_progress(f"Targets use different frameworks ({', '.join(sorted(frameworks))}); deploy them in separate commands", "❌")
+        sys.exit(1)
+    server = servers[0]
 
     print_header("GENERIC .NET APPLICATION DEPLOYMENT")
     print_progress(f"Service: {config['systemd_service']}", "⚙️")
@@ -1115,24 +1135,30 @@ def main():
     print_progress(f"Source directory verified: {source_path}", "✅")
     print()
 
-    # Check deployment policy
-    if not check_deployment_policy(config, server):
-        print_progress("Deploy cancelled due to policy restrictions", "❌")
-        sys.exit(1)
+    # Check deployment policy for every target before touching the first one
+    for server in servers:
+        if not check_deployment_policy(config, server):
+            print_progress(f"Deploy cancelled due to policy restrictions on {server}", "❌")
+            sys.exit(1)
 
     print()
 
     # Deploy to server
-    success = deploy_to_server(config, server, source_path, hot=hot, clean_binaries=clean_binaries)
+    # One build, then each node in turn (config order); stop at the first failure.
+    completed = []
+    for server in servers:
+        if not deploy_to_server(config, server, source_path, hot=hot, clean_binaries=clean_binaries):
+            print_header("DEPLOYMENT COMPLETED WITH ISSUES")
+            print_progress(f"Check {server} manually for any issues", "🔧")
+            if completed:
+                print_progress(f"Already updated: {', '.join(completed)}", "ℹ️")
+            sys.exit(1)
+        completed.append(server)
 
-    if success:
-        print_header("DEPLOYMENT COMPLETED SUCCESSFULLY")
-        print_progress(f"{server} is now running the updated version", "🚀")
-        print_progress("Application is active and ready for use!", "✨")
-    else:
-        print_header("DEPLOYMENT COMPLETED WITH ISSUES")
-        print_progress(f"Check {server} manually for any issues", "🔧")
-        sys.exit(1)
+    print_header("DEPLOYMENT COMPLETED SUCCESSFULLY")
+    print_progress(f"Updated: {', '.join(completed)}", "🚀")
+    print_progress("Application is active and ready for use!", "✨")
+
 
 if __name__ == "__main__":
     main()
