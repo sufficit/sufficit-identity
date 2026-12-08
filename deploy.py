@@ -901,6 +901,11 @@ def validate_published_browser_assets(output_folder):
     except OSError as error:
         print_progress(f"Could not read published entrypoint {index_path}: {error}", "❌")
         return False
+    framework = index_path.parent / "_framework"
+    if (framework / "blazor.web.js").exists() or (framework / "blazor.server.js").exists():
+        # Server-rendered Blazor: the page comes from App.razor/_Host, so a wwwroot/index.html is
+        # a leftover, not the entrypoint. Only the runtime's library initializers are checked.
+        index_html = ""
     missing = find_missing_browser_assets(index_path.parent, index_html)
     if missing:
         print_progress(f"Published browser assets are missing ({len(missing)}): {', '.join(missing[:5])}", "❌")
