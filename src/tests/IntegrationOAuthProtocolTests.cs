@@ -169,6 +169,21 @@ public sealed class IntegrationOAuthProtocolTests
         Assert.DoesNotContain("private", failure.ToString(), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.Unauthorized, "{\"error\":\"unauthorized_client\",\"error_description\":\"Unauthorized\"}", true)]
+    [InlineData(HttpStatusCode.BadRequest, "{\"error\":\"unauthorized_client\"}", true)]
+    [InlineData(HttpStatusCode.Unauthorized, "{\"error\":\"invalid_client\"}", false)]
+    [InlineData(HttpStatusCode.Unauthorized, "{\"error\":\"invalid_grant\"}", false)]
+    public void Grant_from_a_replaced_oauth_client_requires_reauthorization(
+        HttpStatusCode status,
+        string payload,
+        bool requiresReauthorization)
+    {
+        var failure = IntegrationOAuthProviderFailure.Parse(status, payload);
+
+        Assert.Equal(requiresReauthorization, failure.RequiresReauthorization);
+    }
+
     private static IntegrationOAuthProviderRegistry Registry()
     {
         var configuration = new ConfigurationBuilder()

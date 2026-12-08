@@ -7,9 +7,17 @@ internal sealed record IntegrationOAuthProviderFailure(
     HttpStatusCode StatusCode,
     string? Error)
 {
+    /// <summary>
+    /// The stored grant can never be refreshed again, so the person must consent once more.
+    /// Besides a revoked or expired grant, this covers a refresh token issued to an earlier OAuth
+    /// client: after the central client is replaced, Google answers <c>401 unauthorized_client</c>
+    /// for every grant made with the old one (verified 2026-12-08). Treating that as an outage
+    /// kept integrations "connected" but unusable forever.
+    /// </summary>
     public bool RequiresReauthorization =>
-        StatusCode == HttpStatusCode.BadRequest
-        && Error is "invalid_grant" or "invalid_token";
+        (StatusCode == HttpStatusCode.BadRequest && Error is "invalid_grant" or "invalid_token")
+        || (StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized
+            && Error == "unauthorized_client");
 
     public static IntegrationOAuthProviderFailure Parse(
         HttpStatusCode statusCode,
