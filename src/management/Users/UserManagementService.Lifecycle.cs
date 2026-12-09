@@ -129,7 +129,7 @@ internal sealed partial class UserManagementService
             cancellationToken);
         await NotifyOwnerAsync(
             user,
-            AccountSecurityChange.PasswordResetByOperator,
+            AccountSecurityChange.ResetByOperator,
             context,
             ManagementCapabilities.UsersReset,
             auditResource,
