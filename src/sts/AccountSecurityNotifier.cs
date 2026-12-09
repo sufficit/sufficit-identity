@@ -62,7 +62,7 @@ public sealed class AccountSecurityNotifier(
                 CultureInfo.InvariantCulture);
             var subject = messages["AccountSecurity.Subject",
                 options.Branding.ProductName].Value;
-            var body = messages[$"AccountSecurity.{change}",
+            var body = messages[$"AccountSecurity.{EventName(change)}",
                 HtmlEncoder.Default.Encode(when)].Value
                 + messages["AccountSecurity.Footer"].Value;
             await emailSender.SendEmailAsync(user.Email, subject, body);
@@ -101,7 +101,7 @@ public sealed class AccountSecurityNotifier(
                 httpContext?.TraceIdentifier ?? Guid.NewGuid().ToString("N"), 100),
             AfterJson = JsonSerializer.Serialize(new
             {
-                change = change.ToString(),
+                change = EventName(change),
                 lockoutEnd = policyActed ? user.LockoutEnd : null,
                 // The client's network (IPv4 address or IPv6 /64) tells the
                 // owner's own action from a stranger's without storing more.
@@ -129,9 +129,9 @@ public sealed class AccountSecurityNotifier(
     /// <summary>The kind of notice the owner chooses about for <paramref name="change"/>.</summary>
     public static AccountNotificationKind KindOf(AccountSecurityChange change) => change switch
     {
-        AccountSecurityChange.PasswordChanged
-            or AccountSecurityChange.PasswordResetByLink
-            or AccountSecurityChange.PasswordResetByOperator => AccountNotificationKind.Password,
+        AccountSecurityChange.ChangedByOwner
+            or AccountSecurityChange.RecoveredByLink
+            or AccountSecurityChange.ResetByOperator => AccountNotificationKind.Password,
         _ => AccountNotificationKind.Lockout,
     };
 
@@ -166,12 +166,23 @@ public sealed class AccountSecurityNotifier(
     /// <summary>Stable machine code for each change, searchable in the audit.</summary>
     public static string ReasonCode(AccountSecurityChange change) => change switch
     {
-        AccountSecurityChange.PasswordChanged => "user_password_changed",
-        AccountSecurityChange.PasswordResetByLink => "user_password_reset_by_link",
-        AccountSecurityChange.PasswordResetByOperator => "user_password_reset",
+        AccountSecurityChange.ChangedByOwner => "user_password_changed",
+        AccountSecurityChange.RecoveredByLink => "user_password_reset_by_link",
+        AccountSecurityChange.ResetByOperator => "user_password_reset",
         AccountSecurityChange.LockedByOperator => "user_locked",
         AccountSecurityChange.UnlockedByOperator => "user_unlocked",
         AccountSecurityChange.LockedAfterFailedAttempts => "user_locked_failed_attempts",
+        _ => throw new ArgumentOutOfRangeException(nameof(change), change, null),
+    };
+
+    private static string EventName(AccountSecurityChange change) => change switch
+    {
+        AccountSecurityChange.ChangedByOwner => "PasswordChanged",
+        AccountSecurityChange.RecoveredByLink => "PasswordResetByLink",
+        AccountSecurityChange.ResetByOperator => "PasswordResetByOperator",
+        AccountSecurityChange.LockedByOperator => "LockedByOperator",
+        AccountSecurityChange.UnlockedByOperator => "UnlockedByOperator",
+        AccountSecurityChange.LockedAfterFailedAttempts => "LockedAfterFailedAttempts",
         _ => throw new ArgumentOutOfRangeException(nameof(change), change, null),
     };
 

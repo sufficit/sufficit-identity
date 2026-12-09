@@ -77,7 +77,7 @@ public sealed class AccountNotificationPreferencesTests(SufficitIdentityTestFact
             AccountNotificationKind.Password, AccountNotificationChannel.Email, enabled: false);
         Assert.True(result.Succeeded);
 
-        var password = await notifier.NotifyAsync(user, AccountSecurityChange.PasswordChanged);
+        var password = await notifier.NotifyAsync(user, AccountSecurityChange.ChangedByOwner);
         var lockout = await notifier.NotifyAsync(user, AccountSecurityChange.LockedByOperator);
 
         Assert.Equal(AccountSecurityNotificationOutcome.OptedOut, password);

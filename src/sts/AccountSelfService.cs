@@ -102,7 +102,7 @@ public sealed class AccountSelfService(
             "User {UserId} changed their password.",
             user.Id);
         await NotifyAndRecordAsync(
-            securityNotifier, user, AccountSecurityChange.PasswordChanged, cancellationToken);
+            securityNotifier, user, AccountSecurityChange.ChangedByOwner, cancellationToken);
 
         return AccountSelfServiceResult.Success;
     }

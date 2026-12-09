@@ -193,7 +193,7 @@ internal sealed partial class UserManagementService
         var optedOut = outcome is AccountSecurityNotificationOutcome.OptedOut;
         var prefix = change switch
         {
-            AccountSecurityChange.PasswordResetByOperator => "user_password_reset",
+            AccountSecurityChange.ResetByOperator => "user_password_reset",
             AccountSecurityChange.LockedByOperator => "user_locked",
             _ => "user_unlocked",
         };

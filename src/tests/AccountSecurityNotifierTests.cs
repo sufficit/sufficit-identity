@@ -37,10 +37,12 @@ public sealed class AccountSecurityNotifierTests(SufficitIdentityTestFactory fac
 
         Assert.True(result.Succeeded);
         var message = Assert.Single(email.Messages, m => m.Recipient == user.Email);
+        Assert.DoesNotContain("AccountSecurity.PasswordChanged", message.Body, StringComparison.Ordinal);
         Assert.DoesNotContain(replacement, message.Body, StringComparison.Ordinal);
         var audit = await AuditFor(scope, user.Id, "user_password_changed");
         Assert.Equal(user.Id, audit.OperatorSubject);
         Assert.Equal(AccountSecurityNotifier.Capability, audit.Capability);
+        Assert.Contains("\"change\":\"PasswordChanged\"", audit.AfterJson, StringComparison.Ordinal);
         Assert.Contains("\"notification\":\"queued\"", audit.AfterJson, StringComparison.Ordinal);
         Assert.DoesNotContain(replacement, audit.AfterJson!, StringComparison.Ordinal);
     }
@@ -86,8 +88,8 @@ public sealed class AccountSecurityNotifierTests(SufficitIdentityTestFactory fac
         var user = await CreateUserAsync(users);
         user.EmailConfirmed = false;
 
-        var outcome = await notifier.NotifyAsync(user, Core.Services.AccountSecurityChange.PasswordResetByLink);
-        await notifier.RecordAsync(user, Core.Services.AccountSecurityChange.PasswordResetByLink, outcome);
+        var outcome = await notifier.NotifyAsync(user, Core.Services.AccountSecurityChange.RecoveredByLink);
+        await notifier.RecordAsync(user, Core.Services.AccountSecurityChange.RecoveredByLink, outcome);
 
         Assert.Equal(Core.Services.AccountSecurityNotificationOutcome.Skipped, outcome);
         Assert.Empty(email.Messages);

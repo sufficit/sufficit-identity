@@ -9,13 +9,13 @@ namespace Sufficit.Identity.Core.Services;
 public enum AccountSecurityChange
 {
     /// <summary>The owner changed the password while signed in.</summary>
-    PasswordChanged,
+    ChangedByOwner,
 
     /// <summary>The password was replaced through an emailed reset link.</summary>
-    PasswordResetByLink,
+    RecoveredByLink,
 
     /// <summary>An operator set a new password through management.</summary>
-    PasswordResetByOperator,
+    ResetByOperator,
 
     /// <summary>An operator locked the account through management.</summary>
     LockedByOperator,

@@ -449,7 +449,7 @@ public sealed class AspNetCoreIdentityAccountOnboardingService(
             if (securityNotifier is not null)
             {
                 await AccountSelfService.NotifyAndRecordAsync(
-                    securityNotifier, user, AccountSecurityChange.PasswordResetByLink, cancellationToken);
+                    securityNotifier, user, AccountSecurityChange.RecoveredByLink, cancellationToken);
             }
         }
 
