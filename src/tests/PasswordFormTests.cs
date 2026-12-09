@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using AngleSharp.Html.Parser;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -253,6 +254,43 @@ public sealed class PasswordFormTests(SufficitIdentityTestFactory factory)
             .SingleAsync());
     }
 
+    [Fact]
+    public async Task Authenticator_code_requests_a_numeric_keyboard_and_recovery_code_accepts_text()
+    {
+        using var ui = CreateUiHost(factory);
+        string userId;
+        await using (var scope = ui.Services.CreateAsyncScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var user = await TestDataSeeder.CreateUserAsync(users,
+                $"authenticator-form-{Guid.NewGuid():N}", TestDataSeeder.DefaultPassword);
+            Assert.True((await users.ResetAuthenticatorKeyAsync(user)).Succeeded);
+            Assert.True((await users.SetTwoFactorEnabledAsync(user, true)).Succeeded);
+            userId = user.Id;
+        }
+
+        using var client = ui.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://sts.tests.local"), AllowAutoRedirect = false,
+        });
+        using var challenge = await client.PostAsync("/password-tests/start-2fa/" + userId, content: null);
+        challenge.EnsureSuccessStatusCode();
+
+        var parser = new HtmlParser();
+        var authenticator = parser.ParseDocument(await client.GetStringAsync("/account/loginwith2fa"))
+            .QuerySelector("input#code");
+        Assert.NotNull(authenticator);
+        Assert.Equal("numeric", authenticator.GetAttribute("inputmode"));
+        Assert.Equal("text", authenticator.GetAttribute("type"));
+        Assert.Equal("one-time-code", authenticator.GetAttribute("autocomplete"));
+
+        var recovery = parser.ParseDocument(await client.GetStringAsync("/account/loginwithrecoverycode"))
+            .QuerySelector("input#code");
+        Assert.NotNull(recovery);
+        Assert.Equal("text", recovery.GetAttribute("type"));
+        Assert.Null(recovery.GetAttribute("inputmode"));
+    }
+
     private static WebApplicationFactory<SufficitIdentityTestFactory> CreateUiHost(
         SufficitIdentityTestFactory source, string? environment = null, bool notificationMfa = false) => source.WithWebHostBuilder(builder =>
     {
@@ -285,6 +323,14 @@ public sealed class PasswordFormTests(SufficitIdentityTestFactory factory)
             app.UseEndpoints(endpoints =>
             {
                 endpoints.MapRazorComponents<Sufficit.Identity.UI.Components.App>().AddInteractiveServerRenderMode();
+                endpoints.MapPost("/password-tests/start-2fa/{id}", async (string id,
+                    UserManager<ApplicationUser> users, SignInManager<ApplicationUser> signIn) =>
+                {
+                    var user = await users.FindByIdAsync(id);
+                    var result = await signIn.PasswordSignInAsync(user!, TestDataSeeder.DefaultPassword,
+                        isPersistent: false, lockoutOnFailure: false);
+                    return result.RequiresTwoFactor ? Results.Ok() : Results.Conflict();
+                });
                 endpoints.MapGet("/password-tests/signin/{id}", async (string id,
                     UserManager<ApplicationUser> users, SignInManager<ApplicationUser> signIn) =>
                 {
