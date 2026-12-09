@@ -172,4 +172,37 @@ internal sealed partial class UserManagementService
             operationOutcome,
             reasonCode,
             cancellationToken);
+
+    /// <summary>
+    /// Emails the owner after a committed password or lockout change and
+    /// audits the delivery under the operator who made the change. The change
+    /// itself is already audited; a delivery failure never fails it.
+    /// </summary>
+    private async Task NotifyOwnerAsync(
+        ApplicationUser user,
+        AccountSecurityChange change,
+        ManagementRequestContext context,
+        string capability,
+        ManagementResource resource,
+        ManagementAuthorizationDecision decision)
+    {
+        if (securityNotifier is null) return;
+        var outcome = await securityNotifier.NotifyAsync(user, change, CancellationToken.None);
+        if (outcome is AccountSecurityNotificationOutcome.Skipped) return;
+        var queued = outcome is AccountSecurityNotificationOutcome.Queued;
+        var prefix = change switch
+        {
+            AccountSecurityChange.ResetByOperator => "user_password_reset",
+            AccountSecurityChange.LockedByOperator => "user_locked",
+            _ => "user_unlocked",
+        };
+        await TryWriteAuditAsync(
+            context,
+            capability,
+            resource,
+            decision,
+            queued ? "succeeded" : "failed",
+            prefix + (queued ? "_notification_queued" : "_notification_failed"),
+            CancellationToken.None);
+    }
 }

@@ -842,6 +842,7 @@ public static partial class ServiceCollectionExtensions
                     300))));
         services.Replace(ServiceDescriptor.Scoped<ISecurityStampValidator,
             SessionSecurityStampValidator>());
+        services.AddScoped<IAccountSecurityNotifier, AccountSecurityNotifier>();
         services.AddScoped<SufficitSignInManager>();
         services.AddScoped<SignInManager<ApplicationUser>>(services =>
             services.GetRequiredService<SufficitSignInManager>());

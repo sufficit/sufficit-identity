@@ -76,18 +76,19 @@ public sealed class ProtectedPrincipalBreakGlassAuditTests
 
         var outcomes = await database.ManagementAuditEvents.AsNoTracking()
             .Where(entry => entry.OperatorSubject == operatorSubject && entry.OperationOutcome == "succeeded")
-            .Select(entry => new { entry.Capability, entry.AuthorizationOutcome })
+            .Select(entry => new { entry.Capability, entry.AuthorizationOutcome, entry.ReasonCode })
             .ToListAsync();
 
-        foreach (var capability in new[]
+        foreach (var (capability, reason) in new[]
                  {
-                     ManagementCapabilities.UsersDisable,
-                     ManagementCapabilities.ClaimsDelete,
-                     ManagementCapabilities.SessionsRevoke,
-                     ManagementCapabilities.AuthorizationsRevoke,
+                     (ManagementCapabilities.UsersDisable, "user_locked"),
+                     (ManagementCapabilities.ClaimsDelete, "claim_removed"),
+                     (ManagementCapabilities.SessionsRevoke, "session_revoked"),
+                     (ManagementCapabilities.AuthorizationsRevoke, "authorization_revoked"),
                  })
         {
-            var entry = Assert.Single(outcomes, item => item.Capability == capability);
+            var entry = Assert.Single(outcomes, item =>
+                item.Capability == capability && item.ReasonCode == reason);
             Assert.Equal(BreakGlassOutcome, entry.AuthorizationOutcome);
         }
     }

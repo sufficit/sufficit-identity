@@ -38,7 +38,8 @@ public sealed class SufficitSignInManager(
     IPasskeyAssurancePolicy passkeyAssurance,
     IAuthenticationContextAccessor authenticationContext,
     IAuthenticationContextClassMapper authenticationClasses,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IAccountSecurityNotifier securityNotifier)
     : SignInManager<ApplicationUser>(
         userManager,
         contextAccessor,
@@ -88,6 +89,34 @@ public sealed class SufficitSignInManager(
             isPersistent,
             loginProvider: null,
             bypassTwoFactor: false);
+
+    /// <summary>
+    /// Every password check (interactive login and the password grant) runs
+    /// here. When this failure is the one that crosses the lockout threshold,
+    /// the owner is emailed and the automatic lock is audited — once, not on
+    /// every later attempt against an account that was already locked.
+    /// </summary>
+    public override async Task<SignInResult> CheckPasswordSignInAsync(
+        ApplicationUser user,
+        string password,
+        bool lockoutOnFailure)
+    {
+        var lockedBefore = lockoutOnFailure && await UserManager.IsLockedOutAsync(user);
+        var result = await base.CheckPasswordSignInAsync(user, password, lockoutOnFailure);
+        if (result.IsLockedOut && lockoutOnFailure && !lockedBefore)
+        {
+            Logger.LogWarning(
+                "User {UserId} was locked out after repeated failed password attempts.",
+                user.Id);
+            await AccountSelfService.NotifyAndRecordAsync(
+                securityNotifier,
+                user,
+                AccountSecurityChange.LockedAfterFailedAttempts,
+                CancellationToken.None);
+        }
+
+        return result;
+    }
 
     /// <summary>
     /// Refuses every interactive sign-in of a system user with the result of

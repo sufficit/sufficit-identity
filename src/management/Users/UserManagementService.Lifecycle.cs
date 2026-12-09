@@ -127,6 +127,13 @@ internal sealed partial class UserManagementService
                 CaepCredentialType.Password,
                 CaepChangeOperation.Updated),
             cancellationToken);
+        await NotifyOwnerAsync(
+            user,
+            AccountSecurityChange.ResetByOperator,
+            context,
+            ManagementCapabilities.UsersReset,
+            auditResource,
+            decision);
 
         return await GetAsync(
             id,
@@ -246,6 +253,16 @@ internal sealed partial class UserManagementService
                     ? "The user's access could not be locked."
                     : "The user's access could not be unlocked.");
         }
+
+        await NotifyOwnerAsync(
+            user,
+            command.Locked
+                ? AccountSecurityChange.LockedByOperator
+                : AccountSecurityChange.UnlockedByOperator,
+            context,
+            ManagementCapabilities.UsersDisable,
+            auditResource,
+            decision);
 
         return await GetAsync(
             id,

@@ -31,7 +31,8 @@ public sealed class AspNetCoreIdentityAccountOnboardingService(
     ISecurityEventTrigger securityEvents,
     IStringLocalizer<AccountMessages> messages,
     ILogger<AspNetCoreIdentityAccountOnboardingService> logger,
-    Security.CredentialAbuseGuard? abuseGuard = null)
+    Security.CredentialAbuseGuard? abuseGuard = null,
+    IAccountSecurityNotifier? securityNotifier = null)
     : IAccountOnboardingService
 {
     /// <summary>
@@ -445,6 +446,11 @@ public sealed class AspNetCoreIdentityAccountOnboardingService(
             logger.LogInformation(
                 "Password reset succeeded for user {UserId}.",
                 user.Id);
+            if (securityNotifier is not null)
+            {
+                await AccountSelfService.NotifyAndRecordAsync(
+                    securityNotifier, user, AccountSecurityChange.RecoveredByLink, cancellationToken);
+            }
         }
 
         return new AccountPasswordResetResult(

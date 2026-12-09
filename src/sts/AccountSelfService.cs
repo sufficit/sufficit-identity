@@ -21,6 +21,7 @@ public sealed class AccountSelfService(
     SignInManager<ApplicationUser> signInManager,
     IIdentityAccountLifecycleService accountLifecycle,
     ICredentialMutationSecurityCoordinator credentialSecurity,
+    IAccountSecurityNotifier securityNotifier,
     IHttpContextAccessor httpContextAccessor,
     ILogger<AccountSelfService> logger)
     : IAccountSelfService
@@ -100,6 +101,8 @@ public sealed class AccountSelfService(
         logger.LogInformation(
             "User {UserId} changed their password.",
             user.Id);
+        await NotifyAndRecordAsync(
+            securityNotifier, user, AccountSecurityChange.ChangedByOwner, cancellationToken);
 
         return AccountSelfServiceResult.Success;
     }
@@ -293,4 +296,15 @@ public sealed class AccountSelfService(
         AccountSelfServiceResult.Failure(
             "unauthenticated",
             "The session is not authenticated.");
+
+    internal static async Task NotifyAndRecordAsync(
+        IAccountSecurityNotifier notifier,
+        ApplicationUser user,
+        AccountSecurityChange change,
+        CancellationToken cancellationToken)
+    {
+        // The change is committed; neither step may undo or fail it.
+        var notification = await notifier.NotifyAsync(user, change, CancellationToken.None);
+        await notifier.RecordAsync(user, change, notification, CancellationToken.None);
+    }
 }
