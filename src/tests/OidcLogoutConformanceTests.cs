@@ -63,4 +63,25 @@ public sealed class OidcLogoutConformanceTests
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Null(response.Headers.Location);
     }
+
+    [Theory]
+    [InlineData("notifications", "/manage/notifications")]
+    [InlineData("unknown", "/management/")]
+    public async Task Mfa_sign_out_returns_to_a_known_location_after_login(string destination, string expected)
+    {
+        await using var session = await ConformanceSession.StartAsync();
+        var csrf = await TestOnlyEndpoints.GetAntiforgeryTokenAsync(session.Browser);
+        using var response = await session.Browser.PostAsync("/connect/endsession", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = csrf,
+                ["force_mfa"] = "true",
+                ["mfa_return"] = destination,
+            }));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var location = response.Headers.Location!.OriginalString;
+        Assert.StartsWith("/account/login?", location);
+        Assert.Equal(expected, QueryHelpers.ParseQuery(location[location.IndexOf('?')..])["returnUrl"].ToString());
+    }
 }

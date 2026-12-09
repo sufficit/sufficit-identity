@@ -121,9 +121,9 @@ public partial class AuthorizationController
                 "Accepted an end-session POST whose antiforgery token outlived its session; there is nothing left to sign out.");
         }
 
-        // The Management recovery action must not immediately reuse the
+        // An MFA recovery action must not immediately reuse the
         // browser's 30-day "remember this device" decision. Clear that
-        // client cookie before signing out, then send the operator to the
+        // client cookie before signing out, then send the user to the
         // login page so the next password sign-in reaches the TOTP step.
         var forceMfa = Request.HasFormContentType &&
             string.Equals(
@@ -217,7 +217,9 @@ public partial class AuthorizationController
             ? QueryHelpers.AddQueryString(
                 "/account/login",
                 "returnUrl",
-                "/management/")
+                Request.Form["mfa_return"].ToString() == "notifications"
+                    ? "/manage/notifications"
+                    : "/management/")
             : frontchannelContext is null
             ? "/"
             : QueryHelpers.AddQueryString(

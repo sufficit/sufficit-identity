@@ -593,10 +593,11 @@
   <data name="Manage.Notifications" xml:space="preserve"><value>Notificações</value></data>
   <data name="ManageNotifications.Title" xml:space="preserve"><value>Notificações</value></data>
   <data name="ManageNotifications.Description" xml:space="preserve"><value>Escolha quais avisos da conta você recebe por e-mail. Todos vêm ligados por padrão.</value></data>
-  <data name="ManageNotifications.Loading" xml:space="preserve"><value>Carregando…</value></data>
+  <data name="ManageNotifications.Save" xml:space="preserve"><value>Salvar preferência</value></data>
   <data name="ManageNotifications.TwoFactorRequired" xml:space="preserve"><value>Ative a autenticação em duas etapas para escolher quais avisos receber. Até lá, você recebe todos.</value></data>
   <data name="ManageNotifications.EnableTwoFactor" xml:space="preserve"><value>Configurar autenticação em duas etapas</value></data>
   <data name="ManageNotifications.MfaSessionRequired" xml:space="preserve"><value>Entre novamente usando o segundo fator para alterar estas escolhas.</value></data>
+  <data name="ManageNotifications.Reauthenticate" xml:space="preserve"><value>Sair e entrar com segundo fator</value></data>
   <data name="ManageNotifications.Kind.Password" xml:space="preserve"><value>Troca de senha</value></data>
   <data name="ManageNotifications.Kind.Password.Description" xml:space="preserve"><value>Quando sua senha é trocada ou redefinida, por você ou por um administrador.</value></data>
   <data name="ManageNotifications.Kind.Lockout" xml:space="preserve"><value>Bloqueio e desbloqueio da conta</value></data>

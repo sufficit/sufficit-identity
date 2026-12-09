@@ -56,7 +56,7 @@ public sealed class AccountNotificationPreferencesService(
 
         return new AccountNotificationOverview(
             await userManager.GetTwoFactorEnabledAsync(user),
-            MfaEvidencePolicy.HasMfaEvidence(principal),
+            MfaEvidencePolicy.HasFreshMfaEvidence(principal),
             preferences);
     }
 
@@ -87,7 +87,7 @@ public sealed class AccountNotificationPreferencesService(
                 "Enable two-factor authentication to change notification preferences.");
         }
 
-        if (!MfaEvidencePolicy.HasMfaEvidence(principal))
+        if (!MfaEvidencePolicy.HasFreshMfaEvidence(principal))
         {
             return AccountSelfServiceResult.Failure(
                 "notification-mfa-session-required",

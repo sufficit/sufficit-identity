@@ -106,14 +106,14 @@ public sealed class MariaDbMigrationIntegrationTests
         await using var connection = context.Database.GetDbConnection();
         await connection.OpenAsync();
 
-        // 39 base tables remain, including trustedproxyconfiguration,
+        // 40 base tables remain, including accountnotificationpreferences, trustedproxyconfiguration,
         // dcrinitialaccesstokens, systemuserenrollments and
         // identityapplicationusagedaily: the canonical script creates the
         // migrations history table plus the model tables, and migrations drop
         // vaultpersonalsecrets (user-typed secrets live in vaultsecrets),
         // systemusers (system users are ordinary users) and
         // identityapplicationusageevents (replaced by the daily aggregate).
-        Assert.Equal(39, await ScalarIntAsync(connection, """
+        Assert.Equal(40, await ScalarIntAsync(connection, """
             SELECT COUNT(*)
             FROM information_schema.tables
             WHERE table_schema = DATABASE()
@@ -131,6 +131,13 @@ public sealed class MariaDbMigrationIntegrationTests
             FROM information_schema.tables
             WHERE table_schema = DATABASE()
               AND table_name = 'protocolstateentries'
+            """));
+
+        Assert.Equal(1, await ScalarIntAsync(connection, """
+            SELECT COUNT(*)
+            FROM information_schema.tables
+            WHERE table_schema = DATABASE()
+              AND table_name = 'accountnotificationpreferences'
             """));
 
         Assert.Equal(12, await ScalarIntAsync(connection, $"""

@@ -3,8 +3,8 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity.UI.Services;
-using Microsoft.Extensions.Localization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Sufficit.Identity.Application.Accounts;
 using Sufficit.Identity.Core.Data;
@@ -144,14 +144,15 @@ public sealed class AccountSecurityNotifier(
         AccountSecurityChange change,
         CancellationToken cancellationToken)
     {
-        if (!user.TwoFactorEnabled) return false;
         var kind = KindOf(change).ToString();
         var channel = AccountNotificationChannel.Email.ToString();
         try
         {
             return await database.AccountNotificationPreferences.AsNoTracking()
                 .AnyAsync(p => p.UserId == user.Id && p.Kind == kind
-                    && p.Channel == channel && !p.Enabled, cancellationToken);
+                    && p.Channel == channel && !p.Enabled
+                    && database.Users.Any(account => account.Id == p.UserId && account.TwoFactorEnabled),
+                    cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

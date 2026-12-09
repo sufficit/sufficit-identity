@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Sufficit.Identity.Application.Accounts;
+using Sufficit.Identity.Application.Security;
 using Sufficit.Identity.Core.Data;
 using Sufficit.Identity.Core.Entities;
 using Sufficit.Identity.Core.Services;
@@ -41,8 +42,10 @@ public sealed class AccountNotificationPreferencesTests(SufficitIdentityTestFact
         Assert.False(overview.CanChange);
     }
 
-    [Fact]
-    public async Task Two_factor_account_needs_a_second_factor_in_the_session()
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public async Task Two_factor_account_needs_a_second_factor_in_the_session(bool mfa, bool remembered)
     {
         using var host = WithEmail(new RecordingEmailSender());
         await using var scope = host.Services.CreateAsyncScope();
@@ -50,11 +53,13 @@ public sealed class AccountNotificationPreferencesTests(SufficitIdentityTestFact
         var service = scope.ServiceProvider.GetRequiredService<IAccountNotificationPreferencesService>();
         var user = await CreateUserAsync(users, twoFactor: true);
 
-        var result = await service.SetAsync(PrincipalFor(user, mfa: false),
+        var principal = PrincipalFor(user, mfa, remembered);
+        var result = await service.SetAsync(principal,
             AccountNotificationKind.Password, AccountNotificationChannel.Email, enabled: false);
 
         Assert.False(result.Succeeded);
         Assert.Equal("notification-mfa-session-required", result.Errors[0].Code);
+        Assert.False((await service.GetAsync(principal))!.CanChange);
     }
 
     [Fact]
@@ -99,12 +104,19 @@ public sealed class AccountNotificationPreferencesTests(SufficitIdentityTestFact
         await service.SetAsync(PrincipalFor(user, mfa: true),
             AccountNotificationKind.Lockout, AccountNotificationChannel.Email, enabled: false);
 
-        await users.SetTwoFactorEnabledAsync(user, false);
+        await using var otherScope = host.Services.CreateAsyncScope();
+        var otherUsers = otherScope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var currentUser = await otherUsers.FindByIdAsync(user.Id);
+        Assert.NotNull(currentUser);
+        Assert.True((await otherUsers.SetTwoFactorEnabledAsync(currentUser, false)).Succeeded);
+        Assert.True(user.TwoFactorEnabled);
+
         var outcome = await notifier.NotifyAsync(user, AccountSecurityChange.LockedAfterFailedAttempts);
 
         Assert.Equal(AccountSecurityNotificationOutcome.Queued, outcome);
         Assert.Single(email.Messages);
-        var overview = await service.GetAsync(PrincipalFor(user, mfa: false));
+        var currentService = otherScope.ServiceProvider.GetRequiredService<IAccountNotificationPreferencesService>();
+        var overview = await currentService.GetAsync(PrincipalFor(user, mfa: false));
         Assert.False(overview!.Effective);
         Assert.Contains(overview.Preferences, p =>
             p.Kind == AccountNotificationKind.Lockout && !p.Enabled);
@@ -123,7 +135,7 @@ public sealed class AccountNotificationPreferencesTests(SufficitIdentityTestFact
         return user;
     }
 
-    private static ClaimsPrincipal PrincipalFor(ApplicationUser user, bool mfa)
+    private static ClaimsPrincipal PrincipalFor(ApplicationUser user, bool mfa, bool remembered = false)
     {
         var claims = new List<Claim>
         {
@@ -132,6 +144,7 @@ public sealed class AccountNotificationPreferencesTests(SufficitIdentityTestFact
             new("amr", "pwd"),
         };
         if (mfa) claims.Add(new Claim("amr", "otp"));
+        if (remembered) claims.Add(new Claim(MfaEvidencePolicy.RememberedSecondFactorClaimType, "true"));
         return new ClaimsPrincipal(new ClaimsIdentity(
             claims, IdentityConstants.ApplicationScheme, ClaimTypes.Name, ClaimTypes.Role));
     }

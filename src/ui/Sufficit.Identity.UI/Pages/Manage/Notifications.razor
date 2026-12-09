@@ -1,5 +1,4 @@
 @page "/manage/notifications"
-@rendermode @(RenderMode.InteractiveServer)
 @attribute [Authorize]
 @inject IAccountNotificationPreferencesService PreferencesService
 @inject ILogger<Notifications> Logger
@@ -23,11 +22,7 @@
         }
     </div>
 
-    @if (_overview is null)
-    {
-        <p class="muted">@L["ManageNotifications.Loading"]</p>
-    }
-    else
+    @if (_overview is not null)
     {
         @if (!_overview.TwoFactorEnabled)
         {
@@ -39,27 +34,43 @@
         else if (!_overview.SessionHasMfa)
         {
             <SUIAlert ToneValue="SUITone.Warning">@L["ManageNotifications.MfaSessionRequired"]</SUIAlert>
+            <form method="post" action="/connect/endsession" data-enhance="false">
+                <AntiforgeryToken />
+                <input type="hidden" name="force_mfa" value="true" />
+                <input type="hidden" name="mfa_return" value="notifications" />
+                <SUIButton ButtonTypeValue="SUIButtonType.Submit" VariantValue="SUIVariant.Outlined">
+                    @L["ManageNotifications.Reauthenticate"]
+                </SUIButton>
+            </form>
         }
 
         @foreach (var preference in _overview.Preferences)
         {
-            <div class="notification-preference">
-                <SUISwitch Id="@($"notify-{preference.Kind}-{preference.Channel}")"
-                           Disabled="@(!_overview.CanChange || _busy)"
+            var formName = $"notify-{preference.Kind}-{preference.Channel}";
+            <form class="notification-preference" method="post" @formname="@formName"
+                  @onsubmit="() => SetAsync(preference)">
+                <AntiforgeryToken />
+                <SUISwitch Id="@formName" Name="enabled" FormValue="true"
+                           Disabled="@(!_overview.CanChange)"
                            Label="@L[$"ManageNotifications.Kind.{preference.Kind}"].Value"
-                           Value="@(_overview.Effective ? preference.Enabled : true)"
-                           ValueChanged="@((bool enabled) => SetAsync(preference, enabled))" />
-                <p class="muted">@L[$"ManageNotifications.Kind.{preference.Kind}.Description"]</p>
-            </div>
+                           HelperText="@L[$"ManageNotifications.Kind.{preference.Kind}.Description"].Value"
+                           Value="@(!_overview.Effective || preference.Enabled)" />
+                @if (_overview.CanChange)
+                {
+                    <SUILoadingButton ButtonTypeValue="SUIButtonType.Submit" VariantValue="SUIVariant.Outlined">
+                        @L["ManageNotifications.Save"]
+                    </SUILoadingButton>
+                }
+            </form>
         }
     }
 </div>
 
 @code {
     [CascadingParameter] private Task<AuthenticationState>? _authTask { get; set; }
+    [SupplyParameterFromForm(Name = "enabled")] private bool _enabled { get; set; }
 
     private AccountNotificationOverview? _overview;
-    private bool _busy;
     private string? _error;
     private string? _success;
 
@@ -80,9 +91,8 @@
         }
     }
 
-    private async Task SetAsync(AccountNotificationPreference preference, bool enabled)
+    private async Task SetAsync(AccountNotificationPreference preference)
     {
-        _busy = true;
         _error = null;
         _success = null;
         try
@@ -95,7 +105,7 @@
             }
 
             var result = await PreferencesService.SetAsync(
-                principal, preference.Kind, preference.Channel, enabled);
+                principal, preference.Kind, preference.Channel, _enabled);
             if (result.Succeeded)
             {
                 _success = L["ManageNotifications.Saved"];
@@ -116,10 +126,6 @@
         {
             Logger.LogError(exception, "Notification preference could not be saved.");
             _error = L["ManageNotifications.SaveError"];
-        }
-        finally
-        {
-            _busy = false;
         }
     }
 }
