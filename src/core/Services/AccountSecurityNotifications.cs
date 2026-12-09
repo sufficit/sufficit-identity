@@ -35,6 +35,12 @@ public enum AccountSecurityNotificationOutcome
 
     /// <summary>No confirmed email address to write to.</summary>
     Skipped,
+
+    /// <summary>
+    /// The owner turned this kind of notice off, which is honored only while
+    /// the account has two-factor authentication on.
+    /// </summary>
+    OptedOut,
 }
 
 /// <summary>

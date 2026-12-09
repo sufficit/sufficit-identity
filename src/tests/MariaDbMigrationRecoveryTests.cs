@@ -27,7 +27,7 @@ public sealed class MariaDbMigrationRecoveryTests
             .Options;
         await using var db = new AppDbContext(options);
         var migrations = db.Database.GetMigrations().ToArray();
-        Assert.Equal(IdentityDatabaseSchema.TokenMaintenanceMigrationId, migrations[^1]);
+        Assert.Equal(IdentityDatabaseSchema.AccountNotificationPreferencesMigrationId, migrations[^1]);
         await db.GetService<IMigrator>().MigrateAsync(migrations[^2]);
         var before = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
 

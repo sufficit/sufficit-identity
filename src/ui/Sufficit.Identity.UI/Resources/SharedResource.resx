@@ -590,4 +590,18 @@
   <data name="App.Reconnecting" xml:space="preserve"><value>Reconnecting…</value></data>
   <data name="App.ConnectionLost" xml:space="preserve"><value>The connection to this page was lost.</value></data>
   <data name="App.Reload" xml:space="preserve"><value>Reload</value></data>
+  <data name="Manage.Notifications" xml:space="preserve"><value>Notifications</value></data>
+  <data name="ManageNotifications.Title" xml:space="preserve"><value>Notifications</value></data>
+  <data name="ManageNotifications.Description" xml:space="preserve"><value>Choose which account notices you receive by email. Every notice is on by default.</value></data>
+  <data name="ManageNotifications.Loading" xml:space="preserve"><value>Loading…</value></data>
+  <data name="ManageNotifications.TwoFactorRequired" xml:space="preserve"><value>Turn on two-step verification to choose which notices you receive. Until then, you receive all of them.</value></data>
+  <data name="ManageNotifications.EnableTwoFactor" xml:space="preserve"><value>Set up two-step verification</value></data>
+  <data name="ManageNotifications.MfaSessionRequired" xml:space="preserve"><value>Sign in again with your second factor to change these choices.</value></data>
+  <data name="ManageNotifications.Kind.Password" xml:space="preserve"><value>Password changes</value></data>
+  <data name="ManageNotifications.Kind.Password.Description" xml:space="preserve"><value>When your password is changed or reset, by you or by an administrator.</value></data>
+  <data name="ManageNotifications.Kind.Lockout" xml:space="preserve"><value>Account lock and unlock</value></data>
+  <data name="ManageNotifications.Kind.Lockout.Description" xml:space="preserve"><value>When your account is locked or unlocked, including after too many failed sign-ins.</value></data>
+  <data name="ManageNotifications.Saved" xml:space="preserve"><value>Preference saved.</value></data>
+  <data name="ManageNotifications.SaveError" xml:space="preserve"><value>The preference could not be saved. Try again.</value></data>
+  <data name="ManageNotifications.LoadError" xml:space="preserve"><value>Your preferences could not be loaded. Try again.</value></data>
 </root>

@@ -17,7 +17,7 @@ namespace Sufficit.Identity.Core.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.13")
+                .HasAnnotation("ProductVersion", "10.0.14")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
@@ -451,6 +451,50 @@ namespace Sufficit.Identity.Core.Migrations
                         .HasDatabaseName("IX_OpenIddictTokens_ApplicationId_Status_Subject_Type");
 
                     b.ToTable("tokens", (string)null);
+                });
+
+            modelBuilder.Entity("Sufficit.Identity.Core.Entities.AccountNotificationPreference", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Channel")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)")
+                        .HasColumnName("channel");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("enabled");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("updatedatutc");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("userid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Kind", "Channel")
+                        .IsUnique()
+                        .HasDatabaseName("IX_accountnotificationpreferences_user_kind_channel");
+
+                    b.ToTable("accountnotificationpreferences", (string)null);
                 });
 
             modelBuilder.Entity("Sufficit.Identity.Core.Entities.ApplicationRole", b =>
@@ -2238,6 +2282,15 @@ namespace Sufficit.Identity.Core.Migrations
                     b.Navigation("Application");
 
                     b.Navigation("Authorization");
+                });
+
+            modelBuilder.Entity("Sufficit.Identity.Core.Entities.AccountNotificationPreference", b =>
+                {
+                    b.HasOne("Sufficit.Identity.Core.Entities.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Sufficit.Identity.Core.Entities.ScimGroupGroupMember", b =>

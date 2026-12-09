@@ -190,6 +190,7 @@ internal sealed partial class UserManagementService
         var outcome = await securityNotifier.NotifyAsync(user, change, CancellationToken.None);
         if (outcome is AccountSecurityNotificationOutcome.Skipped) return;
         var queued = outcome is AccountSecurityNotificationOutcome.Queued;
+        var optedOut = outcome is AccountSecurityNotificationOutcome.OptedOut;
         var prefix = change switch
         {
             AccountSecurityChange.PasswordResetByOperator => "user_password_reset",
@@ -201,8 +202,10 @@ internal sealed partial class UserManagementService
             capability,
             resource,
             decision,
-            queued ? "succeeded" : "failed",
-            prefix + (queued ? "_notification_queued" : "_notification_failed"),
+            queued || optedOut ? "succeeded" : "failed",
+            prefix + (queued ? "_notification_queued"
+                : optedOut ? "_notification_opted_out"
+                : "_notification_failed"),
             CancellationToken.None);
     }
 }
