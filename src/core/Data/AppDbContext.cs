@@ -136,6 +136,10 @@ public sealed class AppDbContext
     public DbSet<Entities.SystemUserEnrollment> SystemUserEnrollments =>
         Set<Entities.SystemUserEnrollment>();
 
+    /// <summary>Owner choices about account notices; no row means "send".</summary>
+    public DbSet<Entities.AccountNotificationPreference> AccountNotificationPreferences =>
+        Set<Entities.AccountNotificationPreference>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -159,6 +163,7 @@ public sealed class AppDbContext
         OAuthClientCredentialMapping.Apply(builder);
         DcrInitialAccessTokenMapping.Apply(builder);
         SystemUserMapping.Apply(builder);
+        AccountNotificationPreferenceMapping.Apply(builder);
 
         // F-3 (eval 2026-08-14): opaque CSPRNG identifiers are matched by
         // equality and must not fold case. Applied only under MySQL/MariaDB —

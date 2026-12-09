@@ -225,6 +225,7 @@ public sealed class DatabaseSchemaContractTests
             IdentityDatabaseSchema.DropClientCredentialSecretHintMigrationId,
             IdentityDatabaseSchema.UniqueNormalizedEmailMigrationId,
             IdentityDatabaseSchema.TokenMaintenanceMigrationId,
+            IdentityDatabaseSchema.AccountNotificationPreferencesMigrationId,
         ], context.Database.GetMigrations());
 
         var history = context.GetService<IHistoryRepository>().GetCreateScript();

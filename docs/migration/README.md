@@ -182,6 +182,12 @@ and 104.
 when a use has no user), so usage per application and per user come from one
 table. Safe with the previous build; apply before deploying.
 
+For SQL-managed upgrades, apply
+[`110-add-account-notification-preferences.sql`](sql/110-add-account-notification-preferences.sql)
+before deploying the build with the account notification settings. The script
+creates the preferences table and records its EF migration. Existing accounts
+receive all notices until their owners change a preference.
+
 That same evaluation made `Sufficit:Identity:DeploymentTopology` a **required
 configuration key** outside Development: the production posture check refuses to
 start with `deployment-topology-undeclared` until the deployment states its

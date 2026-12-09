@@ -27,8 +27,9 @@ public sealed class MariaDbMigrationRecoveryTests
             .Options;
         await using var db = new AppDbContext(options);
         var migrations = db.Database.GetMigrations().ToArray();
-        Assert.Equal(IdentityDatabaseSchema.TokenMaintenanceMigrationId, migrations[^1]);
-        await db.GetService<IMigrator>().MigrateAsync(migrations[^2]);
+        var failedMigration = Array.IndexOf(migrations, IdentityDatabaseSchema.TokenMaintenanceMigrationId);
+        Assert.True(failedMigration > 0, "The token maintenance migration must have a predecessor.");
+        await db.GetService<IMigrator>().MigrateAsync(migrations[failedMigration - 1]);
         var before = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
 
         var user = new ApplicationUser
@@ -74,7 +75,7 @@ public sealed class MariaDbMigrationRecoveryTests
         Assert.Equal(ConnectionState.Closed, db.Database.GetDbConnection().State);
         Assert.Equal(before, (await db.Database.GetAppliedMigrationsAsync()).ToArray());
         Assert.Equal(dataBefore, await SnapshotAsync(db));
-        Assert.Equal(new[] { migrations[^1] }, (await db.Database.GetPendingMigrationsAsync()).ToArray());
+        Assert.Equal(migrations[failedMigration..], (await db.Database.GetPendingMigrationsAsync()).ToArray());
 
         // MariaDB kept the first DDL despite the failed migration: blindly retrying is not repair.
         await using var inspection = new MySqlConnection(server.ConnectionString);

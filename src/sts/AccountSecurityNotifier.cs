@@ -3,8 +3,10 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity.UI.Services;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using Sufficit.Identity.Application.Accounts;
 using Sufficit.Identity.Core.Data;
 using Sufficit.Identity.Core.Entities;
 using Sufficit.Identity.Core.Services;
@@ -45,6 +47,11 @@ public sealed class AccountSecurityNotifier(
         if (!user.EmailConfirmed || string.IsNullOrWhiteSpace(user.Email))
         {
             return AccountSecurityNotificationOutcome.Skipped;
+        }
+
+        if (await OptedOutAsync(user, change, cancellationToken))
+        {
+            return AccountSecurityNotificationOutcome.OptedOut;
         }
 
         try
@@ -116,6 +123,43 @@ public sealed class AccountSecurityNotifier(
             logger.LogError(exception,
                 "Account security audit {Change} could not be written for user {UserId}.",
                 change, user.Id);
+        }
+    }
+
+    /// <summary>The kind of notice the owner chooses about for <paramref name="change"/>.</summary>
+    public static AccountNotificationKind KindOf(AccountSecurityChange change) => change switch
+    {
+        AccountSecurityChange.ChangedByOwner
+            or AccountSecurityChange.RecoveredByLink
+            or AccountSecurityChange.ResetByOperator => AccountNotificationKind.Password,
+        _ => AccountNotificationKind.Lockout,
+    };
+
+    /// <summary>
+    /// A stored "off" counts only while the account has two-factor on;
+    /// without it every notice is sent. A failed lookup sends the notice.
+    /// </summary>
+    private async Task<bool> OptedOutAsync(
+        ApplicationUser user,
+        AccountSecurityChange change,
+        CancellationToken cancellationToken)
+    {
+        var kind = KindOf(change).ToString();
+        var channel = AccountNotificationChannel.Email.ToString();
+        try
+        {
+            return await database.AccountNotificationPreferences.AsNoTracking()
+                .AnyAsync(p => p.UserId == user.Id && p.Kind == kind
+                    && p.Channel == channel && !p.Enabled
+                    && database.Users.Any(account => account.Id == p.UserId && account.TwoFactorEnabled),
+                    cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger.LogError(exception,
+                "Notification preference of user {UserId} could not be read; sending.",
+                user.Id);
+            return false;
         }
     }
 

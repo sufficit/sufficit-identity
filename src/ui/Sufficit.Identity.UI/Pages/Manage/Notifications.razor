@@ -1,0 +1,131 @@
+@page "/manage/notifications"
+@attribute [Authorize]
+@inject IAccountNotificationPreferencesService PreferencesService
+@inject ILogger<Notifications> Logger
+@inject IStringLocalizer<SharedResource> L
+
+<PageTitle>@L["ManageNotifications.Title"]</PageTitle>
+
+<div class="auth-card">
+    <ManageBackLink />
+    <h1>@L["ManageNotifications.Title"]</h1>
+    <p class="info">@L["ManageNotifications.Description"]</p>
+
+    <div aria-live="polite">
+        @if (_error is not null)
+        {
+            <SUIAlert ToneValue="SUITone.Danger">@_error</SUIAlert>
+        }
+        else if (_success is not null)
+        {
+            <SUIAlert ToneValue="SUITone.Success">@_success</SUIAlert>
+        }
+    </div>
+
+    @if (_overview is not null)
+    {
+        @if (!_overview.TwoFactorEnabled)
+        {
+            <SUIAlert ToneValue="SUITone.Info">
+                @L["ManageNotifications.TwoFactorRequired"]
+                <a href="/manage/twofactor">@L["ManageNotifications.EnableTwoFactor"]</a>
+            </SUIAlert>
+        }
+        else if (!_overview.SessionHasMfa)
+        {
+            <SUIAlert ToneValue="SUITone.Warning">@L["ManageNotifications.MfaSessionRequired"]</SUIAlert>
+            <form method="post" action="/connect/endsession" data-enhance="false">
+                <AntiforgeryToken />
+                <input type="hidden" name="force_mfa" value="true" />
+                <input type="hidden" name="mfa_return" value="notifications" />
+                <SUIButton ButtonTypeValue="SUIButtonType.Submit" VariantValue="SUIVariant.Outlined">
+                    @L["ManageNotifications.Reauthenticate"]
+                </SUIButton>
+            </form>
+        }
+
+        @foreach (var preference in _overview.Preferences)
+        {
+            var formName = $"notify-{preference.Kind}-{preference.Channel}";
+            <form class="notification-preference" method="post" @formname="@formName"
+                  @onsubmit="() => SetAsync(preference)">
+                <AntiforgeryToken />
+                <SUISwitch Id="@formName" Name="enabled" FormValue="true"
+                           Disabled="@(!_overview.CanChange)"
+                           Label="@L[$"ManageNotifications.Kind.{preference.Kind}"].Value"
+                           HelperText="@L[$"ManageNotifications.Kind.{preference.Kind}.Description"].Value"
+                           Value="@(!_overview.Effective || preference.Enabled)" />
+                @if (_overview.CanChange)
+                {
+                    <SUILoadingButton ButtonTypeValue="SUIButtonType.Submit" VariantValue="SUIVariant.Outlined">
+                        @L["ManageNotifications.Save"]
+                    </SUILoadingButton>
+                }
+            </form>
+        }
+    }
+</div>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? _authTask { get; set; }
+    [SupplyParameterFromForm(Name = "enabled")] private bool _enabled { get; set; }
+
+    private AccountNotificationOverview? _overview;
+    private string? _error;
+    private string? _success;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            var principal = await _authTask.GetAuthenticatedPrincipalAsync();
+            _overview = principal is null ? null : await PreferencesService.GetAsync(principal);
+            if (_overview is null) _error = L["ChangePassword.SessionExpired"];
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Notification preferences could not be loaded.");
+            _error = L["ManageNotifications.LoadError"];
+        }
+    }
+
+    private async Task SetAsync(AccountNotificationPreference preference)
+    {
+        _error = null;
+        _success = null;
+        try
+        {
+            var principal = await _authTask.GetAuthenticatedPrincipalAsync();
+            if (principal is null)
+            {
+                _error = L["ChangePassword.SessionExpired"];
+                return;
+            }
+
+            var result = await PreferencesService.SetAsync(
+                principal, preference.Kind, preference.Channel, _enabled);
+            if (result.Succeeded)
+            {
+                _success = L["ManageNotifications.Saved"];
+            }
+            else
+            {
+                _error = result.Errors.FirstOrDefault()?.Code switch
+                {
+                    "notification-two-factor-required" => L["ManageNotifications.TwoFactorRequired"],
+                    "notification-mfa-session-required" => L["ManageNotifications.MfaSessionRequired"],
+                    _ => L["ManageNotifications.SaveError"],
+                };
+            }
+
+            await LoadAsync();
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Notification preference could not be saved.");
+            _error = L["ManageNotifications.SaveError"];
+        }
+    }
+}

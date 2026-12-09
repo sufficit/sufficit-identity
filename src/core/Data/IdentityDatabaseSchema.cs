@@ -73,6 +73,8 @@ public static class IdentityDatabaseSchema
     public const string DropClientCredentialSecretHintMigrationId = "20261022170606_DropClientCredentialSecretHint";
     /// <summary>One account per normalized email (plan F9).</summary>
     public const string TokenMaintenanceMigrationId = "20261024204655_AddTokenMaintenance";
+    /// <summary>Owner choices about account notices (on by default; off needs two-factor).</summary>
+    public const string AccountNotificationPreferencesMigrationId = "20261209182452_AddAccountNotificationPreferences";
     public const string UniqueNormalizedEmailMigrationId = "20261023124342_UniqueNormalizedEmail";
 
     public const string SystemUsersAsOrdinaryUsersMigrationId = "20261022140929_SystemUsersAsOrdinaryUsers";
@@ -132,6 +134,9 @@ public static class IdentityDatabaseSchema
 
     // System users and their enrollment codes.
     public const int SystemUserSubjectLength = 255;
+
+    /// <summary>Kind and channel names of a notification preference.</summary>
+    public const int NotificationPreferenceKeyLength = 32;
     public const int SystemUserCorrelationLength = 64;
     public const int SystemUserClientIdLength = 100;
     public const int SystemUserEnrollmentLabelLength = 100;

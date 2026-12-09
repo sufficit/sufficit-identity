@@ -1,5 +1,7 @@
 using System.Net;
+using System.Security.Claims;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -7,11 +9,14 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Sufficit.Identity.Application.Accounts;
+using Sufficit.Identity.Core.Data;
 using Sufficit.Identity.Core.Entities;
 using Sufficit.Identity.Hosting;
 using Sufficit.Identity.Server;
+using Sufficit.Identity.STS;
 using Sufficit.Identity.Tests.Infrastructure;
 using Sufficit.Identity.UI;
 using Xunit;
@@ -196,8 +201,60 @@ public sealed class PasswordFormTests(SufficitIdentityTestFactory factory)
         Assert.Equal(runtime.RequiredUniqueChars, policy.RequiredUniqueChars);
     }
 
+    [Fact]
+    public async Task Notification_form_saves_the_switch_and_audits_the_post_network()
+    {
+        using var ui = CreateUiHost(factory, notificationMfa: true);
+        string userId;
+        await using (var scope = ui.Services.CreateAsyncScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var user = await TestDataSeeder.CreateUserAsync(users,
+                $"notification-form-{Guid.NewGuid():N}", TestDataSeeder.DefaultPassword);
+            Assert.True((await users.SetTwoFactorEnabledAsync(user, true)).Succeeded);
+            userId = user.Id;
+        }
+
+        using var client = ui.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://sts.tests.local"), AllowAutoRedirect = false,
+        });
+        using var signedIn = await client.GetAsync("/password-tests/signin/" + userId);
+        signedIn.EnsureSuccessStatusCode();
+        const string page = "/manage/notifications";
+        var html = await client.GetStringAsync(page);
+        var form = Regex.Matches(html, "<form[^>]*>(.*?)</form>", RegexOptions.Singleline)
+            .Single(match => match.Value.Contains("id=\"notify-Password-Email\"", StringComparison.Ordinal));
+        var fields = ReadInputs(form.Value);
+        Assert.Equal("notify-Password-Email", fields["_handler"]);
+        Assert.Equal("true", fields["enabled"]);
+        fields.Remove("enabled"); // Unchecked checkboxes are omitted from the request.
+        using var posted = await client.PostAsync(page, new FormUrlEncodedContent(fields));
+        posted.EnsureSuccessStatusCode();
+        Assert.Contains("Preferência salva.", WebUtility.HtmlDecode(await posted.Content.ReadAsStringAsync()));
+
+        await using var verification = ui.Services.CreateAsyncScope();
+        var database = verification.ServiceProvider.GetRequiredService<AppDbContext>();
+        var preference = await database.AccountNotificationPreferences.SingleAsync(row => row.UserId == userId);
+        Assert.Equal("Password", preference.Kind);
+        Assert.False(preference.Enabled);
+        var audit = await database.ManagementAuditEvents.SingleAsync(row => row.OperatorSubject == userId
+            && row.ReasonCode == AccountNotificationPreferencesService.ChangedReasonCode);
+        using var after = JsonDocument.Parse(audit.AfterJson!);
+        Assert.Equal("2001:db8:1234:5678::/64", after.RootElement.GetProperty("client").GetString());
+
+        fields["enabled"] = "true";
+        using var restored = await client.PostAsync(page, new FormUrlEncodedContent(fields));
+        restored.EnsureSuccessStatusCode();
+        Assert.Contains("Preferência salva.", WebUtility.HtmlDecode(await restored.Content.ReadAsStringAsync()));
+        Assert.True(await database.AccountNotificationPreferences.AsNoTracking()
+            .Where(row => row.UserId == userId)
+            .Select(row => row.Enabled)
+            .SingleAsync());
+    }
+
     private static WebApplicationFactory<SufficitIdentityTestFactory> CreateUiHost(
-        SufficitIdentityTestFactory source, string? environment = null) => source.WithWebHostBuilder(builder =>
+        SufficitIdentityTestFactory source, string? environment = null, bool notificationMfa = false) => source.WithWebHostBuilder(builder =>
     {
         if (environment is not null) builder.UseEnvironment(environment);
         builder.ConfigureServices(services =>
@@ -215,6 +272,15 @@ public sealed class PasswordFormTests(SufficitIdentityTestFactory factory)
             pipeline.ApplyStage(app, IdentityPipelineStage.PreAuthentication);
             app.UseAuthentication();
             app.UseAuthorization();
+            if (notificationMfa)
+            {
+                app.Use(async (context, next) =>
+                {
+                    if (HttpMethods.IsPost(context.Request.Method))
+                        context.Connection.RemoteIpAddress = IPAddress.Parse("2001:db8:1234:5678::9");
+                    await next();
+                });
+            }
             app.UseAntiforgery();
             app.UseEndpoints(endpoints =>
             {
@@ -223,7 +289,8 @@ public sealed class PasswordFormTests(SufficitIdentityTestFactory factory)
                     UserManager<ApplicationUser> users, SignInManager<ApplicationUser> signIn) =>
                 {
                     var user = await users.FindByIdAsync(id);
-                    await signIn.SignInAsync(user!, false);
+                    await signIn.SignInWithClaimsAsync(user!, false,
+                        notificationMfa ? [new Claim("amr", "mfa")] : []);
                     return Results.Ok();
                 });
             });

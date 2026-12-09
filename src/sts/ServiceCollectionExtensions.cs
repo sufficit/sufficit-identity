@@ -752,6 +752,8 @@ public static partial class ServiceCollectionExtensions
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IAssuranceLevelResolver, AmrBasedAssuranceLevelResolver>();
         services.AddScoped<IAccountSelfService, AccountSelfService>();
+        services.AddScoped<IAccountNotificationPreferencesService,
+            AccountNotificationPreferencesService>();
         services.AddScoped<IAccountPasswordPolicyProvider, AccountPasswordPolicyProvider>();
         services.AddScoped<IAccountAccessService, AccountAccessService>();
         services.AddScoped<IAccountExternalIdentityService,
