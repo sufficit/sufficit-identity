@@ -28,4 +28,12 @@
   <data name="IntegrationCompletion.Failed" xml:space="preserve"><value>A autorização não foi concluída ou expirou. Volte ao aplicativo e tente conectar novamente.</value></data>
   <data name="IntegrationCompletion.Close" xml:space="preserve"><value>Fechar esta aba</value></data>
   <data name="IntegrationCompletion.CloseHint" xml:space="preserve"><value>Se a aba permanecer aberta, você pode fechá-la manualmente e voltar ao aplicativo.</value></data>
+  <data name="AccountSecurity.Subject" xml:space="preserve"><value>Aviso de segurança da sua conta — {0}</value></data>
+  <data name="AccountSecurity.PasswordChanged" xml:space="preserve"><value>&lt;p&gt;A senha da sua conta foi alterada em {0}.&lt;/p&gt;</value></data>
+  <data name="AccountSecurity.PasswordResetByLink" xml:space="preserve"><value>&lt;p&gt;A senha da sua conta foi redefinida por um link de recuperação em {0}. As outras sessões foram encerradas.&lt;/p&gt;</value></data>
+  <data name="AccountSecurity.PasswordResetByOperator" xml:space="preserve"><value>&lt;p&gt;Um administrador definiu uma nova senha para a sua conta em {0}. As outras sessões foram encerradas.&lt;/p&gt;</value></data>
+  <data name="AccountSecurity.LockedByOperator" xml:space="preserve"><value>&lt;p&gt;Um administrador bloqueou o acesso à sua conta em {0}. Contate o suporte para restabelecê-lo.&lt;/p&gt;</value></data>
+  <data name="AccountSecurity.UnlockedByOperator" xml:space="preserve"><value>&lt;p&gt;Um administrador restabeleceu o acesso à sua conta em {0}.&lt;/p&gt;</value></data>
+  <data name="AccountSecurity.LockedAfterFailedAttempts" xml:space="preserve"><value>&lt;p&gt;Sua conta foi bloqueada temporariamente em {0} depois de várias tentativas de entrada com senha errada.&lt;/p&gt;</value></data>
+  <data name="AccountSecurity.Footer" xml:space="preserve"><value>&lt;p&gt;Se não foi você, recupere sua senha imediatamente e contate o suporte.&lt;/p&gt;</value></data>
 </root>

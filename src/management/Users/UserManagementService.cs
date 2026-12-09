@@ -25,7 +25,8 @@ internal sealed partial class UserManagementService(
     ISecurityEventTrigger securityEvents,
     Microsoft.AspNetCore.Identity.UI.Services.IEmailSender emailSender,
     IOptions<ManagementOptions> managementOptions,
-    ILogger<UserManagementService> logger) : IUserManagementService
+    ILogger<UserManagementService> logger,
+    IAccountSecurityNotifier? securityNotifier = null) : IUserManagementService
 {
 
     public async Task<ManagementUserDetail> CreateAsync(

@@ -28,4 +28,12 @@
   <data name="IntegrationCompletion.Failed" xml:space="preserve"><value>The authorization was not completed or has expired. Return to the application and try connecting again.</value></data>
   <data name="IntegrationCompletion.Close" xml:space="preserve"><value>Close this tab</value></data>
   <data name="IntegrationCompletion.CloseHint" xml:space="preserve"><value>If the tab stays open, you can close it manually and return to the application.</value></data>
+  <data name="AccountSecurity.Subject" xml:space="preserve"><value>Security notice for your account — {0}</value></data>
+  <data name="AccountSecurity.PasswordChanged" xml:space="preserve"><value>&lt;p&gt;The password of your account was changed on {0}.&lt;/p&gt;</value></data>
+  <data name="AccountSecurity.PasswordResetByLink" xml:space="preserve"><value>&lt;p&gt;The password of your account was reset through a recovery link on {0}. Other sessions were signed out.&lt;/p&gt;</value></data>
+  <data name="AccountSecurity.PasswordResetByOperator" xml:space="preserve"><value>&lt;p&gt;An administrator set a new password for your account on {0}. Other sessions were signed out.&lt;/p&gt;</value></data>
+  <data name="AccountSecurity.LockedByOperator" xml:space="preserve"><value>&lt;p&gt;An administrator blocked access to your account on {0}. Contact support to restore it.&lt;/p&gt;</value></data>
+  <data name="AccountSecurity.UnlockedByOperator" xml:space="preserve"><value>&lt;p&gt;An administrator restored access to your account on {0}.&lt;/p&gt;</value></data>
+  <data name="AccountSecurity.LockedAfterFailedAttempts" xml:space="preserve"><value>&lt;p&gt;Your account was temporarily locked on {0} after several sign-in attempts with a wrong password.&lt;/p&gt;</value></data>
+  <data name="AccountSecurity.Footer" xml:space="preserve"><value>&lt;p&gt;If this was not you, recover your password right away and contact support.&lt;/p&gt;</value></data>
 </root>
