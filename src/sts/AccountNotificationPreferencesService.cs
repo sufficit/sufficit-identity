@@ -60,13 +60,20 @@ public sealed class AccountNotificationPreferencesService(
             preferences);
     }
 
-    public async Task<AccountSelfServiceResult> SetAsync(
+    public Task<AccountSelfServiceResult> SetAsync(
         ClaimsPrincipal principal,
         AccountNotificationKind kind,
         AccountNotificationChannel channel,
         bool enabled,
+        CancellationToken cancellationToken = default) =>
+        SetAsync(principal, [new AccountNotificationPreference(kind, channel, enabled)], cancellationToken);
+
+    public async Task<AccountSelfServiceResult> SetAsync(
+        ClaimsPrincipal principal,
+        IReadOnlyList<AccountNotificationPreference> preferences,
         CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(preferences);
         var user = await GetUserAsync(principal, cancellationToken);
         if (user is null)
         {
@@ -74,10 +81,16 @@ public sealed class AccountNotificationPreferencesService(
                 "unauthenticated", "The session is not authenticated.");
         }
 
-        if (!Enum.IsDefined(kind) || !Enum.IsDefined(channel))
+        if (preferences.Any(preference => !Enum.IsDefined(preference.Kind) || !Enum.IsDefined(preference.Channel)))
         {
             return AccountSelfServiceResult.Failure(
                 "notification-unknown", "Unknown notification kind or channel.");
+        }
+
+        if (preferences.DistinctBy(preference => (preference.Kind, preference.Channel)).Count() != preferences.Count)
+        {
+            return AccountSelfServiceResult.Failure(
+                "notification-duplicate", "Submit one choice per notification kind and channel.");
         }
 
         if (!await userManager.GetTwoFactorEnabledAsync(user))
@@ -94,33 +107,43 @@ public sealed class AccountNotificationPreferencesService(
                 "Sign in with your second factor to change notification preferences.");
         }
 
-        var kindName = kind.ToString();
-        var channelName = channel.ToString();
-        var now = timeProvider.GetUtcNow().UtcDateTime;
-        var row = await database.AccountNotificationPreferences.SingleOrDefaultAsync(
-            p => p.UserId == user.Id && p.Kind == kindName && p.Channel == channelName,
-            cancellationToken);
-        var before = row?.Enabled ?? true;
-        if (before == enabled) return AccountSelfServiceResult.Success;
+        if (preferences.Count == 0) return AccountSelfServiceResult.Success;
 
-        if (row is null)
+        var stored = await database.AccountNotificationPreferences
+            .Where(row => row.UserId == user.Id)
+            .ToDictionaryAsync(row => (row.Kind, row.Channel), cancellationToken);
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var changed = 0;
+        foreach (var preference in preferences)
         {
-            row = new Core.Entities.AccountNotificationPreference
+            var kindName = preference.Kind.ToString();
+            var channelName = preference.Channel.ToString();
+            var row = stored.GetValueOrDefault((kindName, channelName));
+            var before = row?.Enabled ?? true;
+            if (before == preference.Enabled) continue;
+
+            if (row is null)
             {
-                UserId = user.Id,
-                Kind = kindName,
-                Channel = channelName,
-            };
-            database.AccountNotificationPreferences.Add(row);
+                row = new Core.Entities.AccountNotificationPreference
+                {
+                    UserId = user.Id,
+                    Kind = kindName,
+                    Channel = channelName,
+                };
+                database.AccountNotificationPreferences.Add(row);
+            }
+
+            row.Enabled = preference.Enabled;
+            row.UpdatedAtUtc = now;
+            database.ManagementAuditEvents.Add(Audit(user, kindName, channelName, before, preference.Enabled, now));
+            changed++;
         }
 
-        row.Enabled = enabled;
-        row.UpdatedAtUtc = now;
-        database.ManagementAuditEvents.Add(Audit(user, kindName, channelName, before, enabled, now));
+        if (changed == 0) return AccountSelfServiceResult.Success;
+
         await database.SaveChangesAsync(cancellationToken);
         logger.LogInformation(
-            "User {UserId} set {Kind}/{Channel} notifications to {Enabled}.",
-            user.Id, kindName, channelName, enabled);
+            "User {UserId} updated {PreferenceCount} notification preferences.", user.Id, changed);
         return AccountSelfServiceResult.Success;
     }
 

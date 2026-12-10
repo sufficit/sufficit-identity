@@ -60,4 +60,10 @@ public interface IAccountNotificationPreferencesService
         AccountNotificationChannel channel,
         bool enabled,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Saves the supplied preference changes together.</summary>
+    Task<AccountSelfServiceResult> SetAsync(
+        ClaimsPrincipal principal,
+        IReadOnlyList<AccountNotificationPreference> preferences,
+        CancellationToken cancellationToken = default);
 }
