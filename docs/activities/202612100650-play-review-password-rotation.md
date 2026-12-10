@@ -50,12 +50,32 @@ failed password sign-ins.
   verification on eveo-ai: `MATCH`).
 - Hash header confirmed as v3/SHA512/100000/16 before and after.
 
+## Rename to app-named addresses (owner request, same day)
+
+Reviewer accounts now carry the app name in a plus address of the owner's mailbox,
+so security notices identify the app (same pattern as
+`hugodeco+mozilla-review-firefox-20261126@sufficit.com.br`). Rows backed up first in
+`/root/identity-backups/play-reviewers-before-rename-20261210.txt` (eveo-data, 0600).
+
+| Id | Before | After | App | Password in Vault |
+|---|---|---|---|---|
+| `975dccaf…` | `play-review@sufficit.com.br` | `hugodeco+play-review-genius@sufficit.com.br` | Sufficit AI Genius (`br.com.sufficit.genius`; account created 2026-08-26, Play listing week) | `google-play/genius/reviewer-password` (context `global`) |
+| `a6b685c2…` | `revisor.google@sufficit.com.br` | `hugodeco+play-review-sufficit-phone@sufficit.com.br` | Sufficit Phone (telephony entitlements) | `google-play/sufficit-phone/reviewer-password` (owner's personal context) |
+
+`username`, `normalizedusername`, `email`, `normalizedemail` and `concurrencystamp`
+updated; no other table stores the address. The temporary Vault entry
+`google-play/play-review/password` was moved to `google-play/genius/reviewer-password`
+and deleted. `hugodeco+playreview@sufficit.com.br` (`2db0b04f…`, created 2026-11-10
+right after `revisor.google@`) was left untouched.
+
+Validation: real browser sign-in (headless Chromium) with
+`hugodeco+play-review-genius@sufficit.com.br` and the Vault password redirected to
+`/manage` with the auth cookie; Identity log `Outcome=Succeeded` at 09:49:52 UTC.
+The Sufficit Phone account was not signed in (its password is only readable by the
+owner).
+
 ## Pending (owner)
 
-- Update Play Console → App content → App access with the user
-  `play-review@sufficit.com.br` and the Vault value
-  `google-play/play-review/password` (context `global`). There is no Android
-  Publisher API for this form.
-- If the app under review is Sufficit Phone, consider pointing App access to
-  `revisor.google@sufficit.com.br` instead, which already has its password in the
-  Vault, and keep only one reviewer account per app.
+- Play Console → App content → App access of each app: replace the user with the new
+  address and, for Genius, the password from `google-play/genius/reviewer-password`.
+  The old addresses no longer sign in. There is no Android Publisher API for this form.
