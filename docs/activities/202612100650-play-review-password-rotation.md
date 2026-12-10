@@ -74,8 +74,21 @@ Validation: real browser sign-in (headless Chromium) with
 The Sufficit Phone account was not signed in (its password is only readable by the
 owner).
 
-## Pending (owner)
+## Play Console updated (owner request, same day)
 
-- Play Console → App content → App access of each app: replace the user with the new
-  address and, for Genius, the password from `google-play/genius/reviewer-password`.
-  The old addresses no longer sign in. There is no Android Publisher API for this form.
+Done in the owner's Chrome through the Genius extension (local browser API), developer
+account 6644079079415057805, page App content → Login details (formerly App access):
+
+- **Sufficit AI Genius** (app 4973676162831572822): entry "Google Play review account"
+  had `play-review@` and an outdated password. Now
+  `hugodeco+play-review-genius@sufficit.com.br` + `google-play/genius/reviewer-password`.
+- **Sufficit Phone** (app 4976195209309883525): entry "Reviewer test account" had
+  `revisor.google@` and a password that did NOT match the account (the owner's reset of
+  2026-12-09 never reached Play Console). Rotated this account too: new random password
+  stored in the Vault, context `global`, `google-play/sufficit-phone/reviewer-password`;
+  new hash/security stamp applied by direct SQL (previous row in the 0600 backup above).
+  The owner's personal-context entry with the same name is now stale.
+
+Validation: after reloading each page, the saved password was checked against the
+account hash in the database (`MATCH` for both); real browser sign-in succeeded for
+both new addresses. Instructions text and the "full access" checkbox were kept.
