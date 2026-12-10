@@ -1,0 +1,124 @@
+.notifications-page {
+    inline-size: 100%;
+    max-inline-size: 440px;
+}
+
+.notification-preferences {
+    display: grid;
+    gap: var(--space-4);
+    margin-block-start: var(--space-6);
+}
+
+.notification-preference + .notification-preference {
+    padding-block-start: var(--space-4);
+    border-block-start: 1px solid var(--line);
+}
+
+.notification-preference ::deep .sui-switch {
+    align-items: flex-start;
+    gap: var(--space-3);
+}
+
+.notification-preference ::deep .sui-switch__label {
+    display: block;
+    font-weight: 600;
+}
+
+.notification-preference ::deep .sui-switch__helper {
+    display: block;
+    margin-block-start: var(--space-1);
+}
+
+/* In static SSR, the switch's rendered modifier class retains the saved value. */
+.notification-preference ::deep .sui-switch__input:not(:checked) + .sui-switch__track {
+    background: var(--sui-color-secondary);
+}
+
+.notification-preference ::deep .sui-switch__input:not(:checked) + .sui-switch__track::after {
+    transform: none;
+}
+
+.notification-preference ::deep .sui-switch__input:focus-visible + .sui-switch__track {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+}
+
+.notification-save-bar {
+    position: fixed;
+    z-index: var(--sui-z-sticky);
+    inset-inline: 0;
+    inset-block-end: max(var(--space-4), env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-3);
+    inline-size: max-content;
+    max-inline-size: calc(100% - 2 * var(--space-4));
+    margin-inline: auto;
+    padding: var(--space-3);
+    color: var(--ink-strong);
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-pop);
+}
+
+.notification-save-bar__signal {
+    display: grid;
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    place-items: center;
+    color: var(--brand);
+    background: var(--brand-soft);
+    border-radius: var(--radius);
+}
+
+.notification-save-bar__status {
+    font-size: var(--sui-fs-body2);
+    line-height: 1.25;
+}
+
+@supports selector(:has(input)) {
+    .notifications-page:not(:has(
+        [data-saved-enabled="true"] input[type="checkbox"]:not(:checked),
+        [data-saved-enabled="false"] input[type="checkbox"]:checked
+    )) .notification-save-bar {
+        display: none;
+    }
+}
+
+@supports not selector(:has(input)) {
+    .notification-save-bar {
+        grid-template-columns: auto;
+    }
+
+    .notification-save-bar__signal,
+    .notification-save-bar__status {
+        display: none;
+    }
+}
+
+@media (max-width: 768px), (max-height: 720px) {
+    .notifications-page--editable {
+        padding-block-end: calc(var(--space-20) + var(--space-8) + env(safe-area-inset-bottom));
+    }
+}
+
+@media (max-width: 768px) {
+    .notifications-page {
+        max-inline-size: none;
+    }
+}
+
+@media (max-width: 599.98px) {
+    .notification-save-bar {
+        grid-template-columns: auto minmax(0, 1fr);
+        inline-size: calc(100% - 2 * var(--space-3));
+        max-inline-size: none;
+    }
+
+    .notification-save-bar ::deep .sui-btn {
+        grid-column: 1 / -1;
+        inline-size: 100%;
+    }
+}

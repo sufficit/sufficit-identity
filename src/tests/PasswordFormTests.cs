@@ -203,7 +203,7 @@ public sealed class PasswordFormTests(SufficitIdentityTestFactory factory)
     }
 
     [Fact]
-    public async Task Notification_form_saves_the_switch_and_audits_the_post_network()
+    public async Task Notification_form_saves_both_switches_and_audits_the_post_network()
     {
         using var ui = CreateUiHost(factory, notificationMfa: true);
         string userId;
@@ -223,35 +223,59 @@ public sealed class PasswordFormTests(SufficitIdentityTestFactory factory)
         using var signedIn = await client.GetAsync("/password-tests/signin/" + userId);
         signedIn.EnsureSuccessStatusCode();
         const string page = "/manage/notifications";
-        var html = await client.GetStringAsync(page);
-        var form = Regex.Matches(html, "<form[^>]*>(.*?)</form>", RegexOptions.Singleline)
-            .Single(match => match.Value.Contains("id=\"notify-Password-Email\"", StringComparison.Ordinal));
-        var fields = ReadInputs(form.Value);
-        Assert.Equal("notify-Password-Email", fields["_handler"]);
-        Assert.Equal("true", fields["enabled"]);
-        fields.Remove("enabled"); // Unchecked checkboxes are omitted from the request.
+        var parser = new HtmlParser();
+        var document = parser.ParseDocument(await client.GetStringAsync(page));
+        var form = Assert.Single(document.QuerySelectorAll("form#notification-preferences-form"));
+        var saveButton = Assert.Single(document.QuerySelectorAll(".notifications-page button[type='submit']"));
+        Assert.Equal("notification-preferences-form", saveButton.GetAttribute("form"));
+        Assert.NotNull(saveButton.Closest(".notification-save-bar"));
+        Assert.Equal(2, form.QuerySelectorAll("input[type='checkbox'][name='enabled'][checked]").Length);
+
+        var fields = HiddenFields(form);
+        Assert.Contains(new KeyValuePair<string, string>("_handler", "notification-preferences"), fields);
+        Assert.Equal(2, fields.Count(field => field.Key == "initiallyEnabled"));
+        // Unchecked checkboxes are omitted from the request.
         using var posted = await client.PostAsync(page, new FormUrlEncodedContent(fields));
         posted.EnsureSuccessStatusCode();
-        Assert.Contains("Preferência salva.", WebUtility.HtmlDecode(await posted.Content.ReadAsStringAsync()));
+        var postedHtml = await posted.Content.ReadAsStringAsync();
+        Assert.Contains("Preferências salvas.", WebUtility.HtmlDecode(postedHtml));
 
         await using var verification = ui.Services.CreateAsyncScope();
         var database = verification.ServiceProvider.GetRequiredService<AppDbContext>();
-        var preference = await database.AccountNotificationPreferences.SingleAsync(row => row.UserId == userId);
-        Assert.Equal("Password", preference.Kind);
-        Assert.False(preference.Enabled);
-        var audit = await database.ManagementAuditEvents.SingleAsync(row => row.OperatorSubject == userId
-            && row.ReasonCode == AccountNotificationPreferencesService.ChangedReasonCode);
-        using var after = JsonDocument.Parse(audit.AfterJson!);
-        Assert.Equal("2001:db8:1234:5678::/64", after.RootElement.GetProperty("client").GetString());
+        var preferences = database.AccountNotificationPreferences.AsNoTracking().Where(row => row.UserId == userId);
+        var saved = await preferences.ToListAsync();
+        Assert.Equal(new[] { "Lockout", "Password" }, saved.Select(row => row.Kind).Order());
+        Assert.All(saved, row => Assert.False(row.Enabled));
 
-        fields["enabled"] = "true";
-        using var restored = await client.PostAsync(page, new FormUrlEncodedContent(fields));
+        var audits = await database.ManagementAuditEvents.Where(row => row.OperatorSubject == userId
+            && row.ReasonCode == AccountNotificationPreferencesService.ChangedReasonCode).ToListAsync();
+        Assert.Equal(2, audits.Count);
+        foreach (var audit in audits)
+        {
+            using var after = JsonDocument.Parse(audit.AfterJson!);
+            Assert.Equal("2001:db8:1234:5678::/64", after.RootElement.GetProperty("client").GetString());
+        }
+
+        var editedForm = Assert.Single(parser.ParseDocument(postedHtml).QuerySelectorAll("form#notification-preferences-form"));
+        var restoreFields = HiddenFields(editedForm);
+        Assert.DoesNotContain(restoreFields, field => field.Key == "initiallyEnabled");
+        restoreFields.Add(new("enabled", "notify-Password-Email"));
+        restoreFields.Add(new("enabled", "notify-Lockout-Email"));
+        using var restored = await client.PostAsync(page, new FormUrlEncodedContent(restoreFields));
         restored.EnsureSuccessStatusCode();
-        Assert.Contains("Preferência salva.", WebUtility.HtmlDecode(await restored.Content.ReadAsStringAsync()));
-        Assert.True(await database.AccountNotificationPreferences.AsNoTracking()
-            .Where(row => row.UserId == userId)
-            .Select(row => row.Enabled)
-            .SingleAsync());
+        Assert.Contains("Preferências salvas.", WebUtility.HtmlDecode(await restored.Content.ReadAsStringAsync()));
+        Assert.All(await preferences.ToListAsync(), row => Assert.True(row.Enabled));
+
+        // The password preference was unchecked when this older form was rendered.
+        restoreFields.RemoveAll(field => field is { Key: "enabled", Value: "notify-Password-Email" });
+        using var unchanged = await client.PostAsync(page, new FormUrlEncodedContent(restoreFields));
+        unchanged.EnsureSuccessStatusCode();
+        Assert.All(await preferences.ToListAsync(), row => Assert.True(row.Enabled));
+
+        static List<KeyValuePair<string, string>> HiddenFields(AngleSharp.Dom.IElement form) => form
+            .QuerySelectorAll("input[type='hidden'][name]")
+            .Select(input => new KeyValuePair<string, string>(input.GetAttribute("name")!, input.GetAttribute("value") ?? ""))
+            .ToList();
     }
 
     [Fact]
