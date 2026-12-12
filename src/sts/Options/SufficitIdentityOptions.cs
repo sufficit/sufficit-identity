@@ -1,5 +1,6 @@
 using Sufficit.Identity.Management;
 using Sufficit.Identity.Application.Security;
+using Sufficit.Identity.Core.Services;
 
 namespace Sufficit.Identity.STS;
 
@@ -9,6 +10,9 @@ namespace Sufficit.Identity.STS;
 /// </summary>
 public sealed class SufficitIdentityOptions
 {
+    /// <summary>Additional OAuth client credentials shared with the management API.</summary>
+    public ClientCredentialOptions ClientCredentials { get; init; } = new();
+
     /// <summary>
     /// Explicit server-approved user scopes per first-party client. Empty by
     /// default. Each scope must exist and the client must hold its permission.

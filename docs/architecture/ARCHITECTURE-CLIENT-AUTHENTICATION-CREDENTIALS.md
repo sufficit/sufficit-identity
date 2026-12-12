@@ -7,8 +7,8 @@ independente das entidades do OpenIddict. Uma aplicação pode ter:
 
 - uma credencial compartilhada principal, mantida temporariamente no campo
   legado do OpenIddict;
-- até cinco credenciais compartilhadas adicionais, com nome, início de
-  validade, expiração e revogação independentes;
+- até 15 credenciais compartilhadas adicionais com validade e revogação
+  independentes.
 - até dez chaves públicas simultâneas em um JWKS embutido para
   `private_key_jwt`;
 - até dez certificados públicos simultâneos para
@@ -37,17 +37,51 @@ Múltiplos segredos ativos são, portanto, uma extensão operacional do servidor
 para rotação sem indisponibilidade. Ela não altera o formato das requisições
 OAuth nem cria um grant novo.
 
+## Capacidade e rotação
+
+A API de gerenciamento e o serviço de autenticação usam a mesma
+[política de credenciais](../../src/core/Services/ClientCredentialOptions.cs).
+O servidor lê `Sufficit:Identity:ClientCredentials:MaximumActiveAdditionalSharedSecrets`
+na inicialização. O padrão e o teto são **15 segredos adicionais por cliente**.
+O segredo principal fica fora da contagem. Com ele, um cliente pode ter até
+16 segredos simultâneos. O servidor rejeita valores que não sejam inteiros
+de 1 a 15. O limite controla o custo das verificações em que o serviço precisa
+comparar todos os hashes elegíveis.
+
+Para explicitar o limite padrão em todas as réplicas, defina
+`Sufficit__Identity__ClientCredentials__MaximumActiveAdditionalSharedSecrets=15`
+ou use a seção correspondente do
+[modelo de configuração](../../src/server/appsettings.json.template).
+Uma configuração explícita menor continua valendo após a atualização.
+Certificados e chaves públicas têm contagens separadas.
+Uma credencial com início de validade futuro reserva uma vaga.
+Credenciais expiradas ou revogadas liberam a vaga.
+
+Ao aumentar o limite, atualize e reinicie todas as réplicas antes de usar as
+vagas novas. Reserve uma vaga para a sobreposição durante a rotação.
+Antes de diminuir, confira as credenciais de cada cliente, inclusive as
+agendadas. Migre os consumidores e revogue as excedentes. Reduzir o valor
+preserva os registros, mas a autenticação considera apenas os segredos válidos
+mais recentes até o limite. Uma credencial antiga pode deixar de funcionar.
+
 ## Persistência e proteção
 
 A tabela `oauthclientcredentials` usa o `client_id` imutável como vínculo e
 não possui chave estrangeira para uma entidade do OpenIddict. Isso permite
 substituir o motor OAuth sem migrar o ciclo de vida das credenciais.
 
-O texto puro nunca é persistido. Segredos adicionais usam o formato versionado
-do ASP.NET Core Identity com PBKDF2-HMAC-SHA512 e 210.000 iterações. A interface
-recebe o valor completo apenas na resposta de criação e depois mostra somente
-seis caracteres finais. O limite de cinco credenciais adicionais também limita
-o trabalho de hashing por tentativa de autenticação.
+O registro de credenciais armazena hashes no formato versionado do ASP.NET
+Core Identity com PBKDF2-HMAC-SHA512 e 210.000 iterações. O valor gerado
+é devolvido uma única vez na criação. A listagem apresenta rótulos e datas.
+
+O serviço verifica o segredo principal primeiro. Para os adicionais, lê do
+banco as credenciais válidas e ordena por data de criação e identificador.
+Nas autenticações repetidas, tenta primeiro a credencial que correspondeu ao
+mesmo segredo naquele cliente. Cada processo guarda por até 15 minutos, em
+até 4.096 entradas, apenas o identificador do cliente, uma etiqueta HMAC com
+chave efêmera e o identificador da credencial. A cada tentativa o serviço
+reavalia a validade e a revogação e verifica o hash atual. Se a indicação
+estiver desatualizada, segue pelos demais candidatos dentro do mesmo limite.
 
 Revogação e expiração são avaliadas no momento da autenticação. Alterações usam
 concorrência otimista e todos os eventos administrativos são auditados sem o

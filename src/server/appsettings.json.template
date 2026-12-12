@@ -63,6 +63,10 @@
       "AesGcmMessageBudgetPerKeyVersion": 250000000
     },
     "Identity": {
+      "ClientCredentials": {
+        "_": "Limite de 1 a 15 segredos adicionais por cliente. O principal fica fora da contagem. Manter o mesmo valor em todas as réplicas e reiniciar após alterações.",
+        "MaximumActiveAdditionalSharedSecrets": 15
+      },
       "TokenPruning": {
         "_": "Em cluster, definir RunInWebHost=false em TODAS as APIs e agendar --prune-tokens em um único executor. O watchdog --check-token-pruning usa o mesmo StatePath persistente. Ver docs/operations/RUNBOOK-TOKEN-PRUNING.md.",
         "RetentionDays": 30,

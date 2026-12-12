@@ -78,6 +78,8 @@ public static partial class ServiceCollectionExtensions
         var options = configuration
             .GetSection(configurationSection)
             .Get<SufficitIdentityOptions>() ?? new SufficitIdentityOptions();
+        services.TryAddSingleton(options.ClientCredentials.Validated());
+        services.TryAddSingleton<AdditionalClientSecretVerifier>();
         var vaultOptions = configuration
             .GetSection(VaultOptions.SectionName)
             .Get<VaultOptions>() ?? new VaultOptions();

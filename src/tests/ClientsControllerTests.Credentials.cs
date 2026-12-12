@@ -342,10 +342,18 @@ public sealed partial class ClientsControllerTests
             .AnyAsync(credential => credential.ClientId == clientId));
     }
 
+    private static ManagementTestFactory CreateCredentialFactory(string? limit)
+    {
+        var settings = new Dictionary<string, string?>();
+        if (limit is not null)
+            settings["Sufficit:Identity:ClientCredentials:MaximumActiveAdditionalSharedSecrets"] = limit;
+        return new ManagementTestFactory(extraConfiguration: settings);
+    }
+
     [Fact]
     public async Task Additional_credential_honors_not_before_and_expiration()
     {
-        using var factory = new ManagementTestFactory();
+        using var factory = CreateCredentialFactory("1");
         await ((IAsyncLifetime)factory).InitializeAsync();
         var client = factory.CreateClient();
         var clientId = $"cc-window-{Guid.NewGuid():N}";
@@ -376,6 +384,16 @@ public sealed partial class ClientsControllerTests
         Assert.NotNull(addition);
         Assert.Contains(addition.Overview.Credentials,
             credential => credential.Status == "scheduled");
+        var next = new CreateClientCredentialRequest
+        {
+            ExpectedClientVersion = detail.Version,
+            Label = "next",
+            Generate = true,
+        };
+        // Even before activation, the scheduled secret reserves the only slot.
+        using var blocked = await client.PostAsJsonAsync($"/api/clients/{clientId}/credentials", next);
+        Assert.Equal(HttpStatusCode.Conflict, blocked.StatusCode);
+        Assert.Contains("client_credential_limit_reached", await blocked.Content.ReadAsStringAsync());
         Assert.Equal(HttpStatusCode.Unauthorized,
             await RequestClientCredentialsTokenAsync(
                 client,
@@ -409,26 +427,35 @@ public sealed partial class ClientsControllerTests
                 client,
                 clientId,
                 addition.OneTimeSecret));
+        using var afterExpiry = await client.PostAsJsonAsync($"/api/clients/{clientId}/credentials", next);
+        Assert.Equal(HttpStatusCode.Created, afterExpiry.StatusCode);
     }
 
-    [Fact]
-    public async Task Additional_credentials_are_bounded_to_limit_hashing_work()
+    [Theory]
+    [InlineData(null, 15)]
+    [InlineData("1", 1)]
+    [InlineData("6", 6)]
+    public async Task Additional_credentials_are_bounded_to_limit_hashing_work(
+        string? configuredLimit, int expectedLimit)
     {
-        using var factory = new ManagementTestFactory();
+        using var factory = CreateCredentialFactory(configuredLimit);
         await ((IAsyncLifetime)factory).InitializeAsync();
         var client = factory.CreateClient();
         var clientId = $"cc-bounded-{Guid.NewGuid():N}";
+        var primary = $"primary-{Guid.NewGuid():N}";
         using var created = await client.PostAsJsonAsync("/api/clients",
             new CreateClientRequest
             {
                 ClientId = clientId,
-                ClientSecret = $"primary-{Guid.NewGuid():N}",
+                ClientSecret = primary,
                 GrantTypes = [Permissions.GrantTypes.ClientCredentials],
+                Scopes = [TestDataSeeder.ScopeName],
             });
         var detail = await created.Content.ReadFromJsonAsync<ManagementClientDetail>();
         Assert.NotNull(detail);
 
-        for (var index = 1; index <= 5; index++)
+        string? first = null;
+        for (var index = 1; index <= expectedLimit; index++)
         {
             using var added = await client.PostAsJsonAsync(
                 $"/api/clients/{Uri.EscapeDataString(clientId)}/credentials",
@@ -439,6 +466,10 @@ public sealed partial class ClientsControllerTests
                     Generate = true,
                 });
             Assert.Equal(HttpStatusCode.Created, added.StatusCode);
+            var addition = await added.Content.ReadFromJsonAsync<CreateManagementClientCredentialResult>();
+            Assert.NotNull(addition);
+            Assert.Equal(expectedLimit, addition.Overview.MaximumActiveAdditionalSharedSecrets);
+            first ??= addition.OneTimeSecret;
         }
 
         using var rejected = await client.PostAsJsonAsync(
@@ -446,20 +477,36 @@ public sealed partial class ClientsControllerTests
             new CreateClientCredentialRequest
             {
                 ExpectedClientVersion = detail.Version,
-                Label = "instance-6",
+                Label = $"instance-{expectedLimit + 1}",
                 Generate = true,
             });
         Assert.Equal(HttpStatusCode.Conflict, rejected.StatusCode);
-        Assert.Contains("up to 5", await rejected.Content.ReadAsStringAsync(),
-            StringComparison.OrdinalIgnoreCase);
+        var conflict = await rejected.Content.ReadAsStringAsync();
+        Assert.Contains("client_credential_limit_reached", conflict);
+        Assert.Contains($"up to {expectedLimit}", conflict, StringComparison.OrdinalIgnoreCase);
 
         using var listed = await client.GetAsync(
             $"/api/clients/{Uri.EscapeDataString(clientId)}/credentials");
         var overview = await listed.Content
             .ReadFromJsonAsync<ManagementClientCredentialsOverview>();
         Assert.NotNull(overview);
-        Assert.Equal(5, overview.MaximumActiveAdditionalSharedSecrets);
-        Assert.Equal(6, overview.Credentials.Count);
+        Assert.Equal(expectedLimit, overview.MaximumActiveAdditionalSharedSecrets);
+        Assert.Equal(expectedLimit + 1, overview.Credentials.Count);
+
+        // Even the oldest additional secret must authenticate at full capacity.
+        Assert.NotNull(first);
+        Assert.Equal(HttpStatusCode.OK, await RequestClientCredentialsTokenAsync(client, clientId, first));
+        Assert.Equal(HttpStatusCode.OK, await RequestClientCredentialsTokenAsync(client, clientId, primary));
+        var oldest = overview.Credentials.Single(c => c.Label == "instance-1");
+        using var revoked = await client.PostAsJsonAsync(
+            $"/api/clients/{clientId}/credentials/{oldest.Id}/revoke",
+            new RevokeClientCredentialRequest { ExpectedCredentialVersion = oldest.Version, Reason = "Rotation" });
+        Assert.Equal(HttpStatusCode.OK, revoked.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, await RequestClientCredentialsTokenAsync(client, clientId, first));
+        using var replacement = await client.PostAsJsonAsync(
+            $"/api/clients/{clientId}/credentials",
+            new CreateClientCredentialRequest { ExpectedClientVersion = detail.Version, Label = "replacement" });
+        Assert.Equal(HttpStatusCode.Created, replacement.StatusCode);
     }
 
 }

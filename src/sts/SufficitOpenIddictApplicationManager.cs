@@ -25,7 +25,8 @@ internal sealed partial class SufficitOpenIddictApplicationManager(
     IOptionsMonitor<OpenIddictCoreOptions> options,
     IOpenIddictApplicationStore<OpenIddictEntityFrameworkCoreApplication> store,
     AppDbContext database,
-    IClientCredentialSecretHasher secretHasher,
+    ClientCredentialOptions credentialOptions,
+    AdditionalClientSecretVerifier secretVerifier,
     MtlsOptions mtlsOptions)
     : OpenIddictApplicationManager<OpenIddictEntityFrameworkCoreApplication>(
         cache,
@@ -33,10 +34,6 @@ internal sealed partial class SufficitOpenIddictApplicationManager(
         options,
         store)
 {
-    // This also bounds intentionally expensive PBKDF2 work if storage is
-    // corrupted or modified outside the management service.
-    internal const int MaximumActiveAdditionalSharedSecrets = 5;
-
     public override async IAsyncEnumerable<ValidationResult> ValidateAsync(
         OpenIddictEntityFrameworkCoreApplication application,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
@@ -102,19 +99,13 @@ internal sealed partial class SufficitOpenIddictApplicationManager(
                 && (credential.NotBeforeUtc == null || credential.NotBeforeUtc <= now)
                 && (credential.ExpiresAtUtc == null || credential.ExpiresAtUtc > now))
             .OrderByDescending(credential => credential.CreatedAtUtc)
-            .Take(MaximumActiveAdditionalSharedSecrets)
-            .Select(credential => credential.SecretHash)
+            .ThenByDescending(credential => credential.Id)
+            .Take(credentialOptions.MaximumActiveAdditionalSharedSecrets)
+            .Select(credential => new AdditionalClientSecretVerifier.Candidate(
+                credential.Id, credential.SecretHash))
             .ToArrayAsync(cancellationToken);
 
-        foreach (var hash in candidates)
-        {
-            if (secretHasher.Verify(hash, secret))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return secretVerifier.Verify(application.ClientId, secret, candidates, cancellationToken);
     }
 
     public override async ValueTask<bool>

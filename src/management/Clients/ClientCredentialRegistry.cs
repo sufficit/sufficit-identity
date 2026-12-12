@@ -39,6 +39,7 @@ internal sealed class ClientCredentialRegistry(
     IOpenIddictApplicationManager applications,
     AppDbContext database,
     IClientCredentialSecretHasher credentialSecretHasher,
+    ClientCredentialOptions credentialOptions,
     IConfiguration configuration,
     ManagementOperationGuard guard,
     IManagementClientSecretReferenceResolver secretReferences,
@@ -177,11 +178,11 @@ internal sealed class ClientCredentialRegistry(
                         && credential.RevokedAtUtc == null
                         && (credential.ExpiresAtUtc == null || credential.ExpiresAtUtc > now))
                     .CountAsync(cancellationToken);
-                if (activeCount >= ClientCredentialPolicy.MaximumActiveAdditionalSharedSecrets)
+                if (activeCount >= credentialOptions.MaximumActiveAdditionalSharedSecrets)
                 {
                     throw new ManagementConflictException(
                         "client_credential_limit_reached",
-                        $"Each application can keep up to {ClientCredentialPolicy.MaximumActiveAdditionalSharedSecrets} additional active shared credentials.");
+                        $"Each application can keep up to {credentialOptions.MaximumActiveAdditionalSharedSecrets} additional active shared credentials.");
                 }
 
                 var duplicateLabel = await database.OAuthClientCredentials
@@ -632,7 +633,7 @@ internal sealed class ClientCredentialRegistry(
             clientId,
             methods,
             credentials,
-            ClientCredentialPolicy.MaximumActiveAdditionalSharedSecrets,
+            credentialOptions.MaximumActiveAdditionalSharedSecrets,
             ClientTlsCertificateCredential
                 .ExtractPrivateKeyJwtKeys(application.JsonWebKeySet)?.ToString(),
             tlsCertificates,

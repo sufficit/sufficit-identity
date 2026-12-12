@@ -177,6 +177,9 @@ public static class ServiceCollectionExtensions
         services.AddMemoryCache();
         services.TryAddScoped<ManagementOperationGuard>();
         services.TryAddScoped<ManagementOperationExecutor>();
+        // A standalone management host needs the same policy as the combined STS host.
+        services.TryAddSingleton((configuration.GetSection(ClientCredentialOptions.ConfigurationSection)
+            .Get<ClientCredentialOptions>() ?? new ClientCredentialOptions()).Validated());
         services.TryAddScoped<ClientCredentialRegistry>();
         services.TryAddScoped<IClientManagementService, ClientManagementService>();
         services.TryAddScoped<IClientScopeManagementService, ClientManagementService>();

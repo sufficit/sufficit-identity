@@ -124,6 +124,16 @@ manifesto continuam sendo alterados pelo manifesto.
 
 ### Rotação e credenciais adicionais
 
+Consulte `GET /api/clients/{clientId}/credentials` e use o campo
+`maximumActiveAdditionalSharedSecrets` para conhecer o limite da instalação.
+O padrão é 15 adicionais, além do segredo principal. A instalação pode
+reduzir esse limite. Segredos agendados já ocupam uma vaga. No limite,
+a criação de outro segredo adicional retorna HTTP 409 com o código
+`client_credential_limit_reached`. Expirar ou revogar um adicional libera
+uma vaga. Para permitir a rotação com sobreposição, mantenha uma vaga livre.
+Consulte [capacidade e rotação](../architecture/ARCHITECTURE-CLIENT-AUTHENTICATION-CREDENTIALS.md#capacidade-e-rotação)
+antes de alterar o limite nas réplicas.
+
 `POST /api/clients/{clientId}/secret/rotate` e
 `POST /api/clients/{clientId}/credentials` também aceitam `secretReference`.
 Envie `generate=false` explicitamente (o padrão continua `true`), sem
