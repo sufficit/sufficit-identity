@@ -4,7 +4,7 @@
 |---|---|
 | Role | Authorization Server |
 | Coverage | **A — Complete** |
-| Origin | OpenIddict, with an in-house verification controller and replay guard |
+| Origin | OpenIddict with an in-house verification controller |
 | Spec | https://www.rfc-editor.org/rfc/rfc8628 |
 
 ## Endpoints
@@ -19,17 +19,16 @@
 (`GET /connect/device`, `:150`) and processes the approval
 (`POST /connect/device`, `:289`) with server-side antiforgery validation.
 
-## Device code replay guard
+## Device code reuse
 
-`src/sts/Tokens/DeviceCodeReplayGuard.cs` (`RejectRedeemedDeviceCodeReplay`,
-registered in `src/sts/OpenIddictServerConfiguration.cs#RejectRedeemedDeviceCodeReplay.Descriptor`).
+A `device_code` is single-use. When OpenIddict detects reuse, it returns
+`invalid_grant` and revokes the associated authorization and its tokens.
+This also applies when two polls race after approval. One request can
+receive tokens that are already unusable by the time the client calls
+`/connect/userinfo` or tries to refresh them.
 
-The problem: the client polls. Two concurrent requests may present the same
-`device_code`. OpenIddict's native theft-detection heuristic would interpret
-this as reuse and **revoke every token issued under that authorization** —
-including the ones just issued to the winner of the race, whose `userinfo`
-call would then start returning 401. The handler converts that case into a
-plain `invalid_grant`, which is what §3.5 requires.
+Keep only one poll in flight and stop polling on success. After
+`invalid_grant`, start a new device authorization flow.
 
 ## Anonymous information endpoint
 

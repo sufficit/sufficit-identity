@@ -197,12 +197,6 @@ internal sealed class AcceptStandardClientAssertionType
 internal sealed class RestoreStandardClientAssertionTokenType
     : IOpenIddictServerHandler<ValidateTokenContext>
 {
-    // OpenIddict compares this exact string; the constant it uses for it is
-    // not part of the public abstractions (same situation as the device_code
-    // literal in Tokens/DeviceCodeReplayGuard.cs).
-    private const string ClientAssertionTokenType =
-        "urn:openiddict:params:oauth:token-type:client_assertion";
-
     public static OpenIddictServerHandlerDescriptor Descriptor { get; } =
         OpenIddictServerHandlerDescriptor.CreateBuilder<ValidateTokenContext>()
             .UseSingletonHandler<RestoreStandardClientAssertionTokenType>()
@@ -219,12 +213,12 @@ internal sealed class RestoreStandardClientAssertionTokenType
         // type is checked as well: nothing else gets its type rewritten.
         if (context.Principal is { } principal
             && context.ValidTokenTypes.Contains(
-                ClientAssertionTokenType,
+                TokenTypeIdentifiers.Private.ClientAssertion,
                 StringComparer.Ordinal)
             && context.Transaction.Properties.Remove(
                 AcceptStandardClientAssertionType.RelaxedProperty))
         {
-            principal.SetTokenType(ClientAssertionTokenType);
+            principal.SetTokenType(TokenTypeIdentifiers.Private.ClientAssertion);
         }
 
         return default;

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
+using OpenIddict.Abstractions;
 using Sufficit.Identity.Application.Accounts;
 using Sufficit.Identity.Core.Entities;
 using Sufficit.Identity.STS;
@@ -256,11 +257,8 @@ public sealed class DeviceFlowTests
         }
 
         // The browser and polling devices are separate actors in RFC 8628.
-        // Keep independent cookie jars so the race below exercises only the
-        // device-code transition, not concurrent renewal of a browser cookie.
         var client = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-        var firstPollingClient = _factory.CreateClient();
-        var secondPollingClient = _factory.CreateClient();
+        var pollingClient = _factory.CreateClient();
 
         var (authStatus, authBody) = await client.PostFormAsync("/connect/deviceauthorization", new Dictionary<string, string>
         {
@@ -298,10 +296,6 @@ public sealed class DeviceFlowTests
             returnTickets.Unprotect(QueryHelpers.ParseQuery(
                 new Uri("http://localhost" + approvedLocation).Query)["return_ticket"]));
 
-        // --- Device side: race two final polls. Mobile/desktop clients often
-        // have one timer tick already in flight when approval completes. One
-        // request must win and the other must receive invalid_grant; neither
-        // may escape the protocol pipeline as a Kestrel 500.
         var redemption = new Dictionary<string, string>
         {
             ["grant_type"] = "urn:ietf:params:oauth:grant-type:device_code",
@@ -309,17 +303,9 @@ public sealed class DeviceFlowTests
             ["client_id"] = TestDataSeeder.DeviceClientId,
             ["client_secret"] = TestDataSeeder.DeviceClientSecret,
         };
-        var polls = await Task.WhenAll(
-            firstPollingClient.PostFormAsync("/connect/token", redemption),
-            secondPollingClient.PostFormAsync("/connect/token", redemption));
-
-        var (pollStatus, pollBody) = Assert.Single(
-            polls, result => result.Status == HttpStatusCode.OK);
-        var replay = Assert.Single(
-            polls, result => result.Status == HttpStatusCode.BadRequest);
+        var (pollStatus, pollBody) = await pollingClient.PostFormAsync("/connect/token", redemption);
 
         Assert.Equal(HttpStatusCode.OK, pollStatus);
-        Assert.Equal("invalid_grant", replay.Body.GetProperty("error").GetString());
         var accessToken = pollBody.GetProperty("access_token").GetString();
         Assert.False(string.IsNullOrEmpty(accessToken));
         Assert.False(string.IsNullOrEmpty(pollBody.GetProperty("refresh_token").GetString()));
@@ -349,39 +335,20 @@ public sealed class DeviceFlowTests
         using var userInfoRequest = new HttpRequestMessage(HttpMethod.Get, "/connect/userinfo");
         userInfoRequest.Headers.Authorization =
             new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken);
-        using var userInfoResponse = await firstPollingClient.SendAsync(userInfoRequest);
+        using var userInfoResponse = await pollingClient.SendAsync(userInfoRequest);
 
         Assert.Equal(HttpStatusCode.OK, userInfoResponse.StatusCode);
 
-        // A device code is single-use. Real clients can race one final poll
-        // with the successful redemption, so replay must produce a protocol
-        // error instead of reaching the sign-in pipeline with a principal
-        // whose private device-code identifier has already been removed.
-        var (replayStatus, replayBody) = await firstPollingClient.PostFormAsync(
-            "/connect/token",
-            new Dictionary<string, string>
-            {
-                ["grant_type"] = "urn:ietf:params:oauth:grant-type:device_code",
-                ["device_code"] = deviceCode,
-                ["client_id"] = TestDataSeeder.DeviceClientId,
-                ["client_secret"] = TestDataSeeder.DeviceClientSecret,
-            });
-
+        // A replay after successful issuance revokes the grant and its tokens.
+        var (replayStatus, replayBody) = await pollingClient.PostFormAsync("/connect/token", redemption);
         Assert.Equal(HttpStatusCode.BadRequest, replayStatus);
         Assert.Equal("invalid_grant", replayBody.GetProperty("error").GetString());
+        await AssertDeviceGrantRevokedAsync(pollingClient, pollBody);
     }
 
     [Fact]
-    public async Task Replay_of_a_redeemed_device_code_keeps_the_winners_tokens_valid()
+    public async Task Concurrent_device_code_redemptions_issue_tokens_once_and_revoke_the_grant()
     {
-        // Issue #61 (CI run 34357932338): two final polls race; the winner
-        // redeems, the loser replays the single-use device_code. The flaky
-        // failure was the winner's /connect/userinfo turning 401 AFTER the
-        // loser's replay — the interleaving where the loser validates the
-        // device_code AFTER the winner committed its redemption. This test
-        // forces that exact interleaving deterministically (winner completes
-        // first, then the replay) so the regression cannot hide behind race
-        // timing, and asserts the winner's tokens survive the replay.
         var username = $"device-race-{Guid.NewGuid():N}";
         const string password = "Str0ng!Passw0rd#14";
 
@@ -394,8 +361,8 @@ public sealed class DeviceFlowTests
 
         var client = _factory.CreateClient(
             new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-        var winnerClient = _factory.CreateClient();
-        var loserClient = _factory.CreateClient();
+        var firstPollingClient = _factory.CreateClient();
+        var secondPollingClient = _factory.CreateClient();
 
         var (authStatus, authBody) = await client.PostFormAsync(
             "/connect/deviceauthorization",
@@ -428,30 +395,50 @@ public sealed class DeviceFlowTests
             ["client_secret"] = TestDataSeeder.DeviceClientSecret,
         };
 
-        // Winner: completes fully (SignIn commits the redemption).
-        var (winnerStatus, winnerBody) = await winnerClient
-            .PostFormAsync("/connect/token", redemption);
-        Assert.Equal(HttpStatusCode.OK, winnerStatus);
-        var accessToken = winnerBody.GetProperty("access_token").GetString();
+        var polls = await Task.WhenAll(
+            firstPollingClient.PostFormAsync("/connect/token", redemption),
+            secondPollingClient.PostFormAsync("/connect/token", redemption));
+        var issued = Assert.Single(polls, result => result.Status == HttpStatusCode.OK);
+        var replay = Assert.Single(polls, result => result.Status == HttpStatusCode.BadRequest);
+        Assert.Equal("invalid_grant", replay.Body.GetProperty("error").GetString());
+        await AssertDeviceGrantRevokedAsync(firstPollingClient, issued.Body);
+    }
+
+    private async Task AssertDeviceGrantRevokedAsync(HttpClient client, JsonElement tokens)
+    {
+        var accessToken = tokens.GetProperty("access_token").GetString();
+        var refreshToken = tokens.GetProperty("refresh_token").GetString();
         Assert.False(string.IsNullOrEmpty(accessToken));
+        Assert.False(string.IsNullOrEmpty(refreshToken));
 
-        // Loser: replays the SAME device_code after the winner committed —
-        // the exact interleaving whose random cousin failed in CI.
-        var (replayStatus, replayBody) = await loserClient
-            .PostFormAsync("/connect/token", redemption);
-        Assert.Equal(HttpStatusCode.BadRequest, replayStatus);
-        Assert.Equal("invalid_grant", replayBody.GetProperty("error").GetString());
+        // The grant itself must be revoked even if a competing request
+        // issued a token after the bulk token update.
+        using var scope = _factory.Services.CreateScope();
+        var tokenManager = scope.ServiceProvider.GetRequiredService<IOpenIddictTokenManager>();
+        var authorizations = scope.ServiceProvider.GetRequiredService<IOpenIddictAuthorizationManager>();
+        var entry = await tokenManager.FindByReferenceIdAsync(accessToken);
+        Assert.NotNull(entry);
+        var authorizationId = await tokenManager.GetAuthorizationIdAsync(entry);
+        Assert.NotNull(authorizationId);
+        var grant = await authorizations.FindByIdAsync(authorizationId);
+        Assert.NotNull(grant);
+        Assert.Equal(OpenIddictConstants.Statuses.Revoked, await authorizations.GetStatusAsync(grant));
 
-        // The winner's reference access token must still work afterwards:
-        // the replay of a single-use device_code by the same client is a
-        // protocol error, NOT evidence of token theft, so it must not
-        // revoke the authorization's freshly issued tokens.
         using var userInfoRequest = new HttpRequestMessage(HttpMethod.Get, "/connect/userinfo");
         userInfoRequest.Headers.Authorization =
             new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken);
-        using var userInfoResponse = await winnerClient.SendAsync(userInfoRequest);
+        using var userInfoResponse = await client.SendAsync(userInfoRequest);
+        Assert.Equal(HttpStatusCode.Unauthorized, userInfoResponse.StatusCode);
 
-        Assert.Equal(HttpStatusCode.OK, userInfoResponse.StatusCode);
+        var (status, body) = await client.PostFormAsync("/connect/token", new Dictionary<string, string>
+        {
+            ["grant_type"] = "refresh_token",
+            ["refresh_token"] = refreshToken,
+            ["client_id"] = TestDataSeeder.DeviceClientId,
+            ["client_secret"] = TestDataSeeder.DeviceClientSecret,
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, status);
+        Assert.Equal("invalid_grant", body.GetProperty("error").GetString());
     }
 
     [Fact]

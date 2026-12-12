@@ -187,8 +187,11 @@ internal sealed class AuthorizationManagementService(
         var revokedCredentials = await tokenManager.RevokeByAuthorizationIdAsync(
             id,
             cancellationToken);
-        if (!await authorizationManager.TryRevokeAsync(
-                grant,
+        // A bulk revocation can win while the manager still holds an older
+        // instance. Confirm the persisted status before reporting a conflict.
+        if (!await authorizationManager.TryRevokeAsync(grant, cancellationToken) &&
+            !await database.Set<OpenIddictEntityFrameworkCoreAuthorization>().AnyAsync(
+                authorization => authorization.Id == id && authorization.Status == OpenIddictConstants.Statuses.Revoked,
                 cancellationToken))
         {
             throw new ManagementConflictException(
