@@ -24,17 +24,16 @@ internal sealed class SufficitOpenIddictTokenStore(
 
         var database = await Context.GetDbContextAsync(cancellationToken);
         var key = ConvertIdentifierFromString(identifier);
+        var concurrencyToken = Guid.NewGuid().ToString();
 
-        // Same predicate/status transition as OpenIddict 7.7's native bulk
-        // path. This UPDATE has no paging/subquery LIMIT and is supported by
-        // our MariaDB provider. Do not toggle the shared options: concurrent
-        // pruning must retain DisableBulkOperations=true.
-        // Execute immediately, without materializing payloads or repeatedly
-        // scanning a tracked authorization chain in SaveChangesAsync.
+        // Keep the native bulk revocation's concurrency protection so a
+        // tracked token cannot overwrite its revocation. This UPDATE works
+        // on MariaDB with bulk pruning disabled.
         return await database.Set<OpenIddictEntityFrameworkCoreToken>()
             .Where(token => token.Authorization!.Id == key && token.Status != Statuses.Revoked)
-            .ExecuteUpdateAsync(update => update.SetProperty(
-                token => token.Status, Statuses.Revoked), cancellationToken);
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(token => token.Status, Statuses.Revoked)
+                .SetProperty(token => token.ConcurrencyToken, concurrencyToken), cancellationToken);
     }
 
     /// <summary>
@@ -48,10 +47,12 @@ internal sealed class SufficitOpenIddictTokenStore(
         ArgumentException.ThrowIfNullOrEmpty(subject);
 
         var database = await Context.GetDbContextAsync(cancellationToken);
+        var concurrencyToken = Guid.NewGuid().ToString();
 
         return await database.Set<OpenIddictEntityFrameworkCoreToken>()
             .Where(token => token.Subject == subject && token.Status != Statuses.Revoked)
-            .ExecuteUpdateAsync(update => update.SetProperty(
-                token => token.Status, Statuses.Revoked), cancellationToken);
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(token => token.Status, Statuses.Revoked)
+                .SetProperty(token => token.ConcurrencyToken, concurrencyToken), cancellationToken);
     }
 }

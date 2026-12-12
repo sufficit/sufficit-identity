@@ -39,7 +39,7 @@ validates both the inline JWKS and the `jwks_uri`.
 
 OpenIddict 7.7 fixed `aud` validation in client assertions
 (GHSA-925x-4h4v-2792) and started accepting `aud` as a JSON array. The repository
-is on 7.8.0 (`Directory.Packages.props`), so the fix is present.
+uses OpenIddict 7.10.1 (`Directory.Packages.props`), which includes the fix.
 
 ## What an assertion must satisfy
 
