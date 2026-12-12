@@ -7,8 +7,8 @@
   <ItemGroup>
     <PackageVersion Include="NATS.Client" Version="1.1.8" />
     <!-- OpenIddict (Apache 2.0) -->
-    <PackageVersion Include="OpenIddict.AspNetCore" Version="7.8.0" />
-    <PackageVersion Include="OpenIddict.EntityFrameworkCore" Version="7.8.0" />
+    <PackageVersion Include="OpenIddict.AspNetCore" Version="7.10.1" />
+    <PackageVersion Include="OpenIddict.EntityFrameworkCore" Version="7.10.1" />
 
     <!-- External login providers -->
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.Google" Version="10.0.16" />
@@ -51,14 +51,14 @@
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.16" />
 
     <!-- Shared distributed cache (Redis) for clustered identity replicas. -->
-    <PackageVersion Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="11.0.1" />
     <PackageVersion Include="StackExchange.Redis" Version="2.7.27" />
 
     <!-- Vault REST client (Sufficit.Identity.Vault.Client) -->
-    <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Http" Version="11.0.1" />
     <!-- Align the test-host dependency with OpenIddict Http.Resilience requirements. -->
-    <PackageVersion Include="Microsoft.Extensions.ObjectPool" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.ObjectPool" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="11.0.1" />
 
     <!-- Logging / config -->
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
@@ -102,7 +102,7 @@
     <!-- Browser tests (Playwright + axe-core) -->
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
     <PackageVersion Include="Deque.AxeCore.Playwright" Version="4.14.0" />
-    <PackageVersion Include="Microsoft.Playwright.NUnit" Version="1.64.1" />
+    <PackageVersion Include="Microsoft.Playwright.NUnit" Version="1.66.0" />
     <PackageVersion Include="NUnit" Version="5.0.0" />
     <PackageVersion Include="NUnit.Analyzers" Version="4.14.0" />
     <PackageVersion Include="NUnit3TestAdapter" Version="6.4.0" />

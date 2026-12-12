@@ -21,18 +21,12 @@ public sealed class OpenIddictPruningWorkerTests
 {
     private const int RetentionDays = 30;
 
-    // Not a TokenTypeIdentifiers constant: the device-code token type only
-    // exists in the server package, and the repo's own precedent
-    // (DeviceCodeReplayGuard) references it as this literal.
-    private const string DeviceCodeType =
-        "urn:openiddict:params:oauth:token-type:device_code";
-
     [Fact]
     public async Task Prune_removes_dead_entries_but_keeps_valid_unexpired_tokens()
     {
         using var factory = CreateFactory();
         var expired = await SeedTokenAsync(factory,
-            createdDaysAgo: 40, DeviceCodeType, Statuses.Redeemed,
+            createdDaysAgo: 40, TokenTypeIdentifiers.Private.DeviceCode, Statuses.Redeemed,
             expirationDaysFromNow: -39);
         var revoked = await SeedTokenAsync(factory,
             createdDaysAgo: 40, TokenTypeIdentifiers.AccessToken, Statuses.Revoked,
@@ -41,13 +35,13 @@ public sealed class OpenIddictPruningWorkerTests
             createdDaysAgo: 40, TokenTypeIdentifiers.RefreshToken, Statuses.Valid,
             expirationDaysFromNow: 1);
         var inactive = await SeedTokenAsync(factory,
-            createdDaysAgo: 40, DeviceCodeType, Statuses.Inactive,
+            createdDaysAgo: 40, TokenTypeIdentifiers.Private.DeviceCode, Statuses.Inactive,
             expirationDaysFromNow: null);
         var validWithoutExpiry = await SeedTokenAsync(factory,
             createdDaysAgo: 40, TokenTypeIdentifiers.RefreshToken, Statuses.Valid,
             expirationDaysFromNow: null);
         var deadRecent = await SeedTokenAsync(factory,
-            createdDaysAgo: 1, DeviceCodeType, Statuses.Redeemed,
+            createdDaysAgo: 1, TokenTypeIdentifiers.Private.DeviceCode, Statuses.Redeemed,
             expirationDaysFromNow: 1);
 
         await RunPruneAsync(factory, RetentionDays);
@@ -88,7 +82,7 @@ public sealed class OpenIddictPruningWorkerTests
     {
         using var factory = CreateFactory();
         var expired = await SeedTokenAsync(factory,
-            createdDaysAgo: 90, DeviceCodeType, Statuses.Redeemed,
+            createdDaysAgo: 90, TokenTypeIdentifiers.Private.DeviceCode, Statuses.Redeemed,
             expirationDaysFromNow: -89);
 
         await RunPruneAsync(factory, retentionDays: 0);

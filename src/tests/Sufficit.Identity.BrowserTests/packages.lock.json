@@ -31,13 +31,13 @@
       },
       "Microsoft.Playwright.NUnit": {
         "type": "Direct",
-        "requested": "[1.64.1, )",
-        "resolved": "1.64.1",
-        "contentHash": "H/uGVU9pApZQm9z7Lg1IGEP6NKoWJLEWT8BP2HZt1Ur0sHwmI77t06SLxOpJ4a3Nec5h/VFwunJSIzHA+Qf0YQ==",
+        "requested": "[1.66.0, )",
+        "resolved": "1.66.0",
+        "contentHash": "oHlN+/W7UpDLVqMYJEF9a5L/5i3249/kqy2hJcM2r5GevB3bntVFSTSrGlJC+MyuDPFHcjHpIzMg32amB7et/Q==",
         "dependencies": {
           "Microsoft.NET.Test.Sdk": "17.8.0",
-          "Microsoft.Playwright": "1.64.1",
-          "Microsoft.Playwright.TestAdapter": "1.64.1",
+          "Microsoft.Playwright": "1.66.0",
+          "Microsoft.Playwright.TestAdapter": "1.66.0",
           "NUnit": "3.13.2",
           "NUnit3TestAdapter": "4.0.0"
         }
@@ -289,10 +289,10 @@
       },
       "Microsoft.Extensions.Caching.Abstractions": {
         "type": "Transitive",
-        "resolved": "10.0.16",
-        "contentHash": "uMFj2c8o/gsQKsz0XIaxfyYlg5NE4NzAlEjmhk3WtYTew9XiyiEO1Z4W1GXAqMkA8OjU67dPgKao8fAT2TRsGQ==",
+        "resolved": "11.0.1",
+        "contentHash": "irqICUrhTeHEyP6X9+TkNUO5ycKbgOIkZRRSAHdQzmSMVkfCRLCW1d1eGH1Vqc884xBFqjZRtazu6q+mW8K+kw==",
         "dependencies": {
-          "Microsoft.Extensions.Primitives": "10.0.16"
+          "Microsoft.Extensions.Primitives": "11.0.1"
         }
       },
       "Microsoft.Extensions.Compliance.Abstractions": {
@@ -306,28 +306,28 @@
       },
       "Microsoft.Extensions.Configuration": {
         "type": "Transitive",
-        "resolved": "10.0.16",
-        "contentHash": "JzWFv0nL69Mh1qlW5CxUjxpRvCmLzAorXPfcbcBvtx5QThicCZFWjNAqrGYad5h6C906lfL/7zc/WWtT7Na3LQ==",
+        "resolved": "11.0.1",
+        "contentHash": "/VjBdcu01co8cRUu3MUcuqMSSXQzE03eP1r4awWVvMnuF9e8JLcEz+80NowgNtYXH4tkXM8Iqsa4onUueQq/DA==",
         "dependencies": {
-          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
-          "Microsoft.Extensions.Primitives": "10.0.16"
+          "Microsoft.Extensions.Configuration.Abstractions": "11.0.1",
+          "Microsoft.Extensions.Primitives": "11.0.1"
         }
       },
       "Microsoft.Extensions.Configuration.Abstractions": {
         "type": "Transitive",
-        "resolved": "10.0.16",
-        "contentHash": "v/yNkEOxCtEZZ4BwirjeqhdAW5pM9XuwApYMtrxkfe02ebgAdA6puBA2LBPik9iWC8fE5HPfmnlBgmgJZSMO0A==",
+        "resolved": "11.0.1",
+        "contentHash": "CI0iTr43i1xSmieuS8CqlQ/8zDM8vqMaa2j7kIM7yAodxqVuC+t8J1B9WCqbJ7EGOMwSWg0lQVAP6xAANuVuVg==",
         "dependencies": {
-          "Microsoft.Extensions.Primitives": "10.0.16"
+          "Microsoft.Extensions.Primitives": "11.0.1"
         }
       },
       "Microsoft.Extensions.Configuration.Binder": {
         "type": "Transitive",
-        "resolved": "10.0.16",
-        "contentHash": "SjduvMkbc8tOVOLxsHwpouUhz4DFQQwyEgdW3u0oVz5bL2vBocUxY4flOzemFV/KTx+Hk+daPjmlbwa5OnQHjg==",
+        "resolved": "11.0.1",
+        "contentHash": "H3EzAXLouOgHWykxMOhZso9g4+VR1nn/Wut0xzNerVdNDtaypiIFw6lCV+mChstHLv09LMvrtAV93VRRj2HPSw==",
         "dependencies": {
-          "Microsoft.Extensions.Configuration": "10.0.16",
-          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16"
+          "Microsoft.Extensions.Configuration": "11.0.1",
+          "Microsoft.Extensions.Configuration.Abstractions": "11.0.1"
         }
       },
       "Microsoft.Extensions.Configuration.CommandLine": {
@@ -384,16 +384,16 @@
       },
       "Microsoft.Extensions.DependencyInjection": {
         "type": "Transitive",
-        "resolved": "10.0.16",
-        "contentHash": "lsWeN69Zagl5ohY+2dPJ+QgdAuDGwqPpYQmGgVKZ+o+FHrIB7YaUc9TpmnH+2HFJwtt0sZBTxPRRVr+z4HTbhQ==",
+        "resolved": "11.0.1",
+        "contentHash": "jP60yZEsYAVbGHSGHF8oi/QBdDo+X1D0iH21/19Wv5BcUxhCILwjNS3qMAn+IDLiAceN9wXCvBx1VWUaT6Z4YQ==",
         "dependencies": {
-          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16"
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.1"
         }
       },
       "Microsoft.Extensions.DependencyInjection.Abstractions": {
         "type": "Transitive",
-        "resolved": "10.0.16",
-        "contentHash": "kKh8j78Ec09QGH5Vp82pHxlPIa6U1svZPpGDdKSLK9/3sj02Ot93CDLGZQe8rX8T0ga8dGmD4cOJM302qwMzxw=="
+        "resolved": "11.0.1",
+        "contentHash": "mvuQFlzKlwR+g6igrL1So6G1IpOCDwbAHe46fMoynN1nE9G9QS8v6AZYiefkUYS0wq91kr69AgMufn0MuvvDig=="
       },
       "Microsoft.Extensions.DependencyInjection.AutoActivation": {
         "type": "Transitive",
@@ -410,21 +410,22 @@
       },
       "Microsoft.Extensions.Diagnostics": {
         "type": "Transitive",
-        "resolved": "10.0.16",
-        "contentHash": "UQ/Okk8xCWC2vYfS5ODcY60A0RVgK79SoJuU58XCcqU77BrjfZdLOr6nwvs3VoSfaFG+TU6sWwfFNlv2TrS9pg==",
+        "resolved": "11.0.1",
+        "contentHash": "Il0fR2QKoHk06YPID/TXaAeEl4G47tENOjYaDQjeqHnIn2msZlB+G6rmskrCUCVgVy2ip75M7KhWfd36hUgDFg==",
         "dependencies": {
-          "Microsoft.Extensions.Configuration": "10.0.16",
-          "Microsoft.Extensions.Diagnostics.Abstractions": "10.0.16",
-          "Microsoft.Extensions.Options.ConfigurationExtensions": "10.0.16"
+          "Microsoft.Extensions.Configuration": "11.0.1",
+          "Microsoft.Extensions.Diagnostics.Abstractions": "11.0.1",
+          "Microsoft.Extensions.Options.ConfigurationExtensions": "11.0.1"
         }
       },
       "Microsoft.Extensions.Diagnostics.Abstractions": {
         "type": "Transitive",
-        "resolved": "10.0.16",
-        "contentHash": "z2Xs4vOvYF2ptS0joJFza6VyOZDe8AuN+9q+e45UBvseXQmtOfr4Zjjofde2EkhqRpI2nRIGqDkr1F6cm+IEhQ==",
+        "resolved": "11.0.1",
+        "contentHash": "H3uU/Gro38Mipeq9/fXmOdaN9dECn36OM+KI1EbGspdAGsA532yXmjbJjbi15SMBxQKWUsFT8lfVbZq8UArJGg==",
         "dependencies": {
-          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
-          "Microsoft.Extensions.Options": "10.0.16"
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.1",
+          "Microsoft.Extensions.Options": "11.0.1",
+          "System.Diagnostics.DiagnosticSource": "11.0.1"
         }
       },
       "Microsoft.Extensions.Diagnostics.ExceptionSummarization": {
@@ -526,10 +527,10 @@
       },
       "Microsoft.Extensions.Http.Polly": {
         "type": "Transitive",
-        "resolved": "10.0.14",
-        "contentHash": "4r76/T7jtrfJjy+mmV5ti1Sa7jqPVSN74Brj5r3If0ayIByrDrdk6lnqzzE6X5Djq2/xETqKeG7vI0J03VjF0w==",
+        "resolved": "10.0.15",
+        "contentHash": "Wk/uPCoGVJPtZE2gZDxfJ634OmPRU7eCIeWajnL4PkCuO2vr5iB0D5WqBDRIyXu5QX9Iy5FUqeAZzNNwrWjY3A==",
         "dependencies": {
-          "Microsoft.Extensions.Http": "10.0.14",
+          "Microsoft.Extensions.Http": "10.0.15",
           "Polly": "7.2.4",
           "Polly.Extensions.Http": "3.0.0"
         }
@@ -572,20 +573,21 @@
       },
       "Microsoft.Extensions.Logging": {
         "type": "Transitive",
-        "resolved": "10.0.16",
-        "contentHash": "uMFk9H4DVkDNlZi8lbiNNOw6mir3fj26opNHe0xYU86pbw4LAtwuCYGqlQehgUtk6xDhNloOudhy0H2lxW4Vmg==",
+        "resolved": "11.0.1",
+        "contentHash": "nhyQtnOfPUumnAzPRRHLUFh9IbKMdjpFnJNVxwTA3k8Z8jgMMb7eUGPNyQgwDwMop+UQUPyuo1D7au4hZYqrPQ==",
         "dependencies": {
-          "Microsoft.Extensions.DependencyInjection": "10.0.16",
-          "Microsoft.Extensions.Logging.Abstractions": "10.0.16",
-          "Microsoft.Extensions.Options": "10.0.16"
+          "Microsoft.Extensions.DependencyInjection": "11.0.1",
+          "Microsoft.Extensions.Logging.Abstractions": "11.0.1",
+          "Microsoft.Extensions.Options": "11.0.1"
         }
       },
       "Microsoft.Extensions.Logging.Abstractions": {
         "type": "Transitive",
-        "resolved": "10.0.16",
-        "contentHash": "DBqfxE5p/mFWbrJECJHtSUL5PYVjcdFabCdhiolUiMAUNGAI56m2yxKKcpXvWczgNk0YECquO9lC5kh1T9nzig==",
+        "resolved": "11.0.1",
+        "contentHash": "j+PCC0f+zoadnp5WKUi3nEXgKRzT9YngpHyxxcYeWyf9HnJIbnOYRKXfLnrUwtDhwuBvIiBcNMTNxs7tdeWo/A==",
         "dependencies": {
-          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16"
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.1",
+          "System.Diagnostics.DiagnosticSource": "11.0.1"
         }
       },
       "Microsoft.Extensions.Logging.Configuration": {
@@ -651,29 +653,29 @@
       },
       "Microsoft.Extensions.Options": {
         "type": "Transitive",
-        "resolved": "10.0.16",
-        "contentHash": "PIYQLRwj8UAXFl+Lzzt5XxqEsUvVoNcreVg4n42k9bcSdsxISgg/9uER+2d0vRvDc/fHVes4BOjP3NUT4KDWdg==",
+        "resolved": "11.0.1",
+        "contentHash": "MQAQINdGDKuq+vblUVlk+og3IvZJcrMW7ZsFwEIJpjH3sDnexYcDSN5Uwan1buKbqe/YENtZOqqVQDZhrNk+4Q==",
         "dependencies": {
-          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
-          "Microsoft.Extensions.Primitives": "10.0.16"
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.1",
+          "Microsoft.Extensions.Primitives": "11.0.1"
         }
       },
       "Microsoft.Extensions.Options.ConfigurationExtensions": {
         "type": "Transitive",
-        "resolved": "10.0.16",
-        "contentHash": "tbR8JWNJqonbjlyiFoUTbB49B8x+yBZ35kSiQuCrBw0yKbNP5MMSvPR+3lN370itNGJloIpNAEczjzFn7KoNUA==",
+        "resolved": "11.0.1",
+        "contentHash": "lUDBVPCPaLANlCJ9HUk/NuifUgzLMF/OpJTnrrY3Dzp4xBZXRKjBDYgEIzdLeFzLtSLdnH/9GK886WdkuZ1HqA==",
         "dependencies": {
-          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
-          "Microsoft.Extensions.Configuration.Binder": "10.0.16",
-          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
-          "Microsoft.Extensions.Options": "10.0.16",
-          "Microsoft.Extensions.Primitives": "10.0.16"
+          "Microsoft.Extensions.Configuration.Abstractions": "11.0.1",
+          "Microsoft.Extensions.Configuration.Binder": "11.0.1",
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.1",
+          "Microsoft.Extensions.Options": "11.0.1",
+          "Microsoft.Extensions.Primitives": "11.0.1"
         }
       },
       "Microsoft.Extensions.Primitives": {
         "type": "Transitive",
-        "resolved": "10.0.16",
-        "contentHash": "AsbSnJ2d+0jNwsFl5ifd1L69l0NHk7vyT7cE1nANIblfny2+RRftIoCGEQ7ZmPchgVWKgNbzPa1nPGXO5/AYGA=="
+        "resolved": "11.0.1",
+        "contentHash": "zaBYNedf9nbR/cezCxCbkvAanHcvonSnqZLnp0NbcxrRF4QrweXNVcJdzYgDdy17GjB8hu3D4sMWb0IOw+lh4Q=="
       },
       "Microsoft.Extensions.Resilience": {
         "type": "Transitive",
@@ -770,8 +772,8 @@
       },
       "Microsoft.Playwright": {
         "type": "Transitive",
-        "resolved": "1.64.1",
-        "contentHash": "DO8plHiCCUS/54XZxhsuzGtxI4RkyJ/5XOlVFoT0A0K1jNYdGhntry36ivkPjcCbv0uz6P/PmJ35gUgnAYGbiw==",
+        "resolved": "1.66.0",
+        "contentHash": "XDuj4zJk3x5wzchcZdH1EYPUNUFALgQSnJTeyCU9Sp0JIqd+dtDh3/CI3zciRHeP+o209i1/M7SMqEjY1FvTnQ==",
         "dependencies": {
           "Microsoft.Bcl.AsyncInterfaces": "6.0.0",
           "System.ComponentModel.Annotations": "5.0.0"
@@ -779,10 +781,10 @@
       },
       "Microsoft.Playwright.TestAdapter": {
         "type": "Transitive",
-        "resolved": "1.64.1",
-        "contentHash": "gpIcatEV972A2MbsK+DlRI4h60x0f3Lh205Gj3Zo1jj00QXA3uupVYl9rQAU78k+xgKnqmtWGCos1svdSsqlIg==",
+        "resolved": "1.66.0",
+        "contentHash": "XZDsoZdfdwits9USl8M0mQHJizEd4dG2N44waRzSd9Yrhpyg/JSvfv2mow41PyI3FxWTFLUalu1TvHq7Chn3Xw==",
         "dependencies": {
-          "Microsoft.Playwright": "1.64.1",
+          "Microsoft.Playwright": "1.66.0",
           "Microsoft.TestPlatform.ObjectModel": "17.3.0"
         }
       },
@@ -857,178 +859,178 @@
       },
       "OpenIddict": {
         "type": "Transitive",
-        "resolved": "7.8.0",
-        "contentHash": "JiA3S3J1BiNER0/VtPKg+Ijey/TvKT9imFsq0xHbC6Q24iwx540EA2wUQG6q8LUuOImnZDN+Ed8fZ71/0MIp7g==",
+        "resolved": "7.10.1",
+        "contentHash": "Uocl00tHnF0ncMhzxmR9H6SzvuvObQS5sikLmupcmZd7sa86iKA/EWuJiiVNlDsWUvTwm1lcUXbI7ZEwr/IrOg==",
         "dependencies": {
-          "OpenIddict.Abstractions": "7.8.0",
-          "OpenIddict.Client": "7.8.0",
-          "OpenIddict.Client.SystemIntegration": "7.8.0",
-          "OpenIddict.Client.SystemNetHttp": "7.8.0",
-          "OpenIddict.Client.WebIntegration": "7.8.0",
-          "OpenIddict.Core": "7.8.0",
-          "OpenIddict.Server": "7.8.0",
-          "OpenIddict.Validation": "7.8.0",
-          "OpenIddict.Validation.ServerIntegration": "7.8.0",
-          "OpenIddict.Validation.SystemNetHttp": "7.8.0"
+          "OpenIddict.Abstractions": "7.10.1",
+          "OpenIddict.Client": "7.10.1",
+          "OpenIddict.Client.SystemIntegration": "7.10.1",
+          "OpenIddict.Client.SystemNetHttp": "7.10.1",
+          "OpenIddict.Client.WebIntegration": "7.10.1",
+          "OpenIddict.Core": "7.10.1",
+          "OpenIddict.Server": "7.10.1",
+          "OpenIddict.Validation": "7.10.1",
+          "OpenIddict.Validation.ServerIntegration": "7.10.1",
+          "OpenIddict.Validation.SystemNetHttp": "7.10.1"
         }
       },
       "OpenIddict.Abstractions": {
         "type": "Transitive",
-        "resolved": "7.8.0",
-        "contentHash": "sZYIldgCPse6qzl8GURqQgD8dCnnGzJndSwHYYv+13PECz9POUcFBnEnPZhzXRn/dY7dC7ALBud90jMrGa6dHQ==",
+        "resolved": "7.10.1",
+        "contentHash": "h5vLGAAuIt6J3z11zn+tv4/7zaUeYLa0IjqpKllf1uDwqcHfk8Qcg0qnxC2qtmaLHSZNUFXyQxAeP1nq7oTxYA==",
         "dependencies": {
-          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.14",
-          "Microsoft.Extensions.Primitives": "10.0.14",
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.15",
+          "Microsoft.Extensions.Primitives": "10.0.15",
           "Microsoft.IdentityModel.Tokens": "8.23.0"
         }
       },
       "OpenIddict.Client": {
         "type": "Transitive",
-        "resolved": "7.8.0",
-        "contentHash": "IKiDkPF6jhaX0JP8XhI1AHc6SDnusBs5U66DyrVwK/HmaYKuSTKpnUBLiG46ZFdYT6Q7nQSAf9lwQnyU3R+3KA==",
+        "resolved": "7.10.1",
+        "contentHash": "TQm7gWdyDN6nmPIYRmxZXe9x1Qo79by2U5QwfXeJ5xDackhPhvRCf3MXmfsXJLSkFkUezVPE9WBScKvfz2GNfw==",
         "dependencies": {
-          "Microsoft.Extensions.Logging": "10.0.14",
+          "Microsoft.Extensions.Logging": "10.0.15",
           "Microsoft.IdentityModel.JsonWebTokens": "8.23.0",
           "Microsoft.IdentityModel.Protocols": "8.23.0",
-          "OpenIddict.Abstractions": "7.8.0"
+          "OpenIddict.Abstractions": "7.10.1"
         }
       },
       "OpenIddict.Client.AspNetCore": {
         "type": "Transitive",
-        "resolved": "7.8.0",
-        "contentHash": "HWvKcqD9e/V09ywhtp4iN3s6JMl1bRBilGmNXMAzGx72UOdeIeN+4d6f9Fj+EVpYigmrvtnNCy+B2FoMhJcFyw==",
+        "resolved": "7.10.1",
+        "contentHash": "WEL1YNCD1WIZhxzSzvE52mQEyhpkhbQ+lCFYPbLqzv3Kq30JkEtVbkh+2MVT24cjCYJTGvZ02bNCLIAhzbTEog==",
         "dependencies": {
-          "OpenIddict.Client": "7.8.0"
+          "OpenIddict.Client": "7.10.1"
         }
       },
       "OpenIddict.Client.DataProtection": {
         "type": "Transitive",
-        "resolved": "7.8.0",
-        "contentHash": "7fICj8WGDpUpF31CtE4bbkP417PlimVRe1QsjHx2nERteSUygajgAUy4jrajLypRT2ylp9ob5xoL/KfglKdxKQ==",
+        "resolved": "7.10.1",
+        "contentHash": "nddZCEzl66DEmSi8m1MLBzea+JeJhm3USD3zz7uoubajUEzY54oPhIOSFI3W+uuGtBHpgW+H5iVYpe5c3NepQw==",
         "dependencies": {
-          "Microsoft.AspNetCore.DataProtection": "10.0.14",
-          "OpenIddict.Client": "7.8.0",
-          "System.Security.Cryptography.Xml": "10.0.14"
+          "Microsoft.AspNetCore.DataProtection": "10.0.15",
+          "OpenIddict.Client": "7.10.1",
+          "System.Security.Cryptography.Xml": "10.0.15"
         }
       },
       "OpenIddict.Client.SystemIntegration": {
         "type": "Transitive",
-        "resolved": "7.8.0",
-        "contentHash": "7bdT4lWMx/zAXbLfZtSH7Tc2mzNMPSQX84dAIX3IoBR6irLDSNHnWu+QkFVKTCO+hHFpz4vRLEsmDcCY13RcIg==",
+        "resolved": "7.10.1",
+        "contentHash": "SWDI1UAKaJiIKBbcMILRFoTMfLfxugHe0Z8nanQL4FuRfD8g869Pc1G5IOPfAfW7jsGsLqxwpHQ6Q16lSZ4fWQ==",
         "dependencies": {
-          "Microsoft.Extensions.Hosting.Abstractions": "10.0.14",
-          "OpenIddict.Client": "7.8.0"
+          "Microsoft.Extensions.Hosting.Abstractions": "10.0.15",
+          "OpenIddict.Client": "7.10.1"
         }
       },
       "OpenIddict.Client.SystemNetHttp": {
         "type": "Transitive",
-        "resolved": "7.8.0",
-        "contentHash": "xkBBUSrprPc5mZffVjZuX2NQECYYZSUKxBcY74b5hTr+nf4aD/sc3baLQOoWVKxfj/a2JoePCA5xnhMFywGoog==",
+        "resolved": "7.10.1",
+        "contentHash": "24poVV0HU4I2g0nLrDAZpqyQiVGoOHDJeE+Q9xOhfeuEpdWihare4yERsmmhInTFFarP6tfJuv/tV/Zg7YZL2A==",
         "dependencies": {
-          "Microsoft.Extensions.Http.Polly": "10.0.14",
+          "Microsoft.Extensions.Http.Polly": "10.0.15",
           "Microsoft.Extensions.Http.Resilience": "10.11.0",
-          "OpenIddict.Client": "7.8.0"
+          "OpenIddict.Client": "7.10.1"
         }
       },
       "OpenIddict.Client.WebIntegration": {
         "type": "Transitive",
-        "resolved": "7.8.0",
-        "contentHash": "iKKmiPSuN9+tuBw1Vv5ah3+jk/RIsUmk7wR18hqTN/IT0pox5zOrDkAa5LyIABMBszbNG95ZZc6hefyKoa5uFg==",
+        "resolved": "7.10.1",
+        "contentHash": "gY+Xp3opLFlZWwtOEqx4TZb0W8Um7d2LGSJzaGj+Upd+hYkCbkF9Vk+3IryQkTODOUJMCpWPdv97TgsZTfFqow==",
         "dependencies": {
-          "OpenIddict.Client": "7.8.0",
-          "OpenIddict.Client.SystemNetHttp": "7.8.0"
+          "OpenIddict.Client": "7.10.1",
+          "OpenIddict.Client.SystemNetHttp": "7.10.1"
         }
       },
       "OpenIddict.Core": {
         "type": "Transitive",
-        "resolved": "7.8.0",
-        "contentHash": "i4ZjcZ4PHxuNWuIbyh1doUTHY89+fbtxdBdimBEgqd1RPQV+N6e8HrmcQXYLs80fvnoTxLauTb4Rh/kTlP+h0g==",
+        "resolved": "7.10.1",
+        "contentHash": "HW/2ZrTz9zj5/WoD+8nuyWLu5kSG4Gd8SZHrcteyfllQ/3J1f3GF2t3g5DQYgdFhfyT19KPT6bDj8K8HZBRINg==",
         "dependencies": {
-          "Microsoft.Extensions.Caching.Memory": "10.0.14",
-          "Microsoft.Extensions.Logging": "10.0.14",
-          "Microsoft.Extensions.Options": "10.0.14",
-          "OpenIddict.Abstractions": "7.8.0"
+          "Microsoft.Extensions.Caching.Memory": "10.0.15",
+          "Microsoft.Extensions.Logging": "10.0.15",
+          "Microsoft.Extensions.Options": "10.0.15",
+          "OpenIddict.Abstractions": "7.10.1"
         }
       },
       "OpenIddict.EntityFrameworkCore.Models": {
         "type": "Transitive",
-        "resolved": "7.8.0",
-        "contentHash": "hDH51NOYcedXxfG/hHtz6nVFPdj57EnDleT1f95at5DQwUDDzfmkBMHYh2bSawK7UgmEF37juM4kjjZGlyf/ig=="
+        "resolved": "7.10.1",
+        "contentHash": "XO0oAj4UUxLun35OGd7ZaXhiTeFaYbVAUXZNWEp7qBzn1Gki/mId4ZeI0py3pbzESaNDg4Xue/CI9O5IAuCSNg=="
       },
       "OpenIddict.Server": {
         "type": "Transitive",
-        "resolved": "7.8.0",
-        "contentHash": "eNc7hysh/yJ47Sd0mu/w97RzRcLE/cL4nHHAHZPPL/3tj1aYJZIxx9Xr4n7qZbUQTTjXmy1OkafeBgPuSsWR7w==",
+        "resolved": "7.10.1",
+        "contentHash": "ozjuxw4eAsLiK4pWRtsUZjlg2pzfLLUZViKA/a5qOZiSY60lnPXxSatn5OWGotCzPXaWycDo0DL2BrCgaBICvQ==",
         "dependencies": {
-          "Microsoft.Extensions.Logging": "10.0.14",
+          "Microsoft.Extensions.Logging": "10.0.15",
           "Microsoft.IdentityModel.JsonWebTokens": "8.23.0",
-          "OpenIddict.Abstractions": "7.8.0"
+          "OpenIddict.Abstractions": "7.10.1"
         }
       },
       "OpenIddict.Server.AspNetCore": {
         "type": "Transitive",
-        "resolved": "7.8.0",
-        "contentHash": "cTolzcGYJL5oYIve3Z/Kb8LmIM0+xFRvZnmVAKoJDIVweqSJ/+uIfSqQ7kDx9jBxBX5Bj4lW3ciiP3Yqjs+oiA==",
+        "resolved": "7.10.1",
+        "contentHash": "9St6xX50vrXW1ru0GhU59XpPMHxyKr+YhXn2o61i7qqmbBxJVrqxBLZoAr6jhNWPD74DjI2q7WApzPmW300ZTw==",
         "dependencies": {
-          "OpenIddict.Server": "7.8.0"
+          "OpenIddict.Server": "7.10.1"
         }
       },
       "OpenIddict.Server.DataProtection": {
         "type": "Transitive",
-        "resolved": "7.8.0",
-        "contentHash": "IDrGeOVVODNDCXdhqx2AiT498h46JOpzS6KTelTRFYyX/48+s8rYmVCw+gu4yNf6ltSNM7ewDhnzUAn1a/C8vg==",
+        "resolved": "7.10.1",
+        "contentHash": "dJu0JHS44LEZDJ5WdkpSMidZ/eKP2qkRxo+Tg+5baCkaucDJeNlxkpizRxeQAsfBsMTsF1ZgQ2H9yq/biYQokQ==",
         "dependencies": {
-          "Microsoft.AspNetCore.DataProtection": "10.0.14",
-          "OpenIddict.Server": "7.8.0",
-          "System.Security.Cryptography.Xml": "10.0.14"
+          "Microsoft.AspNetCore.DataProtection": "10.0.15",
+          "OpenIddict.Server": "7.10.1",
+          "System.Security.Cryptography.Xml": "10.0.15"
         }
       },
       "OpenIddict.Validation": {
         "type": "Transitive",
-        "resolved": "7.8.0",
-        "contentHash": "Bhs6tH1rMJUe4Q/qXhTCyz7Rqp8cBG1nJTivtzlWlRxqEXelPCUVHTmSgI/uZdB0s3kStTqRe5nkvazLHbDopQ==",
+        "resolved": "7.10.1",
+        "contentHash": "6jPzrd+OQ4BG6btUNKWXSIrvYYvi4IWZK1aEEJSn7tv6E58x8gIgiNVBMDvHwoRcRa+a429dJoX7k2yamfq8yQ==",
         "dependencies": {
-          "Microsoft.Extensions.Logging": "10.0.14",
+          "Microsoft.Extensions.Logging": "10.0.15",
           "Microsoft.IdentityModel.JsonWebTokens": "8.23.0",
           "Microsoft.IdentityModel.Protocols": "8.23.0",
-          "OpenIddict.Abstractions": "7.8.0"
+          "OpenIddict.Abstractions": "7.10.1"
         }
       },
       "OpenIddict.Validation.AspNetCore": {
         "type": "Transitive",
-        "resolved": "7.8.0",
-        "contentHash": "PpQ//Ik/vY5ouUG9accWAwi2Ot8k+8gHWTtzfbdwiKBrFffQsyMVumV0I1n/PhsDwlZPGqGlLxjxjGp4OH+oyg==",
+        "resolved": "7.10.1",
+        "contentHash": "a7l7o0m2TN3yP2krqEgcb09Ab9igXDyst6qD+4vMLZ/jTfVQ0z+ExbSUCo6oTkfzD5lf6yEHYlQ5YZ/KxR/YuA==",
         "dependencies": {
-          "OpenIddict.Validation": "7.8.0"
+          "OpenIddict.Validation": "7.10.1"
         }
       },
       "OpenIddict.Validation.DataProtection": {
         "type": "Transitive",
-        "resolved": "7.8.0",
-        "contentHash": "yXiMYitlADQR4PmKeSR6Pg81lQResUHftt94K8S/HhMcG2DSvh08HSp0MyKckm6/QUdqAk4YNK3YPYfE8YrPKg==",
+        "resolved": "7.10.1",
+        "contentHash": "N1hABQOt7zo1ixkUROuYxBQ0S5WwryGIW/Rs9XxTaPPWgoIDKg4FOglIBVcQMbx0MdPnYlR1WxIiQ7ArhollIg==",
         "dependencies": {
-          "Microsoft.AspNetCore.DataProtection": "10.0.14",
-          "OpenIddict.Validation": "7.8.0",
-          "System.Security.Cryptography.Xml": "10.0.14"
+          "Microsoft.AspNetCore.DataProtection": "10.0.15",
+          "OpenIddict.Validation": "7.10.1",
+          "System.Security.Cryptography.Xml": "10.0.15"
         }
       },
       "OpenIddict.Validation.ServerIntegration": {
         "type": "Transitive",
-        "resolved": "7.8.0",
-        "contentHash": "DC3yG2Bcmxxq2MRRXZAdBaCUCrOHq+R8w867uEBc5/pENsRQcw31/ibzj4Ohdy7fYVptXFzn8mcuIr7fzRF0Ww==",
+        "resolved": "7.10.1",
+        "contentHash": "D0FXTyvyPRsA1KqY7cNWIldQQsZo12os2WyqjbzoC0y53H+ngD/++f7teOegI8RZTy3IaO28KVBPk5r3UtWhLg==",
         "dependencies": {
-          "OpenIddict.Server": "7.8.0",
-          "OpenIddict.Validation": "7.8.0"
+          "OpenIddict.Server": "7.10.1",
+          "OpenIddict.Validation": "7.10.1"
         }
       },
       "OpenIddict.Validation.SystemNetHttp": {
         "type": "Transitive",
-        "resolved": "7.8.0",
-        "contentHash": "Ab00zbGdlXPaGXxj2YJggVBnGi9E3E24n9hFZ8lapX4cvmqQzsCnygUzQvYabF5J4qMkuT+CoiZGfllevrSBTw==",
+        "resolved": "7.10.1",
+        "contentHash": "cAiUYjkZkKAoiFLjzaGQ0PQoo78iiC+hmhV4ciprsMk0vo0RtRXX4bxLZoeHi4GNBGJNQaPiTrktBp5dY8WGrg==",
         "dependencies": {
-          "Microsoft.Extensions.Http.Polly": "10.0.14",
+          "Microsoft.Extensions.Http.Polly": "10.0.15",
           "Microsoft.Extensions.Http.Resilience": "10.11.0",
-          "OpenIddict.Validation": "7.8.0"
+          "OpenIddict.Validation": "7.10.1"
         }
       },
       "Pipelines.Sockets.Unofficial": {
@@ -1185,6 +1187,11 @@
         "resolved": "5.0.0",
         "contentHash": "dMkqfy2el8A8/I76n2Hi1oBFEbG1SfxD2l5nhwXV3XjlnOmwxJlQbYpJH4W51odnU9sARCSAgv7S3CyAFMkpYg=="
       },
+      "System.Diagnostics.DiagnosticSource": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "ZoXxzRlqESIeIQTa849ROokip2026g20rvyfA5ogrOmhrxXqn7Sqs8Y2iI2vlVVBxACbKlGmIdxGGeRYlauikA=="
+      },
       "System.Diagnostics.EventLog": {
         "type": "Transitive",
         "resolved": "10.0.16",
@@ -1273,8 +1280,9 @@
           "Microsoft.AspNetCore.DataProtection.EntityFrameworkCore": "[10.0.16, )",
           "Microsoft.AspNetCore.Identity.EntityFrameworkCore": "[10.0.16, )",
           "Microsoft.Bcl.Cryptography": "[10.0.16, )",
+          "Microsoft.Extensions.Caching.Memory": "[11.0.1, )",
           "MySqlConnector": "[3.0.0, )",
-          "OpenIddict.EntityFrameworkCore": "[7.8.0, )",
+          "OpenIddict.EntityFrameworkCore": "[7.10.1, )",
           "Pomelo.EntityFrameworkCore.MySql": "[10.0.0, )",
           "Sufficit.Identity.Application.Abstractions": "[0.4.0-alpha, )"
         }
@@ -1285,7 +1293,7 @@
       "sufficit.identity.management": {
         "type": "Project",
         "dependencies": {
-          "OpenIddict.AspNetCore": "[7.8.0, )",
+          "OpenIddict.AspNetCore": "[7.10.1, )",
           "Sufficit.Identity.Application.Abstractions": "[0.4.0-alpha, )",
           "Sufficit.Identity.Core": "[0.4.0-alpha, )",
           "Sufficit.Identity.Hosting.Abstractions": "[0.4.0-alpha, )",
@@ -1295,7 +1303,7 @@
       "sufficit.identity.scim": {
         "type": "Project",
         "dependencies": {
-          "OpenIddict.AspNetCore": "[7.8.0, )",
+          "OpenIddict.AspNetCore": "[7.10.1, )",
           "Sufficit.Identity.Application.Abstractions": "[0.4.0-alpha, )",
           "Sufficit.Identity.Core": "[0.4.0-alpha, )",
           "Sufficit.Identity.Hosting.Abstractions": "[0.4.0-alpha, )"
@@ -1305,7 +1313,7 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.EntityFrameworkCore": "[10.0.16, )",
-          "Microsoft.Extensions.Caching.StackExchangeRedis": "[10.0.16, )",
+          "Microsoft.Extensions.Caching.StackExchangeRedis": "[11.0.1, )",
           "Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore": "[10.0.16, )",
           "NATS.Client": "[1.1.8, )",
           "Serilog.AspNetCore": "[10.0.0, )",
@@ -1331,8 +1339,8 @@
           "Microsoft.AspNetCore.Authentication.Google": "[10.0.16, )",
           "Microsoft.AspNetCore.DataProtection.EntityFrameworkCore": "[10.0.16, )",
           "Microsoft.AspNetCore.Identity.EntityFrameworkCore": "[10.0.16, )",
-          "OpenIddict.AspNetCore": "[7.8.0, )",
-          "OpenIddict.EntityFrameworkCore": "[7.8.0, )",
+          "OpenIddict.AspNetCore": "[7.10.1, )",
+          "OpenIddict.EntityFrameworkCore": "[7.10.1, )",
           "RabbitMQ.Client": "[7.2.2, )",
           "Sufficit.Identity.Application.Abstractions": "[0.4.0-alpha, )",
           "Sufficit.Identity.Core": "[0.4.0-alpha, )",
@@ -1345,8 +1353,8 @@
           "Markdig": "[1.6.0, )",
           "Microsoft.AspNetCore.Mvc.Testing": "[10.0.16, )",
           "Microsoft.EntityFrameworkCore.Sqlite": "[10.0.16, )",
-          "Microsoft.Extensions.Http": "[10.0.16, )",
-          "Microsoft.Extensions.ObjectPool": "[10.0.16, )",
+          "Microsoft.Extensions.Http": "[11.0.1, )",
+          "Microsoft.Extensions.ObjectPool": "[11.0.1, )",
           "Microsoft.Extensions.Validation": "[10.0.16, )",
           "Microsoft.NET.Test.Sdk": "[18.12.0, )",
           "SQLitePCLRaw.bundle_e_sqlite3": "[2.1.14, )",
@@ -1518,26 +1526,27 @@
       },
       "Microsoft.Extensions.Caching.Memory": {
         "type": "CentralTransitive",
-        "requested": "[10.0.16, )",
-        "resolved": "10.0.16",
-        "contentHash": "viKzE6iN6joioHKDTPClxsjoAqI6zSJ8vI9zBr1DrFueS1L01h+S7cx8sTazsBGe5FCBLXUk92J4diAiNEQ1Vg==",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "l0+sfyZZaxfG4W+2Sg7czwF0tui9FWGGh9/PtCfS3drwZS6AOWGaD2ryykclNgf81sAxrB6lWr3/lefPcV3Mgw==",
         "dependencies": {
-          "Microsoft.Extensions.Caching.Abstractions": "10.0.16",
-          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
-          "Microsoft.Extensions.Logging.Abstractions": "10.0.16",
-          "Microsoft.Extensions.Options": "10.0.16",
-          "Microsoft.Extensions.Primitives": "10.0.16"
+          "Microsoft.Extensions.Caching.Abstractions": "11.0.1",
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.1",
+          "Microsoft.Extensions.Logging.Abstractions": "11.0.1",
+          "Microsoft.Extensions.Options": "11.0.1",
+          "Microsoft.Extensions.Primitives": "11.0.1",
+          "System.Diagnostics.DiagnosticSource": "11.0.1"
         }
       },
       "Microsoft.Extensions.Caching.StackExchangeRedis": {
         "type": "CentralTransitive",
-        "requested": "[10.0.16, )",
-        "resolved": "10.0.16",
-        "contentHash": "KY3L4qQzHSNPKbYnI1ui2ANeozs1LsNF7U7J35p69wj7SXOa7Nt7f2Ew5fnXD7fPboEzvREzQEir9BgiAIbYjA==",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "8lXcDmsCOj+J+p/AvB5OdAi69eHh3k4+Y+V0mqkwZ5mV6YRNs1oQiRHIU6TlmF3fBG4IavYoaDBAeo9HGXAbxg==",
         "dependencies": {
-          "Microsoft.Extensions.Caching.Abstractions": "10.0.16",
-          "Microsoft.Extensions.Logging.Abstractions": "10.0.16",
-          "Microsoft.Extensions.Options": "10.0.16",
+          "Microsoft.Extensions.Caching.Abstractions": "11.0.1",
+          "Microsoft.Extensions.Logging.Abstractions": "11.0.1",
+          "Microsoft.Extensions.Options": "11.0.1",
           "StackExchange.Redis": "2.7.27"
         }
       },
@@ -1554,23 +1563,23 @@
       },
       "Microsoft.Extensions.Http": {
         "type": "CentralTransitive",
-        "requested": "[10.0.16, )",
-        "resolved": "10.0.16",
-        "contentHash": "o2IaIqLtt7jfHueEyTGvC1todnSOdOeEln1sag7Km4dxei6BvRZpJHClF6SB2rRV6GFnk7W/DbHLEh9Oj4dbvg==",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "SMPPdEXL6vrJIsnK7ZJ2y86MFAWidiUKvEFv12s9YrcYoHtPg+nx9Ud12WUSfsOMPGY778D9hxjsGoX0KKbrig==",
         "dependencies": {
-          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
-          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
-          "Microsoft.Extensions.Diagnostics": "10.0.16",
-          "Microsoft.Extensions.Logging": "10.0.16",
-          "Microsoft.Extensions.Logging.Abstractions": "10.0.16",
-          "Microsoft.Extensions.Options": "10.0.16"
+          "Microsoft.Extensions.Configuration.Abstractions": "11.0.1",
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.1",
+          "Microsoft.Extensions.Diagnostics": "11.0.1",
+          "Microsoft.Extensions.Logging": "11.0.1",
+          "Microsoft.Extensions.Logging.Abstractions": "11.0.1",
+          "Microsoft.Extensions.Options": "11.0.1"
         }
       },
       "Microsoft.Extensions.ObjectPool": {
         "type": "CentralTransitive",
-        "requested": "[10.0.16, )",
-        "resolved": "10.0.16",
-        "contentHash": "kPpmkzKGwPO9YZOCzsUhJCjEDGXTQVMKZKag1qRG18Fhj+0A2PJbROzjzwfxVsNqA44FH6EJwNzNI42GEY+NWg=="
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "6ruj+aEpMjIABqhZ4gBZswbEDIVy7pFzFiVekEt0X1nhujD1AL8BGjm9I2XIO+BDn5ZX8/OzSAZu8Dh7s5JuCg=="
       },
       "Microsoft.Extensions.Validation": {
         "type": "CentralTransitive",
@@ -1600,28 +1609,28 @@
       },
       "OpenIddict.AspNetCore": {
         "type": "CentralTransitive",
-        "requested": "[7.8.0, )",
-        "resolved": "7.8.0",
-        "contentHash": "LfOdGwqNpDrlJtVsCnl3XLP8+FKuiU2L61fKfoE9AQRRVYzM8DiedibgJiZE3CZNJstEvpbVBAzYmsyEt637+g==",
+        "requested": "[7.10.1, )",
+        "resolved": "7.10.1",
+        "contentHash": "DH/eINPOd7BCEctfyIHjvkUBJ4hYvyk+82A905j02zqmkEJcSNHxc/PRrAo/F6d6tYAT3OFoFQZZVDQh3jtEVQ==",
         "dependencies": {
-          "OpenIddict": "7.8.0",
-          "OpenIddict.Client.AspNetCore": "7.8.0",
-          "OpenIddict.Client.DataProtection": "7.8.0",
-          "OpenIddict.Server.AspNetCore": "7.8.0",
-          "OpenIddict.Server.DataProtection": "7.8.0",
-          "OpenIddict.Validation.AspNetCore": "7.8.0",
-          "OpenIddict.Validation.DataProtection": "7.8.0"
+          "OpenIddict": "7.10.1",
+          "OpenIddict.Client.AspNetCore": "7.10.1",
+          "OpenIddict.Client.DataProtection": "7.10.1",
+          "OpenIddict.Server.AspNetCore": "7.10.1",
+          "OpenIddict.Server.DataProtection": "7.10.1",
+          "OpenIddict.Validation.AspNetCore": "7.10.1",
+          "OpenIddict.Validation.DataProtection": "7.10.1"
         }
       },
       "OpenIddict.EntityFrameworkCore": {
         "type": "CentralTransitive",
-        "requested": "[7.8.0, )",
-        "resolved": "7.8.0",
-        "contentHash": "a/06kBSNmiyl8tKeqvVDyf5HUeaxEWDAL/Qg+NqIPvu2eiTJ7/T97UM4EkDao/uNIDFv1sCCxlLGeQ8ekMIcAA==",
+        "requested": "[7.10.1, )",
+        "resolved": "7.10.1",
+        "contentHash": "xKNW3AT87QKBcUIENN/1uhmJ7Her/XSmn2sRmVACJMg0As7z+Geg9mNIrlzkQtO9iEhsHNPNXxupfgbp+HMm2w==",
         "dependencies": {
-          "Microsoft.EntityFrameworkCore.Relational": "10.0.14",
-          "OpenIddict.Core": "7.8.0",
-          "OpenIddict.EntityFrameworkCore.Models": "7.8.0"
+          "Microsoft.EntityFrameworkCore.Relational": "10.0.15",
+          "OpenIddict.Core": "7.10.1",
+          "OpenIddict.EntityFrameworkCore.Models": "7.10.1"
         }
       },
       "Pomelo.EntityFrameworkCore.MySql": {

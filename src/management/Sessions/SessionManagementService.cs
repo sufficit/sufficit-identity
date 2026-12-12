@@ -183,7 +183,10 @@ internal sealed class SessionManagementService(
                 cancellationToken);
         }
 
-        if (!await tokenManager.TryRevokeAsync(token, cancellationToken))
+        if (!await tokenManager.TryRevokeAsync(token, cancellationToken) &&
+            !await database.Set<OpenIddictEntityFrameworkCoreToken>().AnyAsync(
+                credential => credential.Id == id && credential.Status == OpenIddictConstants.Statuses.Revoked,
+                cancellationToken))
         {
             throw new ManagementConflictException(
                 "session_revoke_failed",

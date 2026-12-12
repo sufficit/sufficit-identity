@@ -71,12 +71,14 @@ public sealed class OpenIddictTokenStoreTests
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var left = await db.Set<OpenIddictEntityFrameworkCoreToken>().AsNoTracking().ToListAsync();
             Assert.All(left.Where(token => token.Subject == "account"), token => Assert.Equal(Statuses.Revoked, token.Status));
+            Assert.Equal(500, left.Count(token => token.ConcurrencyToken != "original"));
             Assert.Equal(Statuses.Valid, left.Single(token => token.Subject == "someone-else").Status);
         }
 
         static OpenIddictEntityFrameworkCoreToken Token(string subject, string status) => new()
         {
             Subject = subject, Status = status, Type = TokenTypeIdentifiers.RefreshToken,
+            ConcurrencyToken = "original",
             CreationDate = DateTime.UtcNow, ExpirationDate = DateTime.UtcNow.AddDays(1),
         };
     }
@@ -226,6 +228,7 @@ public sealed class OpenIddictTokenStoreTests
                 OpenIddictEntityFrameworkCoreAuthorization? owner, string? status) => new()
             {
                 Authorization = owner, Status = status, Type = TokenTypeIdentifiers.RefreshToken,
+                ConcurrencyToken = "original",
                 CreationDate = old, ExpirationDate = DateTime.UtcNow.AddDays(1),
                 Payload = new string('x', 1024),
             };
@@ -269,6 +272,7 @@ public sealed class OpenIddictTokenStoreTests
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var tokens = db.Set<OpenIddictEntityFrameworkCoreToken>();
             Assert.Equal(chainLength + 1, await tokens.CountAsync(token => token.Status == Statuses.Revoked));
+            Assert.Equal(chainLength, await tokens.CountAsync(token => token.ConcurrencyToken != "original"));
             Assert.Equal(2, await tokens.CountAsync(token => token.Status == Statuses.Valid));
             var manager = scope.ServiceProvider.GetRequiredService<IOpenIddictTokenManager>();
             var authorizations = scope.ServiceProvider.GetRequiredService<IOpenIddictAuthorizationManager>();
