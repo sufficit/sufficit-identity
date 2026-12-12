@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Http" />
+    <PackageReference Include="Microsoft.Extensions.Validation" />
     <!-- Override the older transitive test-host floor for OpenIddict 7.8. -->
     <PackageReference Include="Microsoft.Extensions.ObjectPool" />
     <PackageReference Include="Markdig" />
@@ -23,7 +24,7 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
     <!-- Direct (version-less; version comes from Directory.Packages.props)
          reference to force this project's resolution of the
-         SQLitePCLRaw.bundle_e_sqlite3 family onto the patched 2.1.12 —
+         SQLitePCLRaw.bundle_e_sqlite3 family onto 2.1.14 —
          Microsoft.EntityFrameworkCore.Sqlite above only pulls it in
          transitively at "2.1.10" (a floor, not a pin), which is the version
          with advisory GHSA-2m69-gcr7-jv3q (High). Scoped to this project

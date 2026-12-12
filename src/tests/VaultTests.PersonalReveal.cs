@@ -26,6 +26,43 @@ namespace Sufficit.Identity.Tests;
 public sealed partial class VaultTests
 {
     [Fact]
+    public async Task Browser_reveal_rejects_non_forms_and_ambiguous_scopes_before_spending_the_code()
+    {
+        await using var app = await CreateRevealHostAsync(new MutableTimeProvider(DateTimeOffset.UtcNow));
+        using var client = app.GetTestClient();
+        client.BaseAddress = new Uri("https://vault.tests.local");
+        var (session, key) = await SignInAsync(app, client, "owner", enableTotp: true);
+        var token = await TokenFromVaultAsync(client, session);
+        var code = AccountTwoFactorServiceTests.CurrentAuthenticatorCode(key!);
+        client.DefaultRequestHeaders.Add("Cookie", $"{session}; {token.Cookie}");
+
+        using var nonForm = await client.PostAsJsonAsync("/vault/reveal", new { scope = "personal" });
+        Assert.Equal(HttpStatusCode.BadRequest, nonForm.StatusCode);
+        Assert.True(nonForm.Headers.CacheControl?.NoStore);
+
+        string[][] invalidScopes = [[""], ["unknown"], ["global", "personal"], ["personal", "personal"]];
+        foreach (var scopes in invalidScopes)
+        {
+            var fields = new List<KeyValuePair<string, string>>
+            {
+                new("name", "example/password"), new("code", code),
+                new("__RequestVerificationToken", token.Request)
+            };
+            foreach (var scope in scopes)
+                fields.Add(new("scope", scope));
+            using var content = new FormUrlEncodedContent(fields);
+            using var refused = await client.PostAsync("/vault/reveal", content);
+            Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+            Assert.True(refused.Headers.CacheControl?.NoStore);
+            Assert.False(refused.Headers.Contains("Set-Cookie"));
+        }
+
+        client.DefaultRequestHeaders.Remove("Cookie");
+        using var personal = await PostAsync(client, "example/password", token, session, code: code, scope: "personal");
+        await AssertStatusAsync(personal, "Revealed");
+    }
+
+    [Fact]
     public async Task Browser_reveal_requires_totp_and_expires_without_sliding_or_leaking_namespaces()
     {
         var clock = new MutableTimeProvider(DateTimeOffset.UtcNow);
