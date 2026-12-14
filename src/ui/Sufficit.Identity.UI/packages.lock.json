@@ -4,9 +4,9 @@
     "net10.0": {
       "QRCoder": {
         "type": "Direct",
-        "requested": "[1.8.1, )",
-        "resolved": "1.8.1",
-        "contentHash": "aGfRFpU/IPexAtEOEXCNxC3fMCAqgn6kqALRvXt6LxVAW0VolSDGHiyrY+o2CJgTITOsMpsrsDi7svMJaJ9Vfg==",
+        "requested": "[1.9.0, )",
+        "resolved": "1.9.0",
+        "contentHash": "5hLj/PNkFnIcSk9VOJzhBgspByhSkBtF0tAJpWyLOXqZ0c2WE2H8YTWEEOArLkjwXZh5LHfpoqjDwomrJq0mGA==",
         "dependencies": {
           "System.Drawing.Common": "6.0.0"
         }
@@ -14,8 +14,8 @@
       "Sufficit.Blazor.UI": {
         "type": "Direct",
         "requested": "[2.*, )",
-        "resolved": "2.26.1203.1515",
-        "contentHash": "s1ViBafadFlrCdJaTlDGaALNXiGyZGCIUz2wsjcafyI/arI3JPxzWnbnEgOfOmGgZf64U1lxmJtJuaPG2tfy0A=="
+        "resolved": "2.26.1210.1203",
+        "contentHash": "YWMQ2F2aemDH+bOVz7Yn15lGHfJ4QJ6TiJo4BYdWxaQxjPY5uC7XKwXS5dLPmNzEzq8lQ05xpeXt3UvhqN89wQ=="
       },
       "Microsoft.Win32.SystemEvents": {
         "type": "Transitive",

@@ -22,7 +22,7 @@
     <PackageVersion Include="Microsoft.Extensions.Validation" Version="10.0.16" />
 
     <!-- Public Identity UI -->
-    <PackageVersion Include="QRCoder" Version="1.8.1" />
+    <PackageVersion Include="QRCoder" Version="1.9.0" />
     <!-- Shared SUI component library (published from the sufficit-blazor-ui
          repository). The UTC calendar line lives on major 2 (2.yy.MMdd.HHmm)
          because legacy SemVer releases cannot be deleted from NuGet.org and
