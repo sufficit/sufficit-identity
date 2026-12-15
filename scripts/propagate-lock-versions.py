@@ -7,12 +7,13 @@ directly. Projects depending on that one keep the old version, and
 packages keeps every other pin intact; `--force-evaluate` would also float
 unrelated packages that use a version range.
 
-Reads and writes JSON only, so it is safe to run over an untrusted checkout.
+Reads and writes tracked JSON lock files without running code from the checkout.
 
 Usage: propagate-lock-versions.py <base-ref>   (run from the repository root)
 Last modified: 2026-11-03
 """
 import json
+from pathlib import Path
 import subprocess
 import sys
 
@@ -21,12 +22,19 @@ def git(*args):
     return subprocess.check_output(["git", *args], text=True)
 
 
+def requested(entry):
+    return entry.get("requested", f"[{entry['resolved']}, )")
+
+
 def bumped_packages(base):
     """Packages whose resolved version differs from base in any lock the PR changed,
     and every package of those locks, which is where a new transitive package comes from."""
     changed = {}
     known = {}
-    for path in git("diff", "--name-only", base, "HEAD", "--", "*packages.lock.json").split():
+    for path in git("diff", "--name-only", "--diff-filter=M", "-z", base, "HEAD",
+                    "--", ":(glob)**/packages.lock.json").split("\0"):
+        if not path:
+            continue
         new = json.loads(git("show", f"HEAD:{path}").lstrip("﻿"))
         old = json.loads(git("show", f"{base}:{path}").lstrip("﻿"))
         for framework, packages in new["dependencies"].items():
@@ -35,8 +43,12 @@ def bumped_packages(base):
                 if entry.get("type") == "Project" or "resolved" not in entry:
                     continue
                 known[name] = entry
-                if name in previous and previous[name].get("resolved") != entry["resolved"]:
-                    changed[name] = entry
+                prior = previous.get(name, {})
+                if "resolved" not in prior or prior["resolved"] == entry["resolved"]:
+                    continue
+                candidate = changed.get(name)
+                if candidate is None or ("requested" in entry and "requested" not in candidate[1]):
+                    changed[name] = prior, entry
     return changed, known
 
 
@@ -61,19 +73,25 @@ def apply(document, changed, known):
         for name, entry in list(packages.items()):
             if entry.get("type") == "Project":
                 # A project entry records the range its own dependencies ask for.
-                for dependency in entry.get("dependencies", {}):
-                    if dependency in changed:
-                        wanted = f"[{changed[dependency]['resolved']}, )"
-                        if entry["dependencies"][dependency] != wanted:
-                            entry["dependencies"][dependency] = wanted
-                            touched = True
-            source = changed.get(name)
-            if source is None or entry.get("resolved") == source["resolved"]:
+                for dependency, version in entry.get("dependencies", {}).items():
+                    if dependency not in changed:
+                        continue
+                    previous, source = changed[dependency]
+                    if version == requested(previous) and version != requested(source):
+                        entry["dependencies"][dependency] = requested(source)
+                        touched = True
+                continue
+            if name not in changed:
+                continue
+            previous, source = changed[name]
+            if entry.get("resolved") != previous["resolved"]:
+                continue
+            if "requested" in entry and entry["requested"] != requested(previous):
                 continue
             entry["resolved"] = source["resolved"]
             entry["contentHash"] = source["contentHash"]
             if "requested" in entry:
-                entry["requested"] = source.get("requested", f"[{source['resolved']}, )")
+                entry["requested"] = requested(source)
             if "dependencies" in source:
                 entry["dependencies"] = source["dependencies"]
             grew = add_missing_dependencies(packages, entry, known) or grew
@@ -87,8 +105,14 @@ def apply(document, changed, known):
 
 def main():
     changed, known = bumped_packages(sys.argv[1])
-    print("bumped:", {name: entry["resolved"] for name, entry in sorted(changed.items())})
-    for path in git("ls-files", "*packages.lock.json").split():
+    print("bumped:", {name: source["resolved"] for name, (_, source) in sorted(changed.items())})
+    if not changed:
+        return
+    lock_paths = git("ls-files", "-z", ":(glob)**/packages.lock.json").split("\0")
+    for name in filter(None, lock_paths):
+        path = Path(name)
+        if not path.is_file() or path.is_symlink():
+            raise ValueError(f"Expected a regular lock file: {path}")
         with open(path, encoding="utf-8-sig") as stream:
             raw = stream.read()
         document = json.loads(raw)

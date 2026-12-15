@@ -5,14 +5,11 @@ name: Dependabot lock files
 # CI must not fix this on its own copy: the PR would go green and the stale locks
 # would then break main. The fix has to be committed to the Dependabot branch.
 #
-# pull_request_target runs with the definition from the base branch. The PR is
-# checked out only as data: the one script executed comes from the base branch
-# and reads and writes JSON. Nothing from the PR is built or run here.
+# The hourly scan runs on main. The PR checkout supplies JSON data, and the
+# script comes from the same trusted main commit as the workflow.
 on:
-  pull_request_target:
-    types: [opened, reopened, synchronize]
-    branches: [main]
-  # Recovery, and the only way to exercise this without waiting for Dependabot.
+  schedule:
+    - cron: '23 * * * *'
   workflow_dispatch:
     inputs:
       pull_request:
@@ -20,21 +17,53 @@ on:
         required: true
         type: number
 
-permissions:
-  contents: write
-  actions: write
+permissions: {}
 
 jobs:
+  discover:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      pull-requests: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      pull_requests: ${{ steps.candidates.outputs.pull_requests }}
+    steps:
+      - name: Find open Dependabot NuGet pull requests
+        id: candidates
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ inputs.pull_request }}
+        run: |
+          set -euo pipefail
+          if [[ -n "${NUMBER}" ]]; then
+            candidates="$(jq -cn --argjson number "${NUMBER}" '[$number]')"
+          else
+            candidates="$(gh api --paginate \
+              "repos/${GITHUB_REPOSITORY}/pulls?state=open&base=main&per_page=100" \
+              | jq -cs --arg repo "${GITHUB_REPOSITORY}" '[.[][] | select(
+                  .user.login == "dependabot[bot]"
+                  and .head.repo.full_name == $repo
+                  and (.head.ref | startswith("dependabot/nuget/"))
+                ) | .number]')"
+          fi
+          echo "pull_requests=${candidates}" >> "${GITHUB_OUTPUT}"
+
   propagate:
-    if: >-
-      github.event_name == 'workflow_dispatch'
-      || (github.event.pull_request.user.login == 'dependabot[bot]'
-      && github.event.pull_request.head.repo.full_name == github.repository
-      && startsWith(github.event.pull_request.head.ref, 'dependabot/nuget/'))
-    # On the job: a run that its condition skips must not cancel one doing the work.
+    needs: discover
+    if: needs.discover.outputs.pull_requests != '[]'
+    permissions:
+      contents: write
+      actions: write
+      pull-requests: read
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        pull_request: ${{ fromJSON(needs.discover.outputs.pull_requests) }}
     concurrency:
-      group: dependabot-locks-${{ inputs.pull_request || github.event.pull_request.number }}
-      cancel-in-progress: true
+      group: dependabot-locks-${{ matrix.pull_request }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -42,15 +71,19 @@ jobs:
         id: pr
         env:
           GH_TOKEN: ${{ github.token }}
-          NUMBER: ${{ inputs.pull_request || github.event.pull_request.number }}
+          NUMBER: ${{ matrix.pull_request }}
         run: |
           set -euo pipefail
-          read -r head_repo branch head_sha base_sha < <(gh api "repos/${GITHUB_REPOSITORY}/pulls/${NUMBER}" \
-            --jq '[.head.repo.full_name, .head.ref, .head.sha, .base.sha] | @tsv')
-          if [[ "${head_repo}" != "${GITHUB_REPOSITORY}" || "${branch}" != dependabot/nuget/* ]]; then
-            echo "::error::#${NUMBER} is not a dependabot/nuget/ branch of this repository."
+          pr="$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${NUMBER}")"
+          if ! fields="$(jq -er --arg repo "${GITHUB_REPOSITORY}" '
+            select(.state == "open" and .base.ref == "main"
+              and .user.login == "dependabot[bot]" and .head.repo.full_name == $repo
+              and (.head.ref | startswith("dependabot/nuget/")))
+            | [.head.ref, .head.sha, .base.sha] | @tsv' <<< "${pr}")"; then
+            echo "::error::#${NUMBER} must be an open Dependabot NuGet pull request targeting main in this repository."
             exit 1
           fi
+          read -r branch head_sha base_sha <<< "${fields}"
           {
             echo "branch=${branch}"
             echo "head_sha=${head_sha}"
@@ -60,7 +93,7 @@ jobs:
       - name: Checkout trusted script
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && github.sha || steps.pr.outputs.base_sha }}
+          ref: ${{ github.sha }}
           path: trusted
           persist-credentials: false
 

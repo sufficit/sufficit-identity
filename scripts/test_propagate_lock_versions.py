@@ -15,6 +15,7 @@ spec.loader.exec_module(propagate)
 
 NEW = {"type": "Transitive", "resolved": "2.0.0", "contentHash": "new",
        "dependencies": {"Added": "1.0.0"}}
+OLD = {"type": "Transitive", "resolved": "1.0.0", "contentHash": "old"}
 ADDED = {"type": "Transitive", "resolved": "1.0.0", "contentHash": "added"}
 
 
@@ -29,7 +30,7 @@ def stale():
 
 class ApplyTests(unittest.TestCase):
     def apply(self, document):
-        return propagate.apply(document, {"Pkg": NEW}, {"Pkg": NEW, "Added": ADDED})
+        return propagate.apply(document, {"Pkg": (OLD, NEW)}, {"Pkg": NEW, "Added": ADDED})
 
     def test_updates_the_bumped_package_only(self):
         document = stale()
@@ -47,6 +48,40 @@ class ApplyTests(unittest.TestCase):
         dependencies = document["dependencies"]["net10.0"]["app.ui"]["dependencies"]
         self.assertEqual("[2.0.0, )", dependencies["Pkg"])
         self.assertEqual("[9.0.0, )", dependencies["Other"])
+
+    def test_preserves_floating_ranges_when_the_resolved_version_changes(self):
+        document = stale()
+        packages = document["dependencies"]["net10.0"]
+        packages["Pkg"]["requested"] = "[1.*, )"
+        packages["app.ui"]["dependencies"]["Pkg"] = "[1.*, )"
+        previous = {**OLD, "requested": "[1.*, )"}
+        source = {**NEW, "resolved": "1.1.0", "requested": "[1.*, )"}
+
+        self.assertTrue(propagate.apply(document, {"Pkg": (previous, source)},
+                                        {"Pkg": source, "Added": ADDED}))
+        self.assertEqual("1.1.0", packages["Pkg"]["resolved"])
+        self.assertEqual("[1.*, )", packages["Pkg"]["requested"])
+        self.assertEqual("[1.*, )", packages["app.ui"]["dependencies"]["Pkg"])
+        self.assertFalse(propagate.apply(document, {"Pkg": (previous, source)},
+                                         {"Pkg": source, "Added": ADDED}))
+
+    def test_preserves_a_consumer_version_override(self):
+        document = stale()
+        packages = document["dependencies"]["net10.0"]
+        packages["Pkg"]["requested"] = "[1.0.0]"
+        packages["app.ui"]["dependencies"]["Pkg"] = "[1.0.0]"
+        self.assertFalse(self.apply(document))
+        self.assertEqual("1.0.0", packages["Pkg"]["resolved"])
+        self.assertEqual("[1.0.0]", packages["app.ui"]["dependencies"]["Pkg"])
+
+    def test_preserves_a_consumer_that_resolved_a_different_version(self):
+        document = stale()
+        packages = document["dependencies"]["net10.0"]
+        packages["Pkg"].update(requested="[0.9.0, )", resolved="0.9.0")
+        packages["app.ui"]["dependencies"]["Pkg"] = "[0.9.0, )"
+        self.assertFalse(self.apply(document))
+        self.assertEqual("0.9.0", packages["Pkg"]["resolved"])
+        self.assertEqual("[0.9.0, )", packages["app.ui"]["dependencies"]["Pkg"])
 
     def test_adds_a_new_transitive_package_in_lock_order(self):
         document = stale()
