@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using OpenIddict.Abstractions;
+using Sufficit.Identity.Core.Services;
 using Sufficit.Identity.STS;
 using Sufficit.Identity.STS.Grants;
 using Sufficit.Identity.Tests.Infrastructure;
@@ -17,7 +18,7 @@ namespace Sufficit.Identity.Tests;
 /// contexts can hand a downstream party (an AI agent serving one customer) a token that cannot reach
 /// the others. It only removes; it never adds.
 /// </summary>
-public sealed class EntitlementContextRestrictionTests
+public sealed partial class EntitlementContextRestrictionTests
 {
     private const string ContextA = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     private const string ContextB = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
@@ -30,12 +31,12 @@ public sealed class EntitlementContextRestrictionTests
         using var factory = CreateFactory(clientId);
         await ((IAsyncLifetime)factory).InitializeAsync();
         var secret = await CreateAccountAsync(factory, clientId,
-            [$"telephonyclient:{ContextA}", $"dialplanupdate:{ContextA}", $"telephonyclient:{ContextB}", $"telephonyclient:{Global}"]);
+            [$"library.read:{ContextA}", $"library.items.update:{ContextA}", $"library.read:{ContextB}", $"library.read:{Global}"]);
 
         var claims = await IssueAndReadClaimsAsync(factory, clientId, secret, Guid.Parse(ContextA).ToString("D"));
 
         var values = Values(claims, ClientEntitlements.ClaimType);
-        Assert.Equal([$"dialplanupdate:{ContextA}", $"telephonyclient:{ContextA}"], values.Order().ToArray());
+        Assert.Equal([$"library.items.update:{ContextA}", $"library.read:{ContextA}"], values.Order(StringComparer.Ordinal).ToArray());
     }
 
     [Fact]
@@ -44,7 +45,7 @@ public sealed class EntitlementContextRestrictionTests
         var clientId = $"svc-ctx-{Guid.NewGuid():N}";
         using var factory = CreateFactory(clientId);
         await ((IAsyncLifetime)factory).InitializeAsync();
-        var secret = await CreateAccountAsync(factory, clientId, [$"telephonyclient:{ContextA}", $"telephonyclient:{ContextB}"]);
+        var secret = await CreateAccountAsync(factory, clientId, [$"library.read:{ContextA}", $"library.read:{ContextB}"]);
 
         var claims = await IssueAndReadClaimsAsync(factory, clientId, secret, null);
 
@@ -57,7 +58,7 @@ public sealed class EntitlementContextRestrictionTests
         var clientId = $"svc-ctx-{Guid.NewGuid():N}";
         using var factory = CreateFactory(clientId);
         await ((IAsyncLifetime)factory).InitializeAsync();
-        var secret = await CreateAccountAsync(factory, clientId, [$"telephonyclient:{ContextA}"]);
+        var secret = await CreateAccountAsync(factory, clientId, [$"library.read:{ContextA}"]);
 
         var claims = await IssueAndReadClaimsAsync(factory, clientId, secret, ContextB);
 
@@ -72,7 +73,7 @@ public sealed class EntitlementContextRestrictionTests
         var clientId = $"svc-ctx-{Guid.NewGuid():N}";
         using var factory = CreateFactory(clientId);
         await ((IAsyncLifetime)factory).InitializeAsync();
-        var secret = await CreateAccountAsync(factory, clientId, [$"telephonyclient:{ContextA}"]);
+        var secret = await CreateAccountAsync(factory, clientId, [$"library.read:{ContextA}"]);
 
         var (status, body) = await RequestAsync(factory, clientId, secret, context);
 
@@ -87,15 +88,15 @@ public sealed class EntitlementContextRestrictionTests
         [
             new Claim(Claims.Role, "manager"),
             new Claim(System.Security.Claims.ClaimTypes.Role, "administrator"),
-            new Claim(ClientEntitlements.ClaimType, JsonSerializer.Serialize(new[] { $"aiuser:{ContextA}", $"aiuser:{ContextB}" })),
-            new Claim(ClientEntitlements.LegacyClaimType, $"aiuser:{Global}"),
+            new Claim(ClientEntitlements.ClaimType, JsonSerializer.Serialize(new[] { $"profile.self:{ContextA}", $"profile.self:{ContextB}" })),
+            new Claim(ClientEntitlements.LegacyClaimType, $"profile.self:{Global}"),
             new Claim(Claims.Subject, "keeps-subject"),
         ]);
 
         EntitlementContextRestriction.Apply(identity, Guid.Parse(ContextA));
 
         Assert.DoesNotContain(identity.Claims, claim => claim.Type is Claims.Role or System.Security.Claims.ClaimTypes.Role);
-        Assert.Equal([$"aiuser:{ContextA}"], identity.FindAll(ClientEntitlements.ClaimType).Select(claim => claim.Value).ToArray());
+        Assert.Equal([$"profile.self:{ContextA}"], identity.FindAll(ClientEntitlements.ClaimType).Select(claim => claim.Value).ToArray());
         Assert.Empty(identity.FindAll(ClientEntitlements.LegacyClaimType));
         Assert.Equal("keeps-subject", identity.FindFirst(Claims.Subject)?.Value);
     }
@@ -107,11 +108,26 @@ public sealed class EntitlementContextRestrictionTests
         using var factory = CreateFactory(clientId);
         await ((IAsyncLifetime)factory).InitializeAsync();
         var secret = await CreateAccountAsync(factory, clientId,
-            [$"telephonyclient:{ContextA}", $"dialplanupdate:{ContextA}", $"telephonyclient:{ContextB}"]);
+            [$"library.read:{ContextA}", $"library.items.update:{ContextA}", $"library.read:{ContextB}"]);
 
-        var claims = await IssueAndReadClaimsAsync(factory, clientId, secret, ContextA, "TelephonyClient");
+        var claims = await IssueAndReadClaimsAsync(factory, clientId, secret, ContextA, "Library.Read");
 
-        Assert.Equal([$"telephonyclient:{ContextA}"], Values(claims, ClientEntitlements.ClaimType));
+        Assert.Equal([$"library.read:{ContextA}"], Values(claims, ClientEntitlements.ClaimType));
+    }
+
+    [Fact]
+    public async Task Dotted_key_filter_is_exact_and_limited_to_one_context()
+    {
+        var clientId = $"svc-ctx-{Guid.NewGuid():N}";
+        using var factory = CreateFactory(clientId);
+        await ((IAsyncLifetime)factory).InitializeAsync();
+        const string key = "library.items.update";
+        var secret = await CreateAccountAsync(factory, clientId,
+            [$"{key}:{ContextA}", $"{key}:{ContextB}", $"{key}.extra:{ContextA}", $"library.read:{ContextA}"]);
+
+        var claims = await IssueAndReadClaimsAsync(factory, clientId, secret, ContextA, key);
+
+        Assert.Equal([$"{key}:{ContextA}"], Values(claims, ClientEntitlements.ClaimType));
     }
 
     [Fact]
@@ -121,22 +137,22 @@ public sealed class EntitlementContextRestrictionTests
         using var factory = CreateFactory(clientId);
         await ((IAsyncLifetime)factory).InitializeAsync();
         var secret = await CreateAccountAsync(factory, clientId,
-            [$"telephonyclient:{ContextA}", $"dialplanupdate:{ContextA}", $"telephonyclient:{Global}"]);
+            [$"library.read:{ContextA}", $"library.items.update:{ContextA}", $"library.read:{Global}"]);
 
-        var claims = await IssueAndReadClaimsAsync(factory, clientId, secret, null, "telephonyclient");
+        var claims = await IssueAndReadClaimsAsync(factory, clientId, secret, null, "library.read");
 
-        Assert.Equal([$"telephonyclient:{Global}", $"telephonyclient:{ContextA}"], Values(claims, ClientEntitlements.ClaimType).Order().ToArray());
+        Assert.Equal([$"library.read:{Global}", $"library.read:{ContextA}"], Values(claims, ClientEntitlements.ClaimType).Order().ToArray());
     }
 
     [Theory]
     [InlineData("")]
-    [InlineData("telephonyclient:aaaa")]
+    [InlineData("library.read:aaaa")]
     public async Task Malformed_keys_are_refused(string keys)
     {
         var clientId = $"svc-ctx-{Guid.NewGuid():N}";
         using var factory = CreateFactory(clientId);
         await ((IAsyncLifetime)factory).InitializeAsync();
-        var secret = await CreateAccountAsync(factory, clientId, [$"telephonyclient:{ContextA}"]);
+        var secret = await CreateAccountAsync(factory, clientId, [$"library.read:{ContextA}"]);
 
         var (status, body) = await RequestAsync(factory, clientId, secret, ContextA, keys);
 
@@ -150,14 +166,14 @@ public sealed class EntitlementContextRestrictionTests
         var identity = new ClaimsIdentity(
         [
             new Claim(Claims.Role, "manager"),
-            new Claim(ClientEntitlements.ClaimType, $"telephonyclient:{ContextA}"),
-            new Claim(ClientEntitlements.ClaimType, $"dialplanupdate:{ContextA}"),
+            new Claim(ClientEntitlements.ClaimType, $"library.read:{ContextA}"),
+            new Claim(ClientEntitlements.ClaimType, $"library.items.update:{ContextA}"),
         ]);
 
-        EntitlementContextRestriction.Apply(identity, null, new HashSet<string>(["telephonyclient"], StringComparer.OrdinalIgnoreCase));
+        EntitlementContextRestriction.Apply(identity, null, new HashSet<string>(["library.read"], StringComparer.OrdinalIgnoreCase));
 
         Assert.Empty(identity.FindAll(Claims.Role));
-        Assert.Equal([$"telephonyclient:{ContextA}"], identity.FindAll(ClientEntitlements.ClaimType).Select(claim => claim.Value).ToArray());
+        Assert.Equal([$"library.read:{ContextA}"], identity.FindAll(ClientEntitlements.ClaimType).Select(claim => claim.Value).ToArray());
     }
 
     [Fact]
@@ -167,11 +183,11 @@ public sealed class EntitlementContextRestrictionTests
         using var factory = CreateFactory(clientId);
         await ((IAsyncLifetime)factory).InitializeAsync();
         var secret = await CreateAccountAsync(factory, clientId,
-            [$"telephonyclient:{Global}", $"dialplanupdate:{Global}", $"telephonyclient:{ContextB}"], narrowGlobal: true);
+            [$"library.read:{Global}", $"library.items.update:{Global}", $"library.read:{ContextB}"], narrowGlobal: true);
 
-        var claims = await IssueAndReadClaimsAsync(factory, clientId, secret, ContextA, "telephonyclient");
+        var claims = await IssueAndReadClaimsAsync(factory, clientId, secret, ContextA, "library.read");
 
-        Assert.Equal([$"telephonyclient:{ContextA}"], Values(claims, ClientEntitlements.ClaimType));
+        Assert.Equal([$"library.read:{ContextA}"], Values(claims, ClientEntitlements.ClaimType));
     }
 
     [Fact]
@@ -180,7 +196,7 @@ public sealed class EntitlementContextRestrictionTests
         var clientId = $"svc-ctx-{Guid.NewGuid():N}";
         using var factory = CreateFactory(clientId);
         await ((IAsyncLifetime)factory).InitializeAsync();
-        var secret = await CreateAccountAsync(factory, clientId, [$"telephonyclient:{Global}"]);
+        var secret = await CreateAccountAsync(factory, clientId, [$"library.read:{Global}"]);
 
         var claims = await IssueAndReadClaimsAsync(factory, clientId, secret, ContextA, null);
 
@@ -193,11 +209,11 @@ public sealed class EntitlementContextRestrictionTests
         var clientId = $"svc-ctx-{Guid.NewGuid():N}";
         using var factory = CreateFactory(clientId);
         await ((IAsyncLifetime)factory).InitializeAsync();
-        var secret = await CreateAccountAsync(factory, clientId, [$"telephonyclient:{Global}"], narrowGlobal: true);
+        var secret = await CreateAccountAsync(factory, clientId, [$"library.read:{Global}"], narrowGlobal: true);
 
-        var claims = await IssueAndReadClaimsAsync(factory, clientId, secret, null, "telephonyclient");
+        var claims = await IssueAndReadClaimsAsync(factory, clientId, secret, null, "library.read");
 
-        Assert.Equal([$"telephonyclient:{Global}"], Values(claims, ClientEntitlements.ClaimType));
+        Assert.Equal([$"library.read:{Global}"], Values(claims, ClientEntitlements.ClaimType));
     }
 
     private static string[] Values(JsonElement claims, string claimType)
@@ -221,7 +237,8 @@ public sealed class EntitlementContextRestrictionTests
         ManagementTestFactory factory,
         string clientId,
         IReadOnlyList<string>? entitlements,
-        bool narrowGlobal = false)
+        bool narrowGlobal = false,
+        string? systemUserId = null)
     {
         var secret = $"s-{Guid.NewGuid():N}";
         using var scope = factory.Services.CreateScope();
@@ -245,6 +262,9 @@ public sealed class EntitlementContextRestrictionTests
             descriptor.Properties[ClientEntitlements.PropertyName] =
                 JsonSerializer.SerializeToElement(entitlements);
         }
+
+        if (systemUserId is not null)
+            descriptor.Properties[SystemUserClientBinding.PropertyName] = JsonSerializer.SerializeToElement(systemUserId);
 
         if (narrowGlobal)
         {

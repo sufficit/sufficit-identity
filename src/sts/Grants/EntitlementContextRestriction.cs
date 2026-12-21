@@ -162,10 +162,22 @@ public static class EntitlementContextRestriction
         }
     }
 
-    private static bool HasKey(string value, IReadOnlySet<string> keys)
+    /// <summary>Reads only keys from the final token claims, using the same rules as the filter.</summary>
+    internal static IReadOnlySet<string> GrantedKeys(ClaimsPrincipal principal) =>
+        principal.Claims
+            .Where(claim => EntitlementClaimTypes.Contains(claim.Type, StringComparer.Ordinal))
+            .SelectMany(claim => Values(claim.Value))
+            .Select(KeyOf)
+            .OfType<string>()
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    private static bool HasKey(string value, IReadOnlySet<string> keys) =>
+        KeyOf(value) is { } key && keys.Contains(key);
+
+    private static string? KeyOf(string value)
     {
         var separator = value.LastIndexOf(':');
-        return separator > 0 && keys.Contains(value[..separator]);
+        return separator > 0 ? value[..separator] : null;
     }
 
     private static bool InContext(string value, Guid context)

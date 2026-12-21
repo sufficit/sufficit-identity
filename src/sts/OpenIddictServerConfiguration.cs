@@ -191,6 +191,7 @@ public static partial class ServiceCollectionExtensions
         // refusing. See ClientAuthentication/ObserveClientAssertionUse.cs.
         server.AddEventHandler(
             ClientAuthentication.ObserveClientAssertionUse.Descriptor);
+        server.AddEventHandler(Grants.EntitlementKeyAudit.Descriptor);
         server.AddEventHandler(RecordIdentityUsage.Descriptor);
         server.RemoveEventHandler(Security.AllowRevocationForRefreshTokenClients.Replaced);
         server.AddEventHandler(Security.AllowRevocationForRefreshTokenClients.Descriptor);
