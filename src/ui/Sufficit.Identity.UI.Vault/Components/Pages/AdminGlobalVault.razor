@@ -69,7 +69,7 @@
             @if (!loading && browser.Selected is { } item)
             {
                 <VaultSecretDetail @ref="detail" Item="item" CanManage="canManage" CanReveal="canResolve" Busy="saving"
-                                   Replace="OpenEditor" Remove="DeleteAsync" Reveal="RevealAsync" />
+                                   Scope="@Scope" Remove="DeleteAsync" Reveal="RevealAsync" />
             }
             @if (!loading && !canManage)
             {

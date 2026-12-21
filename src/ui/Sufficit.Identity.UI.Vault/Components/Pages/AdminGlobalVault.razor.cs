@@ -80,9 +80,9 @@ public partial class AdminGlobalVault
         else OpenEditor();
     }
 
-    private void OpenEditor(string? name = null)
+    private void OpenEditor()
     {
-        form = new AdminSecretForm { Name = name ?? string.Empty, Localizer = L };
+        form = new AdminSecretForm { Localizer = L };
         showEditor = true;
         focusEditor = true;
     }

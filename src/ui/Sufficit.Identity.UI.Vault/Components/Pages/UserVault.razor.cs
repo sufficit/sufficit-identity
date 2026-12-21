@@ -74,9 +74,9 @@ public partial class UserVault
         else OpenEditor();
     }
 
-    private void OpenEditor(string? name = null)
+    private void OpenEditor()
     {
-        form = new PersonalSecretForm { Name = name ?? string.Empty, Localizer = L };
+        form = new PersonalSecretForm { Localizer = L };
         showEditor = true;
         focusEditor = true;
     }

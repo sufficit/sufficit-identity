@@ -27,6 +27,24 @@ public sealed class VaultSecretDetailTests : IDisposable
     public void Dispose() => context.Dispose();
 
     [Theory]
+    [InlineData("personal")]
+    [InlineData("global")]
+    public void Replace_links_to_the_standard_entry_page_for_the_current_selection(string scope)
+    {
+        var detail = Render(canReveal: false);
+        detail.Render(p => p.Add(c => c.Scope, scope));
+
+        var link = detail.Find(".vault-secret-detail__actions a");
+        Assert.Contains(localizer["Vault.Personal.Replace"].Value, link.TextContent);
+        Assert.Equal($"/vault/new?name=example%2Faccess-token&replace={scope}", link.GetAttribute("href"));
+        Assert.Empty(detail.FindAll("form, input"));
+
+        detail.Render(p => p.Add(c => c.Item, item with { Name = "example/second/api-key" }));
+        Assert.Equal($"/vault/new?name=example%2Fsecond%2Fapi-key&replace={scope}",
+            detail.Find(".vault-secret-detail__actions a").GetAttribute("href"));
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Visible_delete_requires_confirmation_without_revealing_the_secret(bool confirm)
@@ -73,6 +91,7 @@ public sealed class VaultSecretDetailTests : IDisposable
 
         detail.Render(p => p.Add(c => c.CanManage, true).Add(c => c.Busy, true));
         Assert.Equal(2, detail.FindAll(".vault-secret-detail__actions button[disabled]").Count);
+        Assert.Empty(detail.FindAll(".vault-secret-detail__actions a[href]"));
     }
 
     private IRenderedComponent<VaultSecretDetail> Render(bool canManage = true, bool canReveal = true) =>
