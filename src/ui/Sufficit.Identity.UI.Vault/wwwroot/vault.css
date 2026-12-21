@@ -210,10 +210,9 @@
 .vault-secrets .vault-secret-detail { min-width: 0; padding: 21px; }
 .vault-secret-detail__top { display: flex; align-items: center; gap: 10px; }
 .vault-secret-detail__top .vault-secret-icon { width: 48px; height: 48px; }
-.vault-secret-detail__more { margin-inline-start: auto; }
 .vault-secret-detail h2 { margin: 14px 0 0; font-size: 1.22rem; line-height: 1.35; scroll-margin-top: 16px; }
 .vault-secret-detail__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.vault-secret-detail__actions p { flex-basis: 100%; margin: 0; font-size: .88rem; }
+.vault-secret-detail__actions .sui-btn { flex: 1 0 auto; }
 .vault-secret-detail__updated {
     display: flex;
     align-items: center;

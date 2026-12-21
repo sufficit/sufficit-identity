@@ -202,9 +202,10 @@
   <data name="Vault.Personal.Kind.Session" xml:space="preserve"><value>Sessão</value></data>
   <data name="Vault.Personal.Kind.Other" xml:space="preserve"><value>Segredo</value></data>
   <data name="Vault.Personal.NoResults" xml:space="preserve"><value>Nenhum segredo corresponde à busca</value></data>
-  <data name="Vault.Personal.More" xml:space="preserve"><value>Mais ações do segredo</value></data>
+  <data name="Vault.Personal.DeleteFromVault" xml:space="preserve"><value>Excluir do Vault</value></data>
   <data name="Vault.Personal.Replace" xml:space="preserve"><value>Substituir valor</value></data>
-  <data name="Vault.Personal.ConfirmRemove" xml:space="preserve"><value>Remover este segredo? A remoção é definitiva.</value></data>
+  <data name="Vault.Personal.ConfirmRemove" xml:space="preserve"><value>Excluir “{0}” permanentemente do Vault?</value></data>
+  <data name="Vault.Personal.RemovalScope" xml:space="preserve"><value>Isso apaga apenas a cópia salva no Vault. Para revogar a credencial, acesse o serviço que a emitiu.</value></data>
   <data name="Vault.Personal.LastUpdated" xml:space="preserve"><value>Última atualização</value></data>
   <data name="Vault.Personal.ValueHidden" xml:space="preserve"><value>Valor oculto</value></data>
   <data name="Vault.Personal.Reveal" xml:space="preserve"><value>Visualizar segredo</value></data>

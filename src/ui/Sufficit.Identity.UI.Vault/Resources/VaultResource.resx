@@ -202,9 +202,10 @@
   <data name="Vault.Personal.Kind.Session" xml:space="preserve"><value>Session</value></data>
   <data name="Vault.Personal.Kind.Other" xml:space="preserve"><value>Secret</value></data>
   <data name="Vault.Personal.NoResults" xml:space="preserve"><value>No secrets match your search</value></data>
-  <data name="Vault.Personal.More" xml:space="preserve"><value>More secret actions</value></data>
+  <data name="Vault.Personal.DeleteFromVault" xml:space="preserve"><value>Delete from Vault</value></data>
   <data name="Vault.Personal.Replace" xml:space="preserve"><value>Replace value</value></data>
-  <data name="Vault.Personal.ConfirmRemove" xml:space="preserve"><value>Remove this secret? This action is permanent.</value></data>
+  <data name="Vault.Personal.ConfirmRemove" xml:space="preserve"><value>Permanently delete “{0}” from the Vault?</value></data>
+  <data name="Vault.Personal.RemovalScope" xml:space="preserve"><value>This only deletes the copy stored in the Vault. To revoke the credential, visit the service that issued it.</value></data>
   <data name="Vault.Personal.LastUpdated" xml:space="preserve"><value>Last updated</value></data>
   <data name="Vault.Personal.ValueHidden" xml:space="preserve"><value>Value hidden</value></data>
   <data name="Vault.Personal.Reveal" xml:space="preserve"><value>Reveal secret</value></data>
