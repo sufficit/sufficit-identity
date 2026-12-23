@@ -211,6 +211,9 @@ public static partial class ServiceCollectionExtensions
         // OIDC Core 5.3: UserInfo answers a POST that carries only the
         // Authorization header. See Tokens/AcceptBodilessUserInfoPost.cs.
         server.AddEventHandler(Tokens.AcceptBodilessUserInfoPost.Descriptor);
+        // RFC 9126 2.2: expires_in must cover the whole validity of the
+        // request_uri. See Tokens/RoundUpRequestUriLifetime.cs.
+        server.AddEventHandler(Tokens.RoundUpRequestUriLifetime.Descriptor);
         // RFC 7636 4.6: a missing code_verifier cannot match the stored
         // challenge, so it is invalid_grant. See Grants/MissingCodeVerifier.cs.
         server.AddEventHandler(Grants.RejectMissingCodeVerifier.Descriptor);

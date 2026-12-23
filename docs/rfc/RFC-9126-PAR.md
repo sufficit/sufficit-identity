@@ -36,7 +36,7 @@ Two places write `RequestTokenLifetime`:
    (`src/sts/OpenIddictServerConfiguration.cs#RequestUriLifetimeSeconds`).
 
 When neither is set, OpenIddict's default applies: the `request_uri` lives
-for one hour (`expires_in` 3599). RFC 9126 §2.2 leaves the lifetime to the
+for one hour (`expires_in` 3600). RFC 9126 §2.2 leaves the lifetime to the
 server and describes it as typically between 5 and 600 seconds, the range the
 option itself documents. A deployment that wants that range sets
 `Par:RequestUriLifetimeSeconds`; the default was left alone because the
@@ -45,6 +45,12 @@ option itself documents. A deployment that wants that range sets
 Since both write to the same property, order matters: the PAR configuration
 is applied afterward and takes precedence. A FAPI deployment that also
 configures `Par:RequestUriLifetimeSeconds` is overriding the profile's value.
+
+`expires_in` is rounded up to the next second
+(`src/sts/Tokens/RoundUpRequestUriLifetime.cs`): expiration dates are whole
+seconds, and OpenIddict's nearest-second rounding could announce up to half a
+second less than the real validity. A client that waits `expires_in` always
+finds the `request_uri` expired.
 
 ## `request_uri` replay
 
@@ -64,5 +70,5 @@ bucket.
 ## Tests
 
 `Rfc9126PushedAuthorizationTests` (authentication, `201`, binding to the
-client, single use), `FapiJarmTests.Par`, `ParLoginRoundTripTests`,
+client, single use, announced lifetime), `FapiJarmTests.Par`, `ParLoginRoundTripTests`,
 `BrowserAuthorizationErrorTests`.
