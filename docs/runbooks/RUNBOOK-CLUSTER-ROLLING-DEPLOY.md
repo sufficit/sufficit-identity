@@ -36,8 +36,9 @@ The wrapper:
 2. verifies the candidate revision, rejects configuration symlinks and compares
    the candidate configuration hashes/names with the active release before
    changing anything;
-3. calls the existing `activate-release.sh` one node at a time, preserving its
-   health check and per-node rollback; and
+3. with a [traffic hook](#taking-each-node-out-of-the-load-balancers), drains
+   the node; calls the existing `activate-release.sh` one node at a time,
+   preserving its health check and per-node rollback; then restores it; and
 4. verifies service state, `/health`, `/health/ready`, certificate SHA-256 and
    JWKS SHA-256 on all nodes. If a later node or the uniformity gate fails,
    nodes changed by this invocation are rolled back in reverse order.
@@ -53,6 +54,32 @@ export IDENTITY_SSH_PORT=26492
 export IDENTITY_SSH_KEY=/protected/path/identity-deploy-key
 export IDENTITY_COORDINATOR_HOST=app-node-1.example.com
 ```
+
+## Taking each node out of the load balancers
+
+HAProxy only notices a restart after several failed health checks (about six
+seconds with the default interval), and users receive `502` meanwhile. Set a
+traffic hook so each node leaves the balancers before its restart and returns
+once they consider it healthy, before the next node is touched:
+
+```bash
+export IDENTITY_TRAFFIC_HOOK="$PWD/helpers/haproxy-traffic.py"
+export IDENTITY_BALANCER_SERVERS='app-node-1.example.com=proxy-1.example.com/back-identity/node-1,app-node-2.example.com=proxy-1.example.com/back-identity/node-2'
+helpers/haproxy-traffic.py status app-node-1.example.com
+```
+
+List every balancer that sends traffic to the node. `status` only reads; run it
+for each node before a rollout. The hook refuses to drain when a balancer has no
+other available server, never touches a server under maintenance, and does not
+change the HAProxy configuration: a reload discards the state. If the hook
+refuses, the node is not restarted and nodes already changed are rolled back.
+An interrupted rollout tries to restore the node; confirm with `status` and, if
+it is still `draining`, run `helpers/haproxy-traffic.py restore <node>`.
+
+Long-lived connections, such as open Blazor pages, still end at the restart and
+reconnect to another node. A rollout with a single node available has no
+alternative node, so the hook refuses it; without the hook the previous
+behavior applies.
 
 To inspect an already running cluster without changing it:
 

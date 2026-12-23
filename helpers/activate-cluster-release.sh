@@ -16,6 +16,12 @@ The default hosts come from IDENTITY_PRODUCTION_HOSTS (comma-separated), or
 app-node-1, app-node-2 and app-node-3 when the variable is not set. Set
 IDENTITY_COORDINATOR_HOST to override the first host used for the lease.
 
+IDENTITY_TRAFFIC_HOOK names an executable that takes a node out of its load
+balancers and puts it back; it is called as "<hook> drain <host>" before the
+restart and "<hook> restore <host>" after the node is healthy. For HAProxy use
+helpers/haproxy-traffic.py. Without a hook users see errors until the balancer's
+own health checks notice each restart.
+
 SSH connection settings are the same as verify-production-cluster.sh:
   IDENTITY_SSH_USER, IDENTITY_SSH_PORT, IDENTITY_SSH_KEY,
   IDENTITY_SSH_STRICT_HOST_KEY_CHECKING.
@@ -59,6 +65,28 @@ if [[ -n ${IDENTITY_SSH_KEY:-} ]]; then
     ssh_options+=(-i "${IDENTITY_SSH_KEY}")
 fi
 
+traffic_hook=${IDENTITY_TRAFFIC_HOOK:-}
+if [[ -n ${traffic_hook} && ! -x ${traffic_hook} ]]; then
+    echo "[cluster] IDENTITY_TRAFFIC_HOOK is not executable: ${traffic_hook}" >&2
+    exit 2
+fi
+if [[ -z ${traffic_hook} ]]; then
+    echo "[cluster] WARNING: no IDENTITY_TRAFFIC_HOOK; users may see errors during each restart." >&2
+fi
+drained_host=''
+
+drain_host() {
+    [[ -n ${traffic_hook} ]] || return 0
+    "${traffic_hook}" drain "$1" || return 1
+    drained_host=$1
+}
+
+restore_host() {
+    [[ -n ${traffic_hook} ]] || return 0
+    "${traffic_hook}" restore "$1" || return 1
+    drained_host=''
+}
+
 lock_root=${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}
 mkdir -p -- "${lock_root}"
 exec 9>"${lock_root}/sufficit-identity-cluster-deploy.lock"
@@ -78,6 +106,12 @@ remote_lock_pid=''
 lock_fd=''
 
 cleanup() {
+    # An interrupted run must not leave a node without traffic.
+    if [[ -n ${drained_host} ]]; then
+        if ! restore_host "${drained_host}"; then
+            echo "[cluster] CRITICAL: ${drained_host} may still be out of the load balancers." >&2
+        fi
+    fi
     if [[ -n ${lock_fd} ]]; then
         printf 'RELEASE\n' >&"${lock_fd}" 2>/dev/null || true
         exec {lock_fd}>&- 2>/dev/null || true
@@ -197,9 +231,14 @@ rollback() {
     for ((rollback_host=${#changed_hosts[@]} - 1; rollback_host >= 0; rollback_host--)); do
         target="${IDENTITY_SSH_USER:-root}@${changed_hosts[rollback_host]}"
         previous=${previous_release[${changed_hosts[rollback_host]}]}
+        # Best effort: restoring the previous release matters more.
+        drain_host "${changed_hosts[rollback_host]}" \
+            || echo "[cluster] ${changed_hosts[rollback_host]}: rolling back without draining." >&2
         if ssh "${ssh_options[@]}" "${target}" \
             env "IDENTITY_HEALTH_HOST=${IDENTITY_HEALTH_HOST:-identity.example.com}" /opt/sufficit-identity/helpers/activate-release.sh "${previous}"; then
             echo "[cluster] ${changed_hosts[rollback_host]}: rollback healthy at ${previous}" >&2
+            restore_host "${changed_hosts[rollback_host]}" \
+                || echo "[cluster] CRITICAL: ${changed_hosts[rollback_host]} may still be out of the load balancers." >&2
         else
             echo "[cluster] CRITICAL: rollback failed on ${changed_hosts[rollback_host]}" >&2
         fi
@@ -209,15 +248,27 @@ rollback() {
 for host in "${hosts[@]}"; do
     [[ -n ${host} ]] || continue
     target="${IDENTITY_SSH_USER:-root}@${host}"
+    if ! drain_host "${host}"; then
+        echo "[cluster] ${host}: could not be taken out of the load balancers; nothing changed on it." >&2
+        rollback
+        exit 1
+    fi
     echo "[cluster] Activating ${release_name} on ${host}..."
     if ! ssh "${ssh_options[@]}" "${target}" \
         env "IDENTITY_HEALTH_HOST=${IDENTITY_HEALTH_HOST:-identity.example.com}" /opt/sufficit-identity/helpers/activate-release.sh \
         "/opt/sufficit-identity.releases/${release_name}"; then
         echo "[cluster] ${host}: activation failed." >&2
+        # The node already went back to its previous release on its own.
+        restore_host "${host}" || true
         rollback
         exit 1
     fi
     changed_hosts+=("${host}")
+    if ! restore_host "${host}"; then
+        echo "[cluster] ${host}: healthy, but not back in the load balancers." >&2
+        rollback
+        exit 1
+    fi
 done
 
 echo "[cluster] Running the post-activation uniformity gate..."
