@@ -403,8 +403,7 @@ public sealed partial class VaultBackedSecretStore(
         {
             await snapshots.InvalidateSecretAsync(
                 normalized,
-                context.ToString(),
-                cancellationToken);
+                context.ToString());
         }
         return ToMetadata(item);
     }
@@ -433,8 +432,7 @@ public sealed partial class VaultBackedSecretStore(
         {
             await snapshots.InvalidateSecretAsync(
                 normalized,
-                context.ToString(),
-                cancellationToken);
+                context.ToString());
         }
         return deleted > 0;
     }

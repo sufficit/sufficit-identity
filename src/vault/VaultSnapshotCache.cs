@@ -203,80 +203,6 @@ public sealed partial class VaultSnapshotCache
         return snapshot;
     }
 
-    internal async Task<VaultSecretSnapshotEntry?> GetSecretAsync(
-        string name,
-        string contextId,
-        CancellationToken cancellationToken)
-    {
-        var cacheKey = new SecretKey(name, contextId);
-        if (!_options.Enabled)
-        {
-            return await LoadSecretAsync(cacheKey, cancellationToken);
-        }
-
-        if (TryGetFresh(_secrets, cacheKey, out var local))
-        {
-            return local.Value;
-        }
-
-        var distributed = await TryReadDistributedAsync<SecretEnvelope>(
-            SecretCacheKey(cacheKey), cancellationToken);
-        if (distributed is not null && IsFresh(distributed.CapturedAtUtc))
-        {
-            SetLocal(_secrets, cacheKey, new CacheEntry<VaultSecretSnapshotEntry?>(
-                distributed.Entry, distributed.CapturedAtUtc));
-            return distributed.Entry;
-        }
-
-        var loaded = await LoadSecretAsync(cacheKey, cancellationToken);
-        SetLocal(_secrets, cacheKey, new CacheEntry<VaultSecretSnapshotEntry?>(
-            loaded, DateTimeOffset.UtcNow));
-        await TryWriteDistributedAsync(
-            SecretCacheKey(cacheKey),
-            new SecretEnvelope(DateTimeOffset.UtcNow, loaded),
-            cancellationToken);
-        return loaded;
-    }
-
-    internal async Task<IReadOnlyList<VaultSecretMetadata>> ListSecretsAsync(
-        string contextId,
-        IReadOnlySet<string>? namespaces,
-        CancellationToken cancellationToken)
-    {
-        var namespaceKey = namespaces is null
-            ? "*"
-            : string.Join(',', namespaces.Order(StringComparer.Ordinal));
-        var cacheKey = $"{contextId}|{namespaceKey}";
-        if (!_options.Enabled)
-        {
-            return await LoadMetadataAsync(contextId, namespaces, cancellationToken);
-        }
-
-        if (TryGetFresh(_metadata, cacheKey, out var local))
-        {
-            return local.Value;
-        }
-
-        var distributed = await TryReadDistributedAsync<MetadataEnvelope>(
-            MetadataCacheKey(cacheKey), cancellationToken);
-        if (distributed is not null && IsFresh(distributed.CapturedAtUtc))
-        {
-            var value = distributed.Items ?? [];
-            SetLocal(_metadata, cacheKey, new CacheEntry<IReadOnlyList<VaultSecretMetadata>>(
-                value, distributed.CapturedAtUtc));
-            return value;
-        }
-
-        var loaded = await LoadMetadataAsync(contextId, namespaces, cancellationToken);
-        SetLocal(_metadata, cacheKey, new CacheEntry<IReadOnlyList<VaultSecretMetadata>>(
-            loaded, DateTimeOffset.UtcNow));
-        await TryWriteDistributedAsync(
-            MetadataCacheKey(cacheKey),
-            new MetadataEnvelope(DateTimeOffset.UtcNow, loaded),
-            cancellationToken);
-        return loaded;
-    }
-
     internal async Task InvalidateSigningKeysAsync(
         string keyName,
         CancellationToken cancellationToken = default)
@@ -314,31 +240,13 @@ public sealed partial class VaultSnapshotCache
             cancellationToken);
     }
 
-    internal async Task InvalidateSecretAsync(
-        string name,
-        string contextId,
-        CancellationToken cancellationToken = default)
-    {
-        var key = new SecretKey(name, contextId);
-        _secrets.TryRemove(key, out _);
-        InvalidateMetadataForContext(contextId);
-        await TryRemoveDistributedAsync(SecretCacheKey(key), cancellationToken);
-        await PublishInvalidationAsync(
-            new VaultSnapshotInvalidation(
-                "secret",
-                SecretCacheKey(key),
-                Hash(contextId)),
-            cancellationToken);
-        // IDistributedCache intentionally has no key enumeration. Other
-        // replicas converge through their bounded metadata TTL.
-    }
-
     internal void Flush()
     {
         Interlocked.Increment(ref _signingGeneration);
         _signing.Clear();
         _signingMaterials.Clear();
         _symmetric.Clear();
+        Interlocked.Increment(ref _secretGeneration);
         _secrets.Clear();
         _metadata.Clear();
     }
@@ -374,6 +282,7 @@ public sealed partial class VaultSnapshotCache
                 }
                 break;
             case "secret":
+                Interlocked.Increment(ref _secretGeneration);
                 foreach (var key in _secrets.Keys.Where(key =>
                     string.Equals(SecretCacheKey(key), invalidation.CacheKey, StringComparison.Ordinal)))
                 {
@@ -398,8 +307,8 @@ public sealed partial class VaultSnapshotCache
     private sealed record SigningEnvelope(DateTimeOffset CapturedAtUtc, IReadOnlyList<VaultSigningKey>? Keys);
     private sealed record SymmetricEnvelope(DateTimeOffset CapturedAtUtc, SymmetricKeySnapshot? Key);
     private sealed record SigningMaterialEnvelope(DateTimeOffset CapturedAtUtc, byte[]? WrappedKey);
-    private sealed record SecretEnvelope(DateTimeOffset CapturedAtUtc, VaultSecretSnapshotEntry? Entry);
-    private sealed record MetadataEnvelope(DateTimeOffset CapturedAtUtc, IReadOnlyList<VaultSecretMetadata>? Items);
+    private sealed record SecretEnvelope(DateTimeOffset CapturedAtUtc, VaultSecretSnapshotEntry? Entry, string? Generation = null);
+    private sealed record MetadataEnvelope(DateTimeOffset CapturedAtUtc, IReadOnlyList<VaultSecretMetadata>? Items, string? Generation = null);
 }
 
 internal sealed record SymmetricKeySnapshot(int Version, byte[] WrappedKey);

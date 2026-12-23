@@ -227,6 +227,13 @@ removem a entrada em memória imediatamente; sem Redis, a convergência ocorre
 pelo refresh/TTL configurado. Alterações diretas nas tabelas não publicam esse
 evento e devem ser seguidas de invalidação/restart controlado.
 
+Cada gravação ou exclusão de segredo também troca, no cache distribuído, um
+marcador de geração do contexto. Entradas e listas compartilhadas só são aceitas
+com o marcador vigente antes da sua leitura no banco. Assim, a lista reflete a
+mudança na consulta seguinte e uma leitura ultrapassada por uma troca não devolve
+o valor antigo ao cache. Se o marcador não puder ser lido, a consulta vai ao banco;
+se não puder ser gravado, vale o TTL.
+
 Configuração recomendada:
 
 ```json

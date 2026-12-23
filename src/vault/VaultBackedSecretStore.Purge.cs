@@ -41,8 +41,7 @@ public sealed partial class VaultBackedSecretStore
             {
                 await snapshots.InvalidateSecretAsync(
                     candidate.Name,
-                    metadata.ContextId,
-                    cancellationToken);
+                    metadata.ContextId);
             }
             purged.Add(metadata);
         }

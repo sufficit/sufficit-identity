@@ -68,12 +68,10 @@ public sealed partial class VaultSnapshotCache
             foreach (var key in _secrets.Keys.Take(_options.MaxEntries))
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var loaded = await LoadSecretAsync(key, cancellationToken);
-                SetLocal(_secrets, key, new CacheEntry<VaultSecretSnapshotEntry?>(
-                    loaded, DateTimeOffset.UtcNow));
-                await TryWriteDistributedAsync(
-                    SecretCacheKey(key),
-                    new SecretEnvelope(DateTimeOffset.UtcNow, loaded),
+                await LoadAndStoreSecretAsync(
+                    key,
+                    Interlocked.Read(ref _secretGeneration),
+                    await ReadSharedGenerationAsync(key.ContextId, cancellationToken),
                     cancellationToken);
             }
 
@@ -88,12 +86,12 @@ public sealed partial class VaultSnapshotCache
                     ? null
                     : namespaceKey.Split(',', StringSplitOptions.RemoveEmptyEntries)
                         .ToHashSet(StringComparer.Ordinal);
-                var loaded = await LoadMetadataAsync(contextId, namespaces, cancellationToken);
-                SetLocal(_metadata, cacheKey, new CacheEntry<IReadOnlyList<VaultSecretMetadata>>(
-                    loaded, DateTimeOffset.UtcNow));
-                await TryWriteDistributedAsync(
-                    MetadataCacheKey(cacheKey),
-                    new MetadataEnvelope(DateTimeOffset.UtcNow, loaded),
+                await LoadAndStoreMetadataAsync(
+                    cacheKey,
+                    contextId,
+                    namespaces,
+                    Interlocked.Read(ref _secretGeneration),
+                    await ReadSharedGenerationAsync(contextId, cancellationToken),
                     cancellationToken);
             }
         }
