@@ -38,4 +38,9 @@ same and in another replica, shared cache reuse and shared cache outage.
 
 ## Delivery
 
-Not deployed yet.
+Revision `222814d6` activated on 2026-12-23 on two of the three application nodes, one
+at a time, with the cluster wrapper. Both passed health, readiness and the certificate
+and JWKS uniformity check. In production, three disposable secrets were listed and
+found right after being saved, and a rotated value was returned immediately. The third
+node was powered off for maintenance and must receive this revision before it serves
+traffic again.
