@@ -347,7 +347,7 @@ public sealed class DeviceFlowTests
     }
 
     [Fact]
-    public async Task Concurrent_device_code_redemptions_issue_tokens_once_and_revoke_the_grant()
+    public async Task Concurrent_device_code_redemptions_issue_tokens_at_most_once_and_revoke_the_grant()
     {
         var username = $"device-race-{Guid.NewGuid():N}";
         const string password = "Str0ng!Passw0rd#14";
@@ -398,10 +398,32 @@ public sealed class DeviceFlowTests
         var polls = await Task.WhenAll(
             firstPollingClient.PostFormAsync("/connect/token", redemption),
             secondPollingClient.PostFormAsync("/connect/token", redemption));
-        var issued = Assert.Single(polls, result => result.Status == HttpStatusCode.OK);
-        var replay = Assert.Single(polls, result => result.Status == HttpStatusCode.BadRequest);
-        Assert.Equal("invalid_grant", replay.Body.GetProperty("error").GetString());
-        await AssertDeviceGrantRevokedAsync(firstPollingClient, issued.Body);
+
+        // The replay can revoke the grant before the winner finishes storing its
+        // tokens; then neither request receives any. DeviceGrantRevocationRaceTests
+        // forces that interleaving.
+        var issued = polls.Where(result => result.Status == HttpStatusCode.OK).ToArray();
+        Assert.InRange(issued.Length, 0, 1);
+        Assert.All(polls.Except(issued), rejected =>
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, rejected.Status);
+            Assert.Equal("invalid_grant", rejected.Body.GetProperty("error").GetString());
+        });
+        if (issued.Length == 1)
+        {
+            await AssertDeviceGrantRevokedAsync(firstPollingClient, issued[0].Body);
+            return;
+        }
+
+        // The authorization is created with the device code, before a user approves it.
+        using var verification = _factory.Services.CreateScope();
+        var tokens = verification.ServiceProvider.GetRequiredService<IOpenIddictTokenManager>();
+        var authorizations = verification.ServiceProvider.GetRequiredService<IOpenIddictAuthorizationManager>();
+        var code = await tokens.FindByReferenceIdAsync(deviceCode);
+        Assert.NotNull(code);
+        var grant = await authorizations.FindByIdAsync((await tokens.GetAuthorizationIdAsync(code))!);
+        Assert.NotNull(grant);
+        Assert.Equal(OpenIddictConstants.Statuses.Revoked, await authorizations.GetStatusAsync(grant));
     }
 
     private async Task AssertDeviceGrantRevokedAsync(HttpClient client, JsonElement tokens)

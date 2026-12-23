@@ -201,6 +201,10 @@ public static partial class ServiceCollectionExtensions
             .AttachFormPostContentSecurityPolicy.Descriptor);
         server.AddEventHandler(Tokens.MfaRecoveryTokenGuard.Descriptor);
         server.AddEventHandler(Tokens.ApplyAccessTokenFormat.Descriptor);
+        // A grant revoked by a competing request during issuance is
+        // invalid_grant, not a 500. See Tokens/RejectRevokedGrantDuringIssuance.cs.
+        server.RemoveEventHandler(Tokens.RejectRevokedGrantDuringIssuance.Replaced);
+        server.AddEventHandler(Tokens.RejectRevokedGrantDuringIssuance.Descriptor);
         // RFC 6750 2.3: an access token in the query string leaks through
         // logs, history and Referer. See Tokens/AccessTokenTransport.cs.
         server.AddEventHandler(Tokens.RejectAccessTokenInQueryString.Descriptor);

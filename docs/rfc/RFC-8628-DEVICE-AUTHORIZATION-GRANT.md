@@ -25,7 +25,9 @@ A `device_code` is single-use. When OpenIddict detects reuse, it returns
 `invalid_grant` and revokes the associated authorization and its tokens.
 This also applies when two polls race after approval. One request can
 receive tokens that are already unusable by the time the client calls
-`/connect/userinfo` or tries to refresh them.
+`/connect/userinfo` or tries to refresh them. If the revocation lands while
+those tokens are still being stored, both requests receive `invalid_grant`
+(`src/sts/Tokens/RejectRevokedGrantDuringIssuance.cs`).
 
 Keep only one poll in flight and stop polling on success. After
 `invalid_grant`, start a new device authorization flow.
