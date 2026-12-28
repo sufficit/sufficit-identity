@@ -1281,7 +1281,7 @@
           "Microsoft.AspNetCore.Identity.EntityFrameworkCore": "[10.0.16, )",
           "Microsoft.Bcl.Cryptography": "[11.0.1, )",
           "Microsoft.Extensions.Caching.Memory": "[11.0.1, )",
-          "MySqlConnector": "[3.0.0, )",
+          "MySqlConnector": "[3.1.0, )",
           "OpenIddict.EntityFrameworkCore": "[7.10.1, )",
           "Pomelo.EntityFrameworkCore.MySql": "[10.0.0, )",
           "Sufficit.Identity.Application.Abstractions": "[0.4.0-alpha, )"
@@ -1593,12 +1593,11 @@
       },
       "MySqlConnector": {
         "type": "CentralTransitive",
-        "requested": "[3.0.0, )",
-        "resolved": "3.0.0",
-        "contentHash": "ioYpdWl4xa9iVNsnWzIsYUuSr5MJ3KRZJ69QvzQdfDd1ax6s6GDXs65gCTt/eY/fzG4IiYxCgiu5urWUfk3AwQ==",
+        "requested": "[3.1.0, )",
+        "resolved": "3.1.0",
+        "contentHash": "XFQCENSOKRnell5F7eY42dTDbQra5g7PMVmjhSwXF61y0E0P2MIbCJTJD99pMpQ4jFBowqyT0fLO7H85VOLkMQ==",
         "dependencies": {
-          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.15",
-          "Microsoft.Extensions.Logging.Abstractions": "10.0.15"
+          "Microsoft.Extensions.Logging.Abstractions": "10.0.16"
         }
       },
       "NATS.Client": {
