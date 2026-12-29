@@ -188,6 +188,14 @@ before deploying the build with the account notification settings. The script
 creates the preferences table and records its EF migration. Existing accounts
 receive all notices until their owners change a preference.
 
+[`111-add-token-subject-index.sql`](sql/111-add-token-subject-index.sql) adds
+an index on `tokens (subject, status)`. Listing an account's tokens and revoking
+them on a claim change filter by account only; without this index each of those
+operations scans the whole table. It is additive, safe with the previous build
+and may be applied before or after deploying. On a large table build it in a
+quiet period: under Galera's default schema-change method the cluster holds
+writes until the index is built.
+
 That same evaluation made `Sufficit:Identity:DeploymentTopology` a **required
 configuration key** outside Development: the production posture check refuses to
 start with `deployment-topology-undeclared` until the deployment states its

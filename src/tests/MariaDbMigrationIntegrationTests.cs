@@ -90,6 +90,7 @@ public sealed class MariaDbMigrationIntegrationTests
             IdentityDatabaseSchema.AddUserToUsageMetricsMigrationId,
             IdentityDatabaseSchema.TokenMaintenanceMigrationId,
             IdentityDatabaseSchema.AccountNotificationPreferencesMigrationId,
+            IdentityDatabaseSchema.TokenSubjectIndexMigrationId,
         };
         var appliedMigrations = await context.Database
             .GetAppliedMigrationsAsync();

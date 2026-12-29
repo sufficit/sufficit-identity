@@ -80,7 +80,9 @@ internal sealed partial class OperatorTokenManagementService(
             .Order(StringComparer.Ordinal)
             .ToArray();
         var active = await ListActiveAsync(
+            database,
             context.OperatorSubject,
+            timeProvider.GetUtcNow(),
             cancellationToken);
 
         logger.LogDebug(
@@ -380,27 +382,41 @@ internal sealed partial class OperatorTokenManagementService(
         }
     }
 
-    private async Task<IReadOnlyList<OperatorTokenSummary>> ListActiveAsync(
+    /// <summary>
+    /// Filters in the database and leaves the payload there: the account's
+    /// expired and revoked history is orders of magnitude larger than its live
+    /// tokens.
+    /// </summary>
+    internal static async Task<IReadOnlyList<OperatorTokenSummary>> ListActiveAsync(
+        AppDbContext database,
         string subject,
+        DateTimeOffset now,
         CancellationToken cancellationToken)
     {
-        var now = timeProvider.GetUtcNow();
-        var result = new List<OperatorTokenSummary>();
-        await foreach (var token in tokenManager.FindBySubjectAsync(
-            subject,
-            cancellationToken))
-        {
-            if (!await tokenManager.HasTypeAsync(
-                    token,
-                    TokenTypeIdentifiers.AccessToken,
-                    cancellationToken))
+        var nowUtc = now.UtcDateTime;
+        var rows = await database
+            .Set<OpenIddictEntityFrameworkCoreToken>()
+            .AsNoTracking()
+            .Where(token => token.Subject == subject
+                && token.Status == Statuses.Valid
+                && token.Type == TokenTypeIdentifiers.AccessToken
+                && token.ExpirationDate > nowUtc
+                && token.Properties != null)
+            .Select(token => new
             {
-                continue;
-            }
+                token.Id,
+                token.CreationDate,
+                token.ExpirationDate,
+                token.Status,
+                token.Properties,
+            })
+            .ToListAsync(cancellationToken);
 
-            var properties = await tokenManager.GetPropertiesAsync(
-                token,
-                cancellationToken);
+        var result = new List<OperatorTokenSummary>();
+        foreach (var row in rows)
+        {
+            var properties = JsonSerializer
+                .Deserialize<Dictionary<string, JsonElement>>(row.Properties!) ?? [];
             if (!string.Equals(
                     GetStringProperty(properties, KindProperty),
                     OperatorKind,
@@ -409,30 +425,15 @@ internal sealed partial class OperatorTokenManagementService(
                 continue;
             }
 
-            var expiration = await tokenManager.GetExpirationDateAsync(
-                token,
-                cancellationToken);
-            var status = await tokenManager.GetStatusAsync(
-                token,
-                cancellationToken) ?? "unknown";
-            if (expiration is null
-                || expiration <= now
-                || !string.Equals(status, Statuses.Valid, StringComparison.Ordinal))
-            {
-                continue;
-            }
-
             result.Add(new OperatorTokenSummary(
-                await tokenManager.GetIdAsync(token, cancellationToken)
-                    ?? throw new InvalidOperationException(
-                        "The temporary token has no identifier."),
+                row.Id!,
                 GetStringProperty(properties, PurposeProperty)
                     ?? "Temporary operation",
-                await tokenManager.GetCreationDateAsync(
-                    token,
-                    cancellationToken) ?? DateTimeOffset.MinValue,
-                expiration.Value,
-                status,
+                row.CreationDate is { } created
+                    ? AsUtc(created)
+                    : DateTimeOffset.MinValue,
+                AsUtc(row.ExpirationDate!.Value),
+                row.Status!,
                 // Tokens issued before a capability rename store the retired
                 // spelling; list them under the canonical name.
                 GetStringArrayProperty(properties, CapabilitiesProperty)
@@ -446,6 +447,9 @@ internal sealed partial class OperatorTokenManagementService(
             .OrderByDescending(token => token.CreatedAtUtc)
             .Take(100)
             .ToArray();
+
+        static DateTimeOffset AsUtc(DateTime value) =>
+            new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
     }
 
 }

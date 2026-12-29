@@ -75,6 +75,8 @@ public static class IdentityDatabaseSchema
     public const string TokenMaintenanceMigrationId = "20261024204655_AddTokenMaintenance";
     /// <summary>Owner choices about account notices (on by default; off needs two-factor).</summary>
     public const string AccountNotificationPreferencesMigrationId = "20261209182452_AddAccountNotificationPreferences";
+    /// <summary>Per-account token listing and revocation stop scanning the whole table.</summary>
+    public const string TokenSubjectIndexMigrationId = "20261229194008_AddTokenSubjectIndex";
     public const string UniqueNormalizedEmailMigrationId = "20261023124342_UniqueNormalizedEmail";
 
     public const string SystemUsersAsOrdinaryUsersMigrationId = "20261022140929_SystemUsersAsOrdinaryUsers";

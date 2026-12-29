@@ -125,6 +125,10 @@ internal static class OpenIddictTablesMapping
                     .HasDatabaseName("IX_OpenIddictTokens_ApplicationId_Status_Subject_Type");
                 b.HasIndex("AuthorizationId")
                     .HasDatabaseName("IX_OpenIddictTokens_AuthorizationId");
+                // OpenIddict's composite index starts at the application, so it
+                // cannot serve per-account listing and revocation.
+                b.HasIndex(t => new { t.Subject, t.Status })
+                    .HasDatabaseName("IX_OpenIddictTokens_Subject_Status");
                 MappingHelpers.SnakeCaseColumns(b, [
                     ("Id", "id"),
                     ("ApplicationId", "application_id"),

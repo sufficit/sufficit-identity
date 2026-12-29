@@ -17,7 +17,7 @@ namespace Sufficit.Identity.Core.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
@@ -446,6 +446,9 @@ namespace Sufficit.Identity.Core.Migrations
                     b.HasIndex("ReferenceId")
                         .IsUnique()
                         .HasDatabaseName("AK_OpenIddictTokens_ReferenceId");
+
+                    b.HasIndex("Subject", "Status")
+                        .HasDatabaseName("IX_OpenIddictTokens_Subject_Status");
 
                     b.HasIndex("ApplicationId", "Status", "Subject", "Type")
                         .HasDatabaseName("IX_OpenIddictTokens_ApplicationId_Status_Subject_Type");

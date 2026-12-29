@@ -47,6 +47,9 @@ public sealed class DatabaseSchemaContractTests
         AssertIndex(token, "AK_OpenIddictTokens_ReferenceId", unique: true, "ReferenceId");
         AssertIndex(token, "IX_OpenIddictTokens_ApplicationId_Status_Subject_Type",
             unique: false, "ApplicationId", "Status", "Subject", "Type");
+        // Listing and revoking by account must never scan the whole table.
+        AssertIndex(token, "IX_OpenIddictTokens_Subject_Status",
+            unique: false, "Subject", "Status");
         AssertIndex(token, "IX_OpenIddictTokens_AuthorizationId",
             unique: false, "AuthorizationId");
 
@@ -226,6 +229,7 @@ public sealed class DatabaseSchemaContractTests
             IdentityDatabaseSchema.UniqueNormalizedEmailMigrationId,
             IdentityDatabaseSchema.TokenMaintenanceMigrationId,
             IdentityDatabaseSchema.AccountNotificationPreferencesMigrationId,
+            IdentityDatabaseSchema.TokenSubjectIndexMigrationId,
         ], context.Database.GetMigrations());
 
         var history = context.GetService<IHistoryRepository>().GetCreateScript();
