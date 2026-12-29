@@ -8,6 +8,8 @@
 @inject ManagementOperatorTokenDataSource TokenData
 @inject ISUIDialogService Dialogs
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 
 <PageTitle>@L["OperatorTokens.PageTitle"]</PageTitle>
 
@@ -345,6 +347,7 @@
     private bool revoking;
     private string? pendingRevokeId;
     private string? revokedPurpose;
+    private Task<IJSObjectReference>? scriptModule;
 
     protected override Task OnInitializedAsync() => LoadAsync();
 
@@ -543,8 +546,7 @@
     private Task PurposeChanged(string? value)
     {
         purpose = value ?? string.Empty;
-        SynchronizeRequestUrl();
-        return Task.CompletedTask;
+        return SynchronizeRequestUrlAsync();
     }
 
     private string LifetimeHelperText => workspace is null
@@ -554,8 +556,7 @@
     private Task LifetimeChanged(int value)
     {
         tokenLifetimeSeconds = value;
-        SynchronizeRequestUrl();
-        return Task.CompletedTask;
+        return SynchronizeRequestUrlAsync();
     }
 
     private Task CapabilityFilterChanged(string? value)
@@ -564,7 +565,7 @@
         return Task.CompletedTask;
     }
 
-    private void ToggleCapability(string capability, bool selected)
+    private Task ToggleCapability(string capability, bool selected)
     {
         if (selected)
         {
@@ -575,10 +576,10 @@
             selectedCapabilities.Remove(capability);
         }
 
-        SynchronizeRequestUrl();
+        return SynchronizeRequestUrlAsync();
     }
 
-    private void SynchronizeRequestUrl()
+    private async Task SynchronizeRequestUrlAsync()
     {
         if (workspace is null)
         {
@@ -590,6 +591,11 @@
         // the browser Back button walk through every intermediate checkbox
         // state. Keep all mutation paths above synchronized: removing one of
         // them would make a copied URL silently restore stale permissions.
+        // The browser rewrites the address itself: NavigationManager would run
+        // the router, which drops this page while the policy is checked again
+        // and rebuilds it from the database on every checkbox. Navigation.Uri
+        // therefore stays at the opening address, which is safe here because
+        // Build overwrites every parameter this page owns.
         var uri = OperatorTokenRequestUrl.Build(
             Navigation,
             purpose,
@@ -598,7 +604,37 @@
         queryPrepared = true;
         queryUnavailableCapabilities.Clear();
         RevalidateCurrentRequest();
-        Navigation.NavigateTo(uri, replace: true);
+        try
+        {
+            scriptModule ??= JS.InvokeAsync<IJSObjectReference>(
+                "import",
+                "./_content/Sufficit.Identity.UI.Management/Components/Pages/OperatorTokens.razor.js").AsTask();
+            var script = await scriptModule;
+            await script.InvokeVoidAsync("replaceUrl", uri);
+        }
+        catch (JSDisconnectedException) { }
+        catch (JSException)
+        {
+            // The selection is already applied; only the shareable address is
+            // behind. Drop the module so the next change tries again.
+            scriptModule = null;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (scriptModule is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await (await scriptModule).DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
+        catch (JSException) { }
+        catch (OperationCanceledException) { }
     }
 
     private void RevalidateCurrentRequest()
