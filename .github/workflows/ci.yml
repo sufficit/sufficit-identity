@@ -348,6 +348,7 @@ jobs:
           export IDENTITY_MFA_BROWSER_SCRIPT="${PWD}/scripts/check-admin-mfa-reset.mjs"
           export IDENTITY_TOKEN_DIALOG_BROWSER_SCRIPT="${PWD}/scripts/check-one-time-token-dialog.mjs"
           export IDENTITY_TOKEN_URL_BROWSER_SCRIPT="${PWD}/scripts/check-operator-token-url.mjs"
+          export IDENTITY_CLIENT_FILTER_BROWSER_SCRIPT="${PWD}/scripts/check-client-filter-url.mjs"
           export IDENTITY_VALIDATION_BROWSER_SCRIPT="${PWD}/scripts/check-inline-validation.mjs"
           export IDENTITY_SYSTEM_USERS_BROWSER_SCRIPT="${PWD}/scripts/check-system-users.mjs"
           export IDENTITY_MAINTENANCE_BROWSER_SCRIPT="${PWD}/scripts/check-token-maintenance.mjs"

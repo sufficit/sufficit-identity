@@ -1,8 +1,10 @@
 @page "/clients"
 @attribute [Authorize(Policy = ManagementUiPolicies.ManageClients)]
 @attribute [StreamRendering]
+@using Microsoft.JSInterop
 @inject ManagementClientDataSource ClientData
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 <PageTitle>@L["Clients.List.PageTitle"] | Sufficit Identity</PageTitle>
 
@@ -255,6 +257,7 @@
     private int page = 1;
     private int pageSize = 25;
     private string? loadedFingerprint;
+    private int loadVersion;
 
     [SupplyParameterFromQuery(Name = "deleted")]
     public string? DeletedClientId { get; set; }
@@ -363,6 +366,7 @@
 
     private async Task LoadClientsAsync()
     {
+        var version = ++loadVersion;
         loading = true;
         var query = new ManagementClientQuery(
             search,
@@ -378,48 +382,53 @@
             ? ClientData.GetClientDraftsAsync()
             : Task.FromResult(draftsResult);
         await Task.WhenAll(clientsTask, draftsTask);
+        // Filters stay usable while a query runs; only the latest one counts.
+        if (version != loadVersion)
+        {
+            return;
+        }
         result = await clientsTask;
         draftsResult = await draftsTask;
         loading = false;
     }
 
-    private void SearchChanged(string? value)
+    private Task SearchChanged(string? value)
     {
         search = value ?? string.Empty;
-        SyncUrl(resetPage: true);
+        return ApplyFiltersAsync(resetPage: true);
     }
 
-    private void TypeSelected(string? value)
+    private Task TypeSelected(string? value)
     {
         typeFilter = NormalizeType(value);
-        SyncUrl(resetPage: true);
+        return ApplyFiltersAsync(resetPage: true);
     }
 
-    private void GrantSelected(string? value)
+    private Task GrantSelected(string? value)
     {
         grantFilter = NormalizeGrant(value);
-        SyncUrl(resetPage: true);
+        return ApplyFiltersAsync(resetPage: true);
     }
 
-    private void ScopeChanged(string? value)
+    private Task ScopeChanged(string? value)
     {
         scopeFilter = value?.Trim() ?? string.Empty;
-        SyncUrl(resetPage: true);
+        return ApplyFiltersAsync(resetPage: true);
     }
 
-    private void OriginSelected(string? value)
+    private Task OriginSelected(string? value)
     {
         originFilter = NormalizeOrigin(value);
-        SyncUrl(resetPage: true);
+        return ApplyFiltersAsync(resetPage: true);
     }
 
-    private void StatusSelected(string? value)
+    private Task StatusSelected(string? value)
     {
         statusFilter = NormalizeStatus(value);
-        SyncUrl(resetPage: true);
+        return ApplyFiltersAsync(resetPage: true);
     }
 
-    private void ClearSearch()
+    private Task ClearSearch()
     {
         search = string.Empty;
         typeFilter = "all";
@@ -427,22 +436,25 @@
         scopeFilter = string.Empty;
         originFilter = "all";
         statusFilter = "all";
-        SyncUrl(resetPage: true);
+        return ApplyFiltersAsync(resetPage: true);
     }
 
-    private void GoToPage(int targetPage)
+    private Task GoToPage(int targetPage)
     {
         if (targetPage < 1 || targetPage > PageCount)
         {
-            return;
+            return Task.CompletedTask;
         }
 
         page = targetPage;
-        SyncUrl(resetPage: false);
+        return ApplyFiltersAsync(resetPage: false);
     }
 
-    private void SyncUrl(bool resetPage)
+    private async Task ApplyFiltersAsync(bool resetPage)
     {
+        // The address below drops these notices, so the page does as well.
+        DeletedClientId = null;
+        DraftDeletedFlag = 0;
         if (resetPage)
         {
             page = 1;
@@ -459,7 +471,7 @@
             ["page"] = resetPage || page <= 1 ? null : page,
             ["pageSize"] = pageSize == 25 ? null : pageSize,
         });
-        Navigation.NavigateTo(uri, replace: true);
+        await Task.WhenAll(LoadClientsAsync(), AddressBar.ReplaceAsync(JS, uri));
     }
 
     private static string ClientHref(string id) =>

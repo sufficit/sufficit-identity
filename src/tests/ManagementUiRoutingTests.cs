@@ -306,7 +306,7 @@ public sealed partial class ManagementUiRoutingTests
         return queryIndex < 0 ? value : value[..queryIndex];
     }
 
-    private sealed class StubClientManagementService : IClientManagementService
+    private class StubClientManagementService : IClientManagementService
     {
         public Task<IReadOnlyList<ManagementClientSummary>> ListAsync(
             ManagementRequestContext context,

@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Sufficit.Identity.Management.Authorization;
+using Sufficit.Identity.Management.Clients;
 using Sufficit.Identity.Management.Provisioning;
 using Sufficit.Identity.Tests.Infrastructure;
 using Xunit;
@@ -57,6 +58,71 @@ public sealed partial class ManagementUiRoutingTests
         try { await process.WaitForExitAsync(timeout.Token); }
         finally { if (!process.HasExited) process.Kill(entireProcessTree: true); }
         Assert.True(process.ExitCode == 0, await stdout + "\n" + await stderr);
+    }
+
+    [Trait("Category", "BrowserHost")]
+    [Fact]
+    public async Task Client_filters_update_the_address_without_reloading()
+    {
+        var script = BrowserHostScript.Resolve("IDENTITY_CLIENT_FILTER_BROWSER_SCRIPT");
+        if (string.IsNullOrWhiteSpace(script)) return;
+        await using var app = await CreateHostAsync(
+            useKestrel: true,
+            services => services
+                .AddScoped<IAuthorizationService, PendingAuthorizationService>()
+                .AddSingleton<IClientManagementService, FilterableClientManagementService>());
+        var start = new ProcessStartInfo("node") { RedirectStandardOutput = true, RedirectStandardError = true };
+        start.ArgumentList.Add(script);
+        start.ArgumentList.Add(app.Urls.Single());
+        using var process = Process.Start(start)!;
+        var stdout = process.StandardOutput.ReadToEndAsync();
+        var stderr = process.StandardError.ReadToEndAsync();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+        try { await process.WaitForExitAsync(timeout.Token); }
+        finally { if (!process.HasExited) process.Kill(entireProcessTree: true); }
+        Assert.True(process.ExitCode == 0, await stdout + "\n" + await stderr);
+    }
+
+    /// <summary>
+    /// Thirty clients, even ones public. Searching "held" waits until another
+    /// request searches "release", so a late answer can be staged.
+    /// </summary>
+    private sealed class FilterableClientManagementService
+        : StubClientManagementService, IClientManagementService
+    {
+        private readonly TaskCompletionSource release =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        async Task<ManagementClientPage> IClientManagementService.SearchAsync(
+            ManagementClientQuery query,
+            ManagementRequestContext context,
+            CancellationToken cancellationToken)
+        {
+            if (query.Search == "held")
+            {
+                await release.Task.WaitAsync(cancellationToken);
+                return new ManagementClientPage([Client(99)], 1, 1, query.PageSize);
+            }
+            if (query.Search == "release") release.TrySetResult();
+
+            var matches = Enumerable.Range(1, 30)
+                .Select(Client)
+                .Where(client => query.Type is null or "all" || client.Type == query.Type)
+                .Where(client => string.IsNullOrEmpty(query.Search)
+                    || client.ClientId.Contains(query.Search, StringComparison.Ordinal))
+                .ToArray();
+            return new ManagementClientPage(
+                matches.Skip((query.Page - 1) * query.PageSize).Take(query.PageSize).ToArray(),
+                matches.Length,
+                query.Page,
+                query.PageSize);
+        }
+
+        private static ManagementClientSummary Client(int number) => new(
+            Id: $"id-{number:00}",
+            ClientId: $"client-{number:00}",
+            DisplayName: $"Client {number:00}",
+            Type: number % 2 == 0 ? "public" : "confidential");
     }
 
     private sealed class PendingAuthorizationService(
