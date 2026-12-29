@@ -762,7 +762,7 @@
           "Microsoft.AspNetCore.Identity.EntityFrameworkCore": "[10.0.16, )",
           "OpenIddict.AspNetCore": "[7.10.1, )",
           "OpenIddict.EntityFrameworkCore": "[7.10.1, )",
-          "RabbitMQ.Client": "[7.3.0, )",
+          "RabbitMQ.Client": "[7.3.1, )",
           "Sufficit.Identity.Application.Abstractions": "[0.4.0-alpha, )",
           "Sufficit.Identity.Core": "[0.4.0-alpha, )",
           "Sufficit.Identity.Vault": "[0.4.0-alpha, )"
@@ -925,9 +925,9 @@
       },
       "RabbitMQ.Client": {
         "type": "CentralTransitive",
-        "requested": "[7.3.0, )",
-        "resolved": "7.3.0",
-        "contentHash": "6bAg8jxUdOw6exxmaOIpE9QiNr8+rUAaJZrAezxf3RaRJ+YnHgOh7pqqsMaTNHPL7wj8FSNAOtzGoWxSHuqsqw=="
+        "requested": "[7.3.1, )",
+        "resolved": "7.3.1",
+        "contentHash": "7T1rw7ufRTmQlnGMDDo94P9FkHuGID3h8M5s/slOgRQPc0XMnh5fSxl/epAwT31fFJ2G5wFCD+1P8KkhWQO2FA=="
       },
       "StackExchange.Redis": {
         "type": "CentralTransitive",
